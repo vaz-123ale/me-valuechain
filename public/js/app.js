@@ -1041,7 +1041,7 @@
               <p class="nota-fonte">Busca de ${fmtN(max.contratos)} contratos. O Map inclui ${fmtN(max.indiceMs, 2)} ms de construção do índice na maior base.</p>
             </div>
             <div class="painel"><h3>Fila própria × Array.shift</h3><p class="desc">Enfileirar e depois retirar ${fmtN(max.filaItens)} itens (10 × o tamanho da maior base).</p>
-              ${graficoBarras([{ nome: 'Fila ligada (O(1))', valor: max.filaMs, texto: fmtN(max.filaMs, 2) + ' ms' }, { nome: 'Array + shift (O(n))', valor: max.arrayShiftMs, texto: fmtN(max.arrayShiftMs, 2) + ' ms', classe: 's2' }])}
+              ${graficoBarras([{ nome: 'Fila com funções (O(1))', valor: max.filaMs, texto: fmtN(max.filaMs, 2) + ' ms' }].concat(max.filaClasseMs !== undefined ? [{ nome: 'Fila com class (O(1))', valor: max.filaClasseMs, texto: fmtN(max.filaClasseMs, 2) + ' ms' }] : [], [{ nome: 'Array + shift (O(n))', valor: max.arrayShiftMs, texto: fmtN(max.arrayShiftMs, 2) + ' ms', classe: 's2' }]))}
               <p class="nota-fonte">Em volumes pequenos as diferenças ficam perto do ruído de medição; os números exibidos são as medições obtidas, sem ajuste.</p>
             </div>
           </div>
