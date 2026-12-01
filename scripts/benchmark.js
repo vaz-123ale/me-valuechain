@@ -11,6 +11,9 @@ const { auditarBase } = require('../src/auditoria/auditoria');
 const { criarHistorico, registrarPedidoSintetico } = require('../src/historico/historico');
 const { avaliarDeteccao } = require('../src/relatorio/metricas');
 const { criarFila } = require('../src/estruturas/fila');
+const { construirBlockchain } = require('../src/blockchain/blockchain');
+const { identidadesEfemeras } = require('../src/blockchain/identidades');
+const IDENTIDADES = identidadesEfemeras();
 
 const TAMANHOS = [100, 1000, 5000, 10000];
 const REPETICOES = 5;
@@ -20,7 +23,7 @@ function mediana(v) { const s = v.slice().sort((a, b) => a - b); return s[Math.f
 function gc() { if (global.gc) global.gc(); }
 
 function medir(n) {
-  const t = { geracao: [], indice: [], auditoria: [], historico: [], verificacao: [], array: [], map: [], fila: [], shift: [] };
+  const t = { geracao: [], indice: [], auditoria: [], historico: [], verificacao: [], blockchain: [], verifRede: [], array: [], map: [], fila: [], shift: [] };
   let saida = null;
   for (let rep = 0; rep < REPETICOES; rep++) {
     gc();
@@ -46,6 +49,13 @@ function medir(n) {
     i0 = process.hrtime.bigint();
     const verif = hist.verificarTudo();
     t.verificacao.push(ms(i0));
+
+    i0 = process.hrtime.bigint();
+    const rede = construirBlockchain(IDENTIDADES, dados.pedidos.map((p) => p.id), hist, (id) => indices.pedidos.get(id).dataPedido);
+    t.blockchain.push(ms(i0));
+    i0 = process.hrtime.bigint();
+    const verifRede = rede.verificarRede(false);
+    t.verifRede.push(ms(i0));
     gc();
     const memoriaMB = (process.memoryUsage().heapUsed - memAntes) / 1048576;
 
@@ -82,6 +92,13 @@ function medir(n) {
         modos[modo] = !hist.verificarTudo().valido;
         hist.restaurar();
       });
+      // Blockchain: adulterar a cópia de um nó (refazendo hashes) e conferir se a maioria detecta.
+      const alturaMeio = Math.max(1, Math.floor(rede.estado().participantes[0].altura / 2));
+      rede.adulterar('no-fornecedores', alturaMeio, 'refazer');
+      const posAtaque = rede.verificarRede(false);
+      const blockchainDetectou = !posAtaque.valida && posAtaque.temQuorum && posAtaque.divergentes.join() === 'no-fornecedores';
+      rede.ressincronizar('no-fornecedores');
+      const fraude = rede.tentarBlocoMalicioso('assinatura_falsa');
       saida = {
         n, contratos: dados.contratos.length, consultas: ids.length, filaItens: itens,
         ocorrencias: aud.ocorrencias.length, reprocessadosIgnorados: aud.reprocessados,
@@ -91,12 +108,15 @@ function medir(n) {
         registrosHistorico: hist.tamanho(), cadeiaValida: verif.valido,
         adulteracaoDetectada: modos.simples && modos.recalcular_registro && modos.reescrever_cadeia, deteccaoPorModo: modos,
         memoriaMB, achados,
+        blocos: rede.estado().participantes[0].blocos, redeValida: verifRede.valida,
+        blockchainDetectou: blockchainDetectou && rede.verificarRede(false).valida, blocoFraudulentoRecusado: !fraude.aceito,
       };
     }
   }
   return Object.assign(saida, {
     geracaoMs: mediana(t.geracao), indiceMs: mediana(t.indice), auditoriaMs: mediana(t.auditoria),
     historicoMs: mediana(t.historico), verificacaoMs: mediana(t.verificacao),
+    blockchainMs: mediana(t.blockchain), verificacaoRedeMs: mediana(t.verifRede),
     buscaArrayMs: mediana(t.array), buscaMapMs: mediana(t.map), filaMs: mediana(t.fila), arrayShiftMs: mediana(t.shift),
   });
 }
@@ -112,7 +132,7 @@ fs.mkdirSync(path.dirname(destino), { recursive: true });
 fs.writeFileSync(destino, JSON.stringify(saida, null, 2));
 console.table(resultados.map((r) => ({
   pedidos: r.n, 'geração ms': +r.geracaoMs.toFixed(1), 'auditoria ms': +r.auditoriaMs.toFixed(1), 'histórico ms': +r.historicoMs.toFixed(1),
-  'verif. ms': +r.verificacaoMs.toFixed(1), 'heap MB': +r.memoriaMB.toFixed(1), 'Array ms': +r.buscaArrayMs.toFixed(2), 'Map ms': +r.buscaMapMs.toFixed(2),
+  'verif. ms': +r.verificacaoMs.toFixed(1), 'blockchain ms': +r.blockchainMs.toFixed(0), 'blocos': r.blocos, 'rede detectou': r.blockchainDetectou, 'heap MB': +r.memoriaMB.toFixed(1), 'Array ms': +r.buscaArrayMs.toFixed(2), 'Map ms': +r.buscaMapMs.toFixed(2),
   'fila ms': +r.filaMs.toFixed(2), 'shift ms': +r.arrayShiftMs.toFixed(2), VP: r.vp, FP: r.fp, FN: r.fn, F1: +r.f1.toFixed(4), 'alteração detectada': r.adulteracaoDetectada,
 })));
 console.log('Resultados salvos em', destino);

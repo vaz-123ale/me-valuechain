@@ -149,8 +149,13 @@ function criarHistorico() {
     return itens;
   }
 
+  // Hashes dos registros de um pedido (ancorados na blockchain).
+  function hashesDoPedido(pedidoId) {
+    return (nosPorPedido.get(pedidoId) || []).map((no) => no.valor.hash);
+  }
+
   return {
-    registrar, verificarTudo, verificarPedido, fixarAncora, simularAlteracao, restaurar, pagina,
+    registrar, verificarTudo, hashesDoPedido, verificarPedido, fixarAncora, simularAlteracao, restaurar, pagina,
     tamanho: lista.tamanho,
     ultimo: function () { const u = lista.ultimo(); return u ? u.valor : null; },
     ancora: function () { return ancora; },

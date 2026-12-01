@@ -11,7 +11,7 @@
     "importar-bpi": "node scripts/importar-bpi.js",
     "benchmark": "node --expose-gc scripts/benchmark.js",
     "relatorio": "node scripts/relatorio-terminal.js",
-    "docs": "node scripts/gerar-docs-dados.js"
+    "docs": "node scripts/gerar-docs-dados.js && node scripts/atualizar-readme.js"
   },
   "engines": {
     "node": ">=18"

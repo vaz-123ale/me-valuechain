@@ -225,6 +225,44 @@ async function api(req, res, url, usuario) {
   }
   if (rota === '/api/historico/restaurar' && metodo === 'POST') return json(res, 200, { restaurado: f.historico.restaurar() });
 
+  // ---------- blockchain permissionada ----------
+  if (rota.startsWith('/api/blockchain')) {
+    const rede = f.rede;
+    try {
+      if (rota === '/api/blockchain' && metodo === 'GET') return json(res, 200, Object.assign(rede.estado(), { verificacao: rede.verificarRede(false) }));
+      if (rota === '/api/blockchain/verificar' && metodo === 'POST') {
+        const c = await lerCorpo(req);
+        if (c.completa) return json(res, 200, { auditoria: rede.verificarNo(rede.validadores.indexOf(c.no) >= 0 ? c.no : rede.validadores[0], true) });
+        return json(res, 200, { verificacao: rede.verificarRede(false) });
+      }
+      if (rota === '/api/blockchain/adulterar' && metodo === 'POST') {
+        const c = await lerCorpo(req);
+        const r = rede.adulterar(String(c.no), Math.max(1, Number(c.altura) || 1), c.modo === 'refazer' ? 'refazer' : 'conteudo');
+        return json(res, 200, Object.assign(r, { verificacao: rede.verificarRede(false) }));
+      }
+      if (rota === '/api/blockchain/ressincronizar' && metodo === 'POST') {
+        const c = await lerCorpo(req);
+        const r = rede.ressincronizar(String(c.no));
+        return json(res, 200, Object.assign(r, { verificacao: rede.verificarRede(false) }));
+      }
+      if (rota === '/api/blockchain/malicioso' && metodo === 'POST') {
+        const c = await lerCorpo(req);
+        const tipos = ['fora_da_vez', 'assinatura_falsa', 'transacao_adulterada'];
+        return json(res, 200, rede.tentarBlocoMalicioso(tipos.indexOf(c.tipo) >= 0 ? c.tipo : 'assinatura_falsa'));
+      }
+      if (rota === '/api/blockchain/prova' && metodo === 'GET') {
+        const p = rede.prova(String(q.id || '').trim()) || rede.prova(String(q.id || '').trim().toUpperCase());
+        return p ? json(res, 200, { pedidoId: q.id, provas: p }) : json(res, 404, { erro: 'Pedido não encontrado na blockchain.' });
+      }
+      if (rota === '/api/blockchain/blocos' && metodo === 'GET') {
+        const quantidade = Math.min(20, Math.max(1, Number(q.quantidade) || 6));
+        return json(res, 200, { blocos: rede.blocos(q.altura === undefined ? undefined : Number(q.altura), quantidade, q.sentido === 'frente' ? 'frente' : 'tras') });
+      }
+    } catch (e) {
+      return json(res, 400, { erro: e.message });
+    }
+  }
+
   if (rota === '/api/relatorios' && metodo === 'GET') {
     const s = sistema.obter('sintetico');
     const b = sistema.obter('bpi');

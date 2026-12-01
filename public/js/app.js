@@ -315,6 +315,8 @@
     { rota: 'recuperacao', alvo: '.painel:last-of-type', titulo: 'Registrar quanto voltou', texto: 'Os erros confirmados aparecem nesta lista. Clique em <b>“Registrar recuperação”</b> e informe quanto o fornecedor devolveu.' },
     { rota: 'historico', alvo: '.grade-kpi', titulo: '4. Histórico Verificável: prova de que ninguém mexeu', texto: 'Toda compra, nota, pagamento e decisão do analista fica gravada numa corrente em que <b>cada registro depende do anterior</b>. Se alguém alterar algo do passado, a corrente “quebra”.' },
     { rota: 'historico', alvo: '#btnAdulterar', titulo: 'Teste você mesmo', texto: 'Clique em <b>“Simular alteração”</b>: o sistema adultera um registro de propósito e mostra em vermelho onde foi. Depois clique em <b>“Restaurar”</b>. É a melhor demonstração para uma apresentação.' },
+    { rota: 'historico?aba=blockchain', alvo: '.rede-nos', titulo: 'Blockchain: 4 participantes conferindo', texto: 'Na aba <b>Blockchain</b>, a empresa compradora, os fornecedores, a auditoria e o Mercado Eletrônico guardam <b>cada um a sua cópia</b>. Um bloco só entra com <b>3 de 4 votos</b> e assinatura digital. Clique em <b>“Adulterar esta cópia”</b> para ver a rede detectar e depois <b>“Ressincronizar”</b>.' },
+    { rota: 'historico?aba=blockchain', alvo: '#btnFraude', titulo: 'Tentar uma fraude', texto: 'Simule um participante tentando registrar um pagamento falso: os outros nós <b>recusam o bloco</b> e mostram o motivo de cada voto.' },
     { rota: 'relatorios', alvo: '.grade-kpi', titulo: '5. Relatórios: o sistema funciona?', texto: 'Na base simulada nós escondemos erros de propósito e guardamos o gabarito. Aqui você vê <b>quantos o sistema achou</b> (precisão e recall) e quão rápido ele roda com 100, 1.000, 5.000 e 10.000 compras.' },
     { rota: 'relatorios', alvo: '.pagina-cab .acoes', titulo: 'Testar com outros tamanhos', texto: 'Troque o tamanho da base (100 a 10.000 compras) ou clique em <b>“Executar benchmark”</b> para medir de novo. Em todas as telas também dá para alternar entre a base <b>simulada</b> e a <b>real (BPI 2019)</b>.' },
     { rota: 'inicio', titulo: 'Pronto! 🎉', fim: true, texto: 'Resumo do uso no dia a dia:<br><b>1.</b> Abra <b>Investigações</b> e analise a próxima da fila;<br><b>2.</b> confirme ou descarte;<br><b>3.</b> registre o valor recuperado.<br><br>Você pode rever este tour quando quiser em <b>“Ver como funciona”</b> ou no menu do seu avatar.' },
@@ -388,7 +390,7 @@
     const p = PASSOS_TOUR[i];
     const cartao = $('.tour-cartao');
     cartao.classList.add('carregando-passo');
-    const rotaAtual = (location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0];
+    const rotaAtual = location.hash.replace(/^#\/?/, '') || 'inicio';
     if (p.rota && rotaAtual !== p.rota) {
       location.hash = '#/' + p.rota;
       await new Promise((r) => setTimeout(r, 120));
@@ -700,12 +702,168 @@
   let ultimaVerificacao = null;
   const pagHist = { offset: null };
 
-  async function paginaHistorico() {
+  // ---------------------------------------------------------------- BLOCKCHAIN (aba do Histórico Verificável)
+  const NOMES_NO = { 'no-comprador': 'Empresa compradora', 'no-fornecedores': 'Rede de fornecedores', 'no-auditoria': 'Auditoria independente', 'no-me': 'Mercado Eletrônico' };
+  const ICONE_NO = { 'no-comprador': '🏢', 'no-fornecedores': '🚚', 'no-auditoria': '🔍', 'no-me': '🛰️' };
+  const bcEstado = { altura: undefined, ultimaAcao: null };
+
+  function abasHistorico(ativa) {
+    return `<div class="segmentado" role="tablist" aria-label="Modo do histórico">
+      <button data-aba="corrente" class="${ativa === 'corrente' ? 'ativo' : ''}" role="tab">Corrente de hashes</button>
+      <button data-aba="blockchain" class="${ativa === 'blockchain' ? 'ativo' : ''}" role="tab">Blockchain · rede de 4 nós</button>
+    </div>`;
+  }
+  function ligarAbasHistorico() {
+    $$('[data-aba]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.aba === 'blockchain' ? '#/historico?aba=blockchain' : '#/historico'; }));
+  }
+
+  function cartaoNo(p, rel) {
+    const ok = rel && rel.emConsenso;
+    return `<div class="no-rede ${ok ? 'ok' : 'divergente'}" data-no="${esc(p.id)}">
+      <div class="no-cab"><span class="no-ic">${ICONE_NO[p.id] || '⬢'}</span><div><b>${esc(p.nome)}</b><small>${esc(p.papel)}</small></div></div>
+      <div class="no-dados"><span>Altura</span><b>${fmtN(p.altura)}</b><span>Topo</span><b class="mono">${esc((p.topo || '').slice(0, 12))}…</b></div>
+      ${ok ? selo('valido', 'Em consenso') : selo('invalido', rel && !rel.valido ? 'Cópia adulterada' : 'Divergente')}
+      ${rel && rel.falhas.length ? `<div class="no-falha">${esc(rel.falhas[0].motivo)} (bloco ${fmtN(rel.falhas[0].altura)})</div>` : ''}
+      <div class="acoes" style="margin-top:10px">
+        <button class="btn pequeno perigo" data-adulterar="${esc(p.id)}">Adulterar esta cópia</button>
+        ${ok ? '' : `<button class="btn pequeno sucesso" data-ressinc="${esc(p.id)}">Ressincronizar</button>`}
+      </div>
+    </div>`;
+  }
+
+  async function paginaBlockchain() {
+    carregando();
+    let d;
+    try { d = await api(comFonte('/api/blockchain')); } catch (e) { falha(e); return; }
+    const v = d.verificacao;
+    const rels = new Map(v.nos.map((n) => [n.no, n]));
+    const alturaTopo = Math.max.apply(null, d.participantes.map((p) => p.altura));
+    vista.innerHTML = cabecalho('Histórico Verificável', 'Blockchain permissionada: cada participante guarda a sua cópia do livro-razão, os blocos são assinados digitalmente e só entram com o voto de 3 dos 4 nós.', abasHistorico('blockchain') + seletorFonte()) + `
+      <div class="grade-kpi">
+        ${kpi('Estado da rede', v.valida ? 'Íntegra' : 'Nó divergente', v.valida ? `${d.participantes.length} nós com o mesmo topo` : 'divergentes: ' + v.divergentes.map((n) => NOMES_NO[n]).join(', '), !v.valida)}
+        ${kpi('Blocos', fmtN(alturaTopo + 1), `até ${fmtN(d.tamanhoBloco)} transações por bloco`)}
+        ${kpi('Transações assinadas', fmtN(d.transacoes), 'Ed25519 · cada uma com autor')}
+        ${kpi('Consenso', `${d.quorum} de ${d.participantes.length}`, 'votos para aceitar um bloco')}
+      </div>
+      ${bcEstado.ultimaAcao ? `<div class="alerta ${bcEstado.ultimaAcao.tipo}">${bcEstado.ultimaAcao.html}</div>` : ''}
+      <div class="painel">
+        <h3>A rede</h3><p class="desc">Quatro participantes com interesses diferentes validam os mesmos blocos. Para fraudar, seria preciso controlar a maioria e as chaves privadas deles.</p>
+        <div class="rede-nos">${d.participantes.map((p) => cartaoNo(p, rels.get(p.id))).join('')}</div>
+        <div class="filtros" style="margin-top:16px">
+          <label class="rotulo-campo" for="modoAdult" style="margin:0">Modo da adulteração:</label>
+          <select class="campo" id="modoAdult"><option value="conteudo">Só alterar o dado</option><option value="refazer">Alterar e refazer hashes e Merkle (atacante esperto)</option></select>
+          <button class="btn primario" id="btnVerificarRede">Verificar rede</button>
+          <select class="campo" id="noAuditoria">${d.participantes.map((p) => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</select>
+          <button class="btn" id="btnAuditoria">Auditar todas as assinaturas deste nó</button>
+        </div>
+      </div>
+      <div class="duas-col" style="margin-bottom:22px">
+        <div class="painel">
+          <h3>Tentar incluir um bloco fraudulento</h3><p class="desc">Um participante tenta registrar um “pagamento extra de R$ 50.000,00 sem pedido”. Veja como os outros votam.</p>
+          <div class="filtros"><select class="campo" id="tipoFraude">
+            <option value="assinatura_falsa">Assinar o bloco com a chave de outro participante</option>
+            <option value="fora_da_vez">Propor o bloco fora da sua vez</option>
+            <option value="transacao_adulterada">Alterar a transação depois de assinada</option>
+          </select><button class="btn perigo" id="btnFraude">Tentar fraude</button></div>
+          <div id="resultadoFraude">${d.ultimasVotacoes.length ? '<div class="rotulo-campo" style="margin-bottom:8px">Última votação da rede:</div>' + tabelaVotos(d.ultimasVotacoes[0]) : ''}</div>
+        </div>
+        <div class="painel">
+          <h3>Prova de inclusão (Merkle)</h3><p class="desc">Prove que um pedido está registrado num bloco usando só alguns hashes, sem baixar o bloco inteiro.</p>
+          <div class="filtros"><input class="campo" id="idProva" placeholder="${estado.fonte === 'bpi' ? 'ex.: 4507000466_00010' : 'ex.: P000033'}" value="${estado.fonte === 'bpi' ? '' : 'P000033'}"><button class="btn" id="btnProva">Gerar e conferir prova</button></div>
+          <div id="resultadoProva"></div>
+        </div>
+      </div>
+      <div class="painel">
+        <h3>Explorador de blocos</h3><p class="desc">O livro-razão de cada nó é uma <b>lista duplamente ligada</b>: dá para navegar para trás e para frente a partir de qualquer bloco.</p>
+        <div id="explorador"></div>
+      </div>
+      <p class="nota-fonte">Rede permissionada simulada em um único servidor para fins didáticos: as assinaturas, a árvore de Merkle, a votação e a detecção são reais; a comunicação entre os nós é por chamada de função, não pela internet.</p>`;
+    ligarAbasHistorico();
+    ligarSeletorFonte(() => { bcEstado.altura = undefined; bcEstado.ultimaAcao = null; paginaBlockchain(); });
+
+    const acao = async (fn) => { try { await fn(); } catch (e) { toast(e.message, 'erro'); } };
+    $('#btnVerificarRede').addEventListener('click', () => acao(async () => {
+      const r = await api(comFonte('/api/blockchain/verificar'), { corpo: {} });
+      bcEstado.ultimaAcao = r.verificacao.valida
+        ? { tipo: 'ok', html: `<b>Rede íntegra.</b> Os ${r.verificacao.nos.length} nós conferiram encadeamento, raízes de Merkle e assinaturas dos blocos em ${fmtN(r.verificacao.duracaoMs, 0)} ms e concordam no mesmo topo.` }
+        : { tipo: 'erro', html: `<b>Divergência detectada.</b> ${r.verificacao.divergentes.map((n) => esc(NOMES_NO[n])).join(', ')} não confere com a maioria (${r.verificacao.consenso ? r.verificacao.consenso.nos.length : 0} de ${r.verificacao.nos.length} nós). A versão da maioria continua valendo; use “Ressincronizar”.` };
+      paginaBlockchain();
+    }));
+    $('#btnAuditoria').addEventListener('click', (e) => acao(async () => {
+      e.target.disabled = true; e.target.textContent = 'Conferindo assinaturas…';
+      const r = await api(comFonte('/api/blockchain/verificar'), { corpo: { completa: true, no: $('#noAuditoria').value } });
+      const a = r.auditoria;
+      bcEstado.ultimaAcao = a.valido
+        ? { tipo: 'ok', html: `<b>Auditoria completa de ${esc(NOMES_NO[a.no])}:</b> ${fmtN(a.assinaturasConferidas)} assinaturas digitais de transações conferidas, todas válidas (${fmtN(a.duracaoMs, 0)} ms).` }
+        : { tipo: 'erro', html: `<b>Auditoria de ${esc(NOMES_NO[a.no])} falhou:</b> ${esc(a.falhas[0].motivo)} (bloco ${fmtN(a.falhas[0].altura)}).` };
+      paginaBlockchain();
+    }));
+    $$('[data-adulterar]').forEach((b) => b.addEventListener('click', () => acao(async () => {
+      const altura = Math.max(1, Math.floor(alturaTopo / 2));
+      const r = await api(comFonte('/api/blockchain/adulterar'), { corpo: { no: b.dataset.adulterar, altura, modo: $('#modoAdult').value } });
+      bcEstado.ultimaAcao = { tipo: 'erro', html: `<b>Cópia de ${esc(NOMES_NO[r.no])} adulterada</b> no bloco ${fmtN(r.altura)} (transação ${esc(r.transacao)}, pedido ${esc(r.pedidoId)})${r.modo === 'refazer' ? ', com hashes e raiz de Merkle refeitos' : ''}. ${r.verificacao.valida ? '' : 'A rede detectou: ' + esc(r.verificacao.nos.find((n) => n.no === r.no).falhas[0].motivo) + '. Os outros nós mantêm a versão correta.'}` };
+      atualizarSino();
+      paginaBlockchain();
+    })));
+    $$('[data-ressinc]').forEach((b) => b.addEventListener('click', () => acao(async () => {
+      const r = await api(comFonte('/api/blockchain/ressincronizar'), { corpo: { no: b.dataset.ressinc } });
+      bcEstado.ultimaAcao = { tipo: 'ok', html: `<b>${esc(NOMES_NO[r.no])} ressincronizado:</b> ${fmtN(r.copiados)} blocos copiados de ${esc(NOMES_NO[r.fonte])}, que está em consenso com a maioria.` };
+      paginaBlockchain();
+    })));
+    $('#btnFraude').addEventListener('click', () => acao(async () => {
+      const r = await api(comFonte('/api/blockchain/malicioso'), { corpo: { tipo: $('#tipoFraude').value } });
+      $('#resultadoFraude').innerHTML = tabelaVotos(r);
+    }));
+    $('#btnProva').addEventListener('click', () => acao(async () => {
+      const id = $('#idProva').value.trim();
+      if (!id) return;
+      const r = await api(comFonte('/api/blockchain/prova?id=' + encodeURIComponent(id)));
+      $('#resultadoProva').innerHTML = r.provas.map((p) => `
+        <div class="alerta ${p.valida && p.assinaturaValida ? 'ok' : 'erro'}" style="margin-bottom:10px">${p.valida && p.assinaturaValida ? '✓' : '✗'} <b>${esc(p.transacao.tipo === 'decisao_analise' ? 'Decisão de análise' : 'Registro do pedido')}</b> no bloco <b>${fmtN(p.bloco.altura)}</b> (${fmtN(p.bloco.transacoes)} transações, validado por ${esc(NOMES_NO[p.bloco.validador])}). Prova com <b>${p.caminho.length}</b> hashes; assinatura de ${esc(NOMES_NO[p.transacao.autor])} ${p.assinaturaValida ? 'válida' : 'inválida'}.</div>
+        <div class="caminho-merkle"><span class="passo-mk folha">transação<br><code>${esc(p.transacao.hash.slice(0, 10))}…</code></span>${p.caminho.map((c) => `<span class="seta-mk">→</span><span class="passo-mk">+ irmão à ${esc(c.lado)}<br><code>${esc(c.hash.slice(0, 10))}…</code></span>`).join('')}<span class="seta-mk">→</span><span class="passo-mk raiz">raiz de Merkle<br><code>${esc(p.bloco.raizMerkle.slice(0, 10))}…</code></span></div>`).join('');
+    }));
+    await desenharExplorador();
+  }
+
+  function tabelaVotos(r) {
+    const nomeTipo = { fora_da_vez: 'bloco proposto fora da vez', assinatura_falsa: 'assinatura com a chave errada', transacao_adulterada: 'transação alterada depois de assinada' };
+    return `<div class="alerta ${r.aceito ? 'ok' : 'erro'}" style="margin-bottom:10px">${r.aceito ? `Bloco ${fmtN(r.altura)} aceito com ${r.aprovados} de ${r.votos.length} votos.` : `<b>Bloco recusado</b> (${r.aprovados} de ${r.votos.length} votos; eram necessários ${r.quorum})${r.tipo ? ': ' + esc(nomeTipo[r.tipo]) + ' por ' + esc(NOMES_NO[r.intruso]) : ''}. Nada foi gravado.`}</div>
+      <div class="tabela-wrap"><table><thead><tr><th>Nó</th><th>Voto</th><th>Motivo</th></tr></thead><tbody>${r.votos.map((v) => `<tr><td>${ICONE_NO[v.no] || ''} ${esc(NOMES_NO[v.no])}</td><td>${v.aprovado ? selo('valido', 'Aprova') : selo('invalido', 'Recusa')}</td><td>${esc(v.motivo)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  async function desenharExplorador() {
+    const alvo = $('#explorador');
+    if (!alvo) return;
+    const qs = bcEstado.altura === undefined ? '?quantidade=5' : '?quantidade=5&altura=' + bcEstado.altura;
+    const d = await api(comFonte('/api/blockchain/blocos' + qs));
+    const blocos = d.blocos;
+    alvo.innerHTML = `<div class="bloco-cadeia">${blocos.slice().reverse().map((b) => `
+      <div class="bloco bloco-bc">
+        <b>Bloco ${fmtN(b.altura)}</b> ${b.altura === 0 ? selo('cat', 'gênese') : ''}<br>
+        <span style="color:var(--texto-2)">${esc(fmtData(b.data))} · ${fmtN(b.transacoes)} ${b.transacoes === 1 ? 'transação' : 'transações'}</span>
+        <div class="h">validador: ${ICONE_NO[b.validador] || ''} ${esc(NOMES_NO[b.validador])}</div>
+        <div class="h">votos: ${b.votos.map((n) => ICONE_NO[n] || '').join(' ')} (${b.votos.length})</div>
+        <div class="h">merkle: ${esc(b.raizMerkle.slice(0, 18))}…</div>
+        <div class="h">ant.: ${esc(b.hashAnterior.slice(0, 18))}…</div>
+        <div class="h" style="color:#cdb4ff">hash: ${esc(b.hash.slice(0, 18))}…</div>
+        <div class="h">assinatura: ${esc(b.assinatura.slice(0, 18))}…</div>
+      </div>`).join('')}</div>
+      <div class="paginacao"><span>Mostrando os blocos ${fmtN(blocos[blocos.length - 1].altura)} a ${fmtN(blocos[0].altura)}</span>
+      <span class="acoes"><button class="btn pequeno" id="bcGenese">« Gênese</button><button class="btn pequeno" id="bcTras" ${blocos[blocos.length - 1].altura === 0 ? 'disabled' : ''}>‹ Anteriores</button><button class="btn pequeno" id="bcFrente">Mais recentes ›</button><button class="btn pequeno" id="bcTopo">Topo »</button></span></div>`;
+    const topoAtual = blocos[0].altura;
+    $('#bcGenese').addEventListener('click', () => { bcEstado.altura = 4; desenharExplorador(); });
+    $('#bcTras').addEventListener('click', () => { bcEstado.altura = Math.max(4, blocos[blocos.length - 1].altura - 1); desenharExplorador(); });
+    $('#bcFrente').addEventListener('click', () => { bcEstado.altura = topoAtual + 5; desenharExplorador(); });
+    $('#bcTopo').addEventListener('click', () => { bcEstado.altura = undefined; desenharExplorador(); });
+  }
+
+  async function paginaHistorico(params) {
+    if (params && params.get('aba') === 'blockchain') return paginaBlockchain();
     carregando();
     try {
       const resumo = await api(comFonte('/api/resumo'));
       estado.resumo = resumo;
-      vista.innerHTML = cabecalho('Histórico Verificável', 'Registro encadeado por hashes SHA-256 sobre uma lista ligada. Cada evento guarda o hash do anterior: uma alteração retroativa quebra a cadeia.', seletorFonte()) + `
+      vista.innerHTML = cabecalho('Histórico Verificável', 'Registro encadeado por hashes SHA-256 sobre uma lista ligada. Cada evento guarda o hash do anterior: uma alteração retroativa quebra a cadeia.', abasHistorico('corrente') + seletorFonte()) + `
         <div class="grade-kpi" id="kpiHist"></div>
         <div class="duas-col" style="margin-bottom:22px">
           <div class="painel">
@@ -736,6 +894,7 @@
           <div id="cadeia"></div>
         </div>${notaFonte()}`;
       ligarSeletorFonte(() => { pagHist.offset = null; ultimaVerificacao = null; paginaHistorico(); });
+      ligarAbasHistorico();
       $('#btnVerificar').addEventListener('click', verificarCadeia);
       $('#btnAdulterar').addEventListener('click', async () => {
         try {
@@ -866,8 +1025,8 @@
       if (b) {
         const max = b.resultados[b.resultados.length - 1];
         html += `<div class="painel"><h3>Desempenho por volume</h3><p class="desc">Executado em ${esc(fmtDataHora(b.executadoEm))} · Node ${esc(b.ambiente.node)} · ${esc(b.ambiente.cpu)} · mediana de ${b.repeticoes} repetições.</p>
-          <div class="tabela-wrap"><table><thead><tr><th class="num">Pedidos</th><th class="num">Geração</th><th class="num">Índices (Map)</th><th class="num">Auditoria</th><th class="num">Histórico (hash)</th><th class="num">Verificação</th><th class="num">Memória (heap)</th><th class="num">Ocorrências</th><th class="num">F1</th><th>Alteração detectada</th></tr></thead><tbody>
-          ${b.resultados.map((r) => `<tr><td class="num">${fmtN(r.n)}</td><td class="num">${fmtN(r.geracaoMs, 1)} ms</td><td class="num">${fmtN(r.indiceMs, 2)} ms</td><td class="num">${fmtN(r.auditoriaMs, 1)} ms</td><td class="num">${fmtN(r.historicoMs, 1)} ms</td><td class="num">${fmtN(r.verificacaoMs, 1)} ms</td><td class="num">${fmtN(r.memoriaMB, 1)} MB</td><td class="num">${fmtN(r.ocorrencias)}</td><td class="num">${fmtN(r.f1, 4)}</td><td>${r.adulteracaoDetectada ? selo('valido', 'sim') : selo('invalido', 'não')}</td></tr>`).join('')}
+          <div class="tabela-wrap"><table><thead><tr><th class="num">Pedidos</th><th class="num">Geração</th><th class="num">Índices (Map)</th><th class="num">Auditoria</th><th class="num">Histórico (hash)</th><th class="num">Verificação</th><th class="num">Blockchain</th><th class="num">Memória (heap)</th><th class="num">Ocorrências</th><th class="num">F1</th><th>Alteração detectada</th><th>Rede detectou nó adulterado</th></tr></thead><tbody>
+          ${b.resultados.map((r) => `<tr><td class="num">${fmtN(r.n)}</td><td class="num">${fmtN(r.geracaoMs, 1)} ms</td><td class="num">${fmtN(r.indiceMs, 2)} ms</td><td class="num">${fmtN(r.auditoriaMs, 1)} ms</td><td class="num">${fmtN(r.historicoMs, 1)} ms</td><td class="num">${fmtN(r.verificacaoMs, 1)} ms</td><td class="num">${r.blockchainMs !== undefined ? fmtN(r.blockchainMs, 0) + ' ms · ' + fmtN(r.blocos) + ' blocos' : '—'}</td><td class="num">${fmtN(r.memoriaMB, 1)} MB</td><td class="num">${fmtN(r.ocorrencias)}</td><td class="num">${fmtN(r.f1, 4)}</td><td>${r.adulteracaoDetectada ? selo('valido', 'sim') : selo('invalido', 'não')}</td><td>${r.blockchainDetectou === undefined ? '—' : r.blockchainDetectou && r.blocoFraudulentoRecusado ? selo('valido', 'sim') : selo('invalido', 'não')}</td></tr>`).join('')}
           </tbody></table></div></div>
           <div class="duas-col" style="margin-bottom:22px">
             <div class="painel"><h3>Busca: Array × Map</h3><p class="desc">${fmtN(max.consultas)} consultas de contrato por id em cada base. Tempo total (ms).</p>

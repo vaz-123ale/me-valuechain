@@ -125,6 +125,24 @@ A página Histórico Verificável demonstra três tipos de alteração retroativ
 
 **Limitações (importante):** isto é um registro encadeado por hashes, **não uma blockchain descentralizada nem inviolável**. Quem controla todo o armazenamento — inclusive a âncora — pode reescrever tudo sem ser detectado. Uma versão empresarial exigiria assinaturas digitais, controle de acesso, ancoragem externa e/ou validação por participantes independentes. Hashes também não provam que a informação original era verdadeira.
 
+### 4.2 Blockchain permissionada (aba “Blockchain” do Histórico Verificável)
+
+Evolução da corrente de hashes para uma **blockchain permissionada**, com os elementos de uma blockchain real (`src/blockchain/`):
+
+| Elemento | Como funciona |
+|---|---|
+| **Participantes** | 4 nós com interesses diferentes: Empresa compradora, Rede de fornecedores, Auditoria independente e Mercado Eletrônico. Cada um tem um par de chaves **Ed25519** (módulo `crypto`). |
+| **Transações assinadas** | Cada pedido vira uma transação assinada, que guarda a **raiz de Merkle dos hashes dos seus eventos** no histórico (ancoragem). Cada decisão do analista vira uma transação assinada pela Auditoria. |
+| **Mempool** | Transações aguardam numa **fila FIFO** (a fila feita do zero). |
+| **Blocos** | Até 100 transações, com **árvore de Merkle** (recursiva), hash do bloco anterior e **assinatura do validador**. |
+| **Consenso (Proof of Authority)** | O validador da vez (rodízio) propõe; **cada nó valida** encadeamento, assinatura, raiz de Merkle e transações e **vota**. O bloco entra com **3 de 4 votos**, tolerando 1 nó defeituoso. |
+| **Livro-razão por nó** | Cada nó guarda **sua própria cópia** numa **lista duplamente ligada** (extra do enunciado): o explorador navega para trás e para frente. |
+| **Detecção e recuperação** | Um nó adulterado é isolado pela maioria. Mesmo refazendo hashes e Merkle, o atacante não consegue **reassinar** sem a chave privada do validador. “Ressincronizar” copia o livro-razão da maioria. |
+| **Prova de inclusão** | Para qualquer pedido, a prova de Merkle mostra em ~log₂(n) hashes que a transação está no bloco. |
+| **Fraudes simuladas** | Bloco proposto fora da vez, assinado com a chave errada ou com transação alterada depois de assinada: os nós recusam. |
+
+**O que é simulado:** os quatro nós rodam no mesmo servidor e se comunicam por chamada de função. Numa implantação real, cada participante rodaria seu nó em infraestrutura própria e trocaria blocos pela rede (HTTP/gRPC). Na carga inicial, as transações importadas são assinadas e a raiz de Merkle e a assinatura de cada bloco são conferidas; a conferência individual de todas as assinaturas é feita na **auditoria completa** de um nó (botão na interface), por custo de tempo.
+
 ## 5. Estruturas de dados usadas
 
 | Estrutura | Onde | Por quê |
@@ -135,14 +153,16 @@ A página Histórico Verificável demonstra três tipos de alteração retroativ
 | **Set** | ids de faturas já vistas (descarta reprocessamento), faturas já pagas (detecta pagamento em dobro), comparação com o gabarito | controle de unicidade |
 | **Fila (do zero)** | `src/estruturas/fila.js` — ocorrências pendentes de análise | FIFO com ponteiros de início e fim: O(1) |
 | **Lista ligada (do zero)** | `src/estruturas/lista-ligada.js` — base do histórico verificável | encadeamento natural entre registros |
+| **Lista duplamente ligada (do zero, extra)** | `src/estruturas/lista-duplamente-ligada.js` — livro-razão de cada nó da blockchain | navegar entre blocos nos dois sentidos; remover do fim em O(1) |
 
-A fila e a lista ligada são implementadas **com funções e objetos, sem `class`** (requisito 2 do enunciado). `class` não é usada em nenhuma estrutura obrigatória.
+A fila, a lista ligada e a lista duplamente ligada são implementadas **com funções e objetos, sem `class`** (requisito 2 do enunciado). `class` não é usada em nenhuma estrutura obrigatória.
 
 ### 5.1 Recursão
 
 - `buscarVersaoVigente` (`src/indice/contratos.js`): **busca binária recursiva** da versão contratual vigente na data do pedido. Caso-base: intervalo vazio.
 - `verificarNosRecursivo` (`src/historico/historico.js`): verificação **recursiva** da cadeia curta de eventos de um pedido. Caso-base: fim da lista. Para a cadeia inteira (dezenas de milhares de registros) usamos a versão **iterativa**, para não estourar a pilha de chamadas.
 - `jsonCanonico` (`src/util/json-canonico.js`): serialização determinística recursiva (objetos e arrays aninhados).
+- `calcularRaiz` e `gerarProva` (`src/blockchain/merkle.js`): árvore de Merkle e prova de inclusão. Caso-base: um único hash.
 
 ## 6. Alternativas consideradas
 
@@ -171,23 +191,27 @@ A fila e a lista ligada são implementadas **com funções e objetos, sem `class
 | Verificar a cadeia de k registros | O(k) |
 | Verificar um pedido (recursivo, e eventos) | O(e) tempo e pilha |
 | Ordenar r ocorrências por impacto | O(r log r) |
+| Raiz de Merkle de t transações | O(t) hashes; recursão com profundidade O(log t) |
+| Prova de inclusão de Merkle | O(log t) hashes |
+| Fechar bloco (validação por v nós) | O(v · t) hashes + v verificações de assinatura |
+| Verificar a rede (v nós, b blocos) | O(v · b · t) hashes; auditoria completa adiciona t·b verificações Ed25519 por nó |
 
 ### 7.1 Resultados medidos
 
-Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, Intel(R) Core(TM) 5 210H, 14.6 GB de RAM. Valores obtidos nesta máquina; variam de um computador para outro.
+Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, Intel(R) Core(TM) 5 210H, 14.6 GB de RAM, em 01/12/2026, 18:59:50. Valores desta máquina; variam de um computador para outro.
 
-| Pedidos | Geração | Índices | Auditoria | Histórico | Verificação | Heap | Busca Array | Busca Map | Fila própria | Array.shift | VP / FP / FN | Adulteração detectada |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|
-| 100 | 5,8 ms | 0,40 ms | 0,8 ms | 8,9 ms | 22,0 ms | 0,7 MB | 0,29 ms | 0,02 ms | 0,42 ms | 0,34 ms | 11 / 0 / 0 | sim (3/3) |
-| 1.000 | 11,4 ms | 0,50 ms | 3,4 ms | 88,0 ms | 43,5 ms | 3,3 MB | 1,81 ms | 0,10 ms | 0,58 ms | 1,75 ms | 95 / 0 / 0 | sim (3/3) |
-| 5.000 | 34,6 ms | 1,09 ms | 8,2 ms | 195,2 ms | 172,3 ms | 15,4 MB | 8,05 ms | 0,49 ms | 3,44 ms | 290,17 ms | 475 / 0 / 0 | sim (3/3) |
-| 10.000 | 67,9 ms | 2,16 ms | 19,7 ms | 449,7 ms | 336,2 ms | 30,6 MB | 15,43 ms | 0,95 ms | 6,55 ms | 1.113,30 ms | 950 / 0 / 0 | sim (3/3) |
+| Pedidos | Geração | Auditoria | Histórico | Verificação | Blockchain | Heap | Busca Array | Busca Map | Fila própria | Array.shift | VP / FP / FN | Corrente detecta | Rede detecta |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|:---:|
+| 100 | 3,4 ms | 1,2 ms | 6,0 ms | 5,3 ms | 15 ms (2 blocos) | 1,1 MB | 0,16 ms | 0,02 ms | 0,14 ms | 0,22 ms | 11 / 0 / 0 | sim (3/3) | sim |
+| 1.000 | 9,5 ms | 9,6 ms | 50,0 ms | 41,8 ms | 121 ms (11 blocos) | 5,2 MB | 1,55 ms | 0,09 ms | 0,50 ms | 1,59 ms | 95 / 0 / 0 | sim (3/3) | sim |
+| 5.000 | 32,7 ms | 30,1 ms | 205,0 ms | 172,8 ms | 557 ms (51 blocos) | 26,1 MB | 8,24 ms | 0,44 ms | 2,55 ms | 283,30 ms | 475 / 0 / 0 | sim (3/3) | sim |
+| 10.000 | 67,6 ms | 62,0 ms | 391,0 ms | 314,4 ms | 1.082 ms (101 blocos) | 52,0 MB | 15,69 ms | 0,86 ms | 5,46 ms | 1.081,01 ms | 950 / 0 / 0 | sim (3/3) | sim |
 
-- **Busca:** uma consulta de contrato por pedido. O Map foi ~16× mais rápido que a busca sequencial com 10 mil consultas.
-- **Fila:** enfileirar e retirar 10 × n itens. Com 100 mil itens, `Array.shift` levou ~1.113 ms contra ~6,5 ms da fila ligada.
-- **Validação (10 mil pedidos):** 950 de 950 divergências inseridas encontradas, 0 falsos positivos (precisão, recall e F1 = 1,0); erro monetário absoluto de R$ 2,81 sobre R$ 881.720,14 de divergência inserida (arredondamento por unidade em quantidade divergente).
-- **Adulteração:** os três modos (alterar conteúdo, recalcular o registro, reescrever a cadeia) foram detectados em todos os tamanhos.
-
+- **Busca:** uma consulta de contrato por pedido. Com 10.000 consultas, o Map foi ~18× mais rápido que a busca sequencial.
+- **Fila:** enfileirar e retirar 100.000 itens: `Array.shift` levou 1.081 ms contra 5,5 ms da fila ligada.
+- **Validação (10.000 pedidos):** 950 de 950 divergências inseridas encontradas, 0 falsos positivos; erro monetário absoluto de R$ 2,81 sobre R$ 881.720,14 (arredondamento por unidade em quantidade divergente).
+- **Corrente de hashes:** os três modos de adulteração foram detectados em todos os tamanhos.
+- **Blockchain:** em todos os tamanhos, a cópia adulterada de um nó (com hashes e Merkle refeitos) foi isolada pela maioria, a ressincronização restaurou a rede e o bloco com assinatura falsa foi recusado.
 
 ## 8. Testes
 
@@ -195,6 +219,7 @@ Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, 
 
 - `fila.test.js` — fila vazia, inserção, remoção, ordem FIFO, tamanho, `espiar`, reutilização após esvaziar, remoção no início/meio/fim, 100 mil itens;
 - `lista-historico.test.js` — lista ligada, JSON canônico, hashes determinísticos, cadeia válida aprovada e os três tipos de adulteração detectados, verificação recursiva por pedido;
+- `blockchain.test.js` — lista duplamente ligada (dois sentidos, remoção), Merkle (caso-base, provas para cada folha, folha intrusa), assinaturas Ed25519, consenso (rodízio, 4 votos), prova de inclusão, nó adulterado isolado e ressincronizado, hashes refeitos sem chave privada detectados e os 3 blocos maliciosos recusados;
 - `auditoria.test.js` — o exemplo da proposta (R$ 12.500,00 = R$ 5.000 de preço + R$ 5.000 de desconto + R$ 2.500 de frete, sem dupla contagem), reprocessamento ignorado, duplicidades, busca binária recursiva, reprodutibilidade do gerador, transições de estado e regras da base real.
 
 Teste de regressão: o benchmark revelou que a simulação de adulteração não alterava campos numéricos pequenos (ex.: versão 1 × 0,9 arredonda para 1). O defeito foi corrigido e coberto em `lista-historico.test.js`.
@@ -214,7 +239,7 @@ Usuários e decisões de análise ficam em `data/estado/` (fora do Git). Apague 
 - Na base real não há contrato nem preço negociado: as ocorrências são padrões que merecem análise, não erros.
 - Valores do BPI são anonimizados; valores sintéticos são hipóteses de simulação.
 - Ações comerciais (contestação, recuperação) são simuladas; não há integração com ERP nem movimentação financeira.
-- O histórico não é distribuído; ver 4.1.
+- A blockchain é permissionada e simulada em um único processo (ver 4.2); a corrente de hashes simples não é distribuída (ver 4.1).
 
 ## 11. Registro de uso de IA
 

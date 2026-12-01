@@ -9,10 +9,14 @@ const { auditarBaseBpi } = require('./auditoria/auditoria-bpi');
 const { criarHistorico, registrarPedidoSintetico } = require('./historico/historico');
 const { criarGestorOcorrencias } = require('./ocorrencias/ocorrencias');
 const { avaliarDeteccao } = require('./relatorio/metricas');
+const { construirBlockchain } = require('./blockchain/blockchain');
+const { carregarIdentidades } = require('./blockchain/identidades');
 
 const RAIZ = path.join(__dirname, '..');
 const DIR_ESTADO = path.join(RAIZ, 'data', 'estado');
 const ARQ_TRANSICOES = path.join(DIR_ESTADO, 'transicoes.json');
+const ARQ_CHAVES = path.join(DIR_ESTADO, 'chaves.json');
+
 
 function lerJson(arquivo, padrao) {
   try { return JSON.parse(fs.readFileSync(arquivo, 'utf8')); } catch (e) { return padrao; }
@@ -27,14 +31,21 @@ function salvarJson(arquivo, dados) {
 function criarSistema() {
   const fontes = {};
   let transicoes = lerJson(ARQ_TRANSICOES, {});
+  const identidades = carregarIdentidades(ARQ_CHAVES);
 
-  function anexarGestor(fonte, chaveEstado, ocorrencias, historico) {
+  function anexarGestor(fonte, chaveEstado, ocorrencias, historico, rede) {
     const gestor = criarGestorOcorrencias(ocorrencias, (o, reg, reproduzindo) => {
-      historico.registrar('ocorrencia_' + reg.para, o.pedidoId, reg.data, {
+      const registro = historico.registrar('ocorrencia_' + reg.para, o.pedidoId, reg.data, {
         ocorrenciaId: o.id, de: reg.de, para: reg.para, usuario: reg.usuario,
         valorCentavos: o.valorCentavos, valorRecuperadoCentavos: reg.valorRecuperadoCentavos, nota: reg.nota,
       });
       historico.fixarAncora();
+      // Cada decisão do analista vira uma transação assinada pela auditoria e um bloco com consenso.
+      rede.submeter('no-auditoria', 'decisao_analise', o.pedidoId, reg.data, {
+        ocorrenciaId: o.id, de: reg.de, para: reg.para, usuario: reg.usuario,
+        valorRecuperadoCentavos: reg.valorRecuperadoCentavos, hashHistorico: registro.hash,
+      });
+      rede.fecharBloco(false);
       if (!reproduzindo) {
         (transicoes[chaveEstado] = transicoes[chaveEstado] || []).push(reg);
         salvarJson(ARQ_TRANSICOES, transicoes);
@@ -60,13 +71,15 @@ function criarSistema() {
     });
     historico.fixarAncora();
     const t3 = process.hrtime.bigint();
+    const rede = construirBlockchain(identidades, dados.pedidos.map((p) => p.id), historico, (id) => indices.pedidos.get(id).dataPedido);
+    const t4 = process.hrtime.bigint();
     const chave = 'sintetico-' + n;
-    const gestor = anexarGestor('sintetico', chave, auditoria.ocorrencias, historico);
+    const gestor = anexarGestor('sintetico', chave, auditoria.ocorrencias, historico, rede);
     fontes.sintetico = {
-      fonte: 'sintetico', n, dados, indices, auditoria, historico, gestor, chave,
+      fonte: 'sintetico', n, dados, indices, auditoria, historico, gestor, chave, rede,
       metricas: avaliarDeteccao(auditoria.ocorrencias, gabarito),
       gabaritoResumo: { erros: gabarito.erros.length, semente: gabarito.semente },
-      tempos: { geracaoMs: Number(t1 - t0) / 1e6, auditoriaMs: Number(t2 - t1) / 1e6, historicoMs: Number(t3 - t2) / 1e6 },
+      tempos: { geracaoMs: Number(t1 - t0) / 1e6, auditoriaMs: Number(t2 - t1) / 1e6, historicoMs: Number(t3 - t2) / 1e6, blockchainMs: Number(t4 - t3) / 1e6 },
     };
     return fontes.sintetico;
   }
@@ -83,11 +96,14 @@ function criarSistema() {
     casos.forEach((c) => c.eventos.forEach((e) => historico.registrar(e.atividade, c.id, e.data, { usuario: e.usuario, valorCentavos: e.valorCentavos })));
     historico.fixarAncora();
     const t2 = process.hrtime.bigint();
-    const gestor = anexarGestor('bpi', 'bpi-10000', auditoria.ocorrencias, historico);
+    const porIdCasos = indexarPorId(casos);
+    const rede = construirBlockchain(identidades, casos.map((c) => c.id), historico, (id) => porIdCasos.get(id).dataPedido);
+    const t3 = process.hrtime.bigint();
+    const gestor = anexarGestor('bpi', 'bpi-10000', auditoria.ocorrencias, historico, rede);
     fontes.bpi = {
-      fonte: 'bpi', n: casos.length, meta: base.meta, casos, porId: indexarPorId(casos), auditoria, historico, gestor, chave: 'bpi-10000',
+      fonte: 'bpi', n: casos.length, meta: base.meta, casos, porId: porIdCasos, auditoria, historico, gestor, chave: 'bpi-10000', rede,
       diagnostico: lerJson(path.join(RAIZ, 'data', 'real', 'bpi2019_diagnostico.json'), null),
-      tempos: { auditoriaMs: Number(t1 - t0) / 1e6, historicoMs: Number(t2 - t1) / 1e6 },
+      tempos: { auditoriaMs: Number(t1 - t0) / 1e6, historicoMs: Number(t2 - t1) / 1e6, blockchainMs: Number(t3 - t2) / 1e6 },
     };
     return fontes.bpi;
   }
@@ -121,6 +137,7 @@ function criarSistema() {
       sinalizadoCentavos: sinalizado, confirmadoCentavos: confirmado, recuperadoCentavos: recuperado,
       reprocessadosIgnorados: f.auditoria.reprocessados, filaPendentes: f.gestor.tamanhoFila(),
       historico: { registros: f.historico.tamanho(), ancora: f.historico.ancora(), alterado: f.historico.alterado() },
+      blockchain: (() => { const e = f.rede.estado(); return { blocos: e.participantes[0].blocos, nos: e.participantes.length, quorum: e.quorum, transacoes: e.transacoes }; })(),
       tempos: f.tempos, moeda: f.fonte === 'bpi' ? 'EUR (anonimizado)' : 'BRL (sintético)',
       metricas: f.metricas ? Object.assign({}, f.metricas, { falsosPositivos: undefined, falsosNegativos: undefined }) : null,
       disponivelBpi: !!fontes.bpi,
