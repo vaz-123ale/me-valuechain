@@ -205,6 +205,8 @@
     const u = estado.usuario || {};
     m.innerHTML = `<h4>${esc(u.nome)}</h4><div class="item" style="cursor:default"><small>${esc(u.email)}</small></div>
       <button class="item" id="btnTourMenu">Tour guiado: como usar a plataforma</button>
+      <a class="item" href="/docs/" target="_blank" rel="noopener">📄 Documentação do projeto ↗</a>
+      <a class="item" href="https://github.com/vaz-123ale/me-valuechain" target="_blank" rel="noopener">Código no GitHub ↗</a>
       <a class="item" href="#/relatorios">Relatórios e desempenho</a>
       <button class="item" id="btnSair">Sair</button>`;
     m.hidden = false;
