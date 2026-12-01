@@ -182,15 +182,17 @@ Evolução da corrente de hashes para uma **blockchain permissionada**, com os e
 | **Set** | ids de faturas já vistas (descarta reprocessamento), faturas já pagas (detecta pagamento em dobro), comparação com o gabarito | controle de unicidade |
 | **Fila (do zero)** | `src/estruturas/fila.js` — ocorrências pendentes de análise | FIFO com ponteiros de início e fim: O(1) |
 | **Lista ligada (do zero)** | `src/estruturas/lista-ligada.js` — base do histórico verificável | encadeamento natural entre registros |
+| **Árvore binária de busca (do zero, extra)** | `src/estruturas/arvore-binaria.js` — índice das ocorrências por valor | filtro por faixa de valor e “maiores pendentes” sem percorrer tudo |
 | **Lista duplamente ligada (do zero, extra)** | `src/estruturas/lista-duplamente-ligada.js` — livro-razão de cada nó da blockchain | navegar entre blocos nos dois sentidos; remover do fim em O(1) |
 
-A fila, a lista ligada e a lista duplamente ligada são implementadas **com funções e objetos, sem `class`** (requisito 2 do enunciado). `class` não é usada em nenhuma estrutura obrigatória.
+A fila, a lista ligada, a lista duplamente ligada e a árvore binária são implementadas **com funções e objetos, sem `class`** (requisito 2 do enunciado). `class` não é usada em nenhuma estrutura obrigatória.
 
 ### 5.1 Recursão
 
 - `buscarVersaoVigente` (`src/indice/contratos.js`): **busca binária recursiva** da versão contratual vigente na data do pedido. Caso-base: intervalo vazio.
 - `verificarNosRecursivo` (`src/historico/historico.js`): verificação **recursiva** da cadeia curta de eventos de um pedido. Caso-base: fim da lista. Para a cadeia inteira (dezenas de milhares de registros) usamos a versão **iterativa**, para não estourar a pilha de chamadas.
 - `jsonCanonico` (`src/util/json-canonico.js`): serialização determinística recursiva (objetos e arrays aninhados).
+- `inserirEm`, `faixaEm`, `emOrdemEm` e `decrescenteEm` (`src/estruturas/arvore-binaria.js`): inserção, busca por faixa com poda e percursos da árvore binária.
 - `calcularRaiz` e `gerarProva` (`src/blockchain/merkle.js`): árvore de Merkle e prova de inclusão. Caso-base: um único hash.
 
 ## 6. Alternativas consideradas
@@ -198,6 +200,7 @@ A fila, a lista ligada e a lista duplamente ligada são implementadas **com fun�
 | Alternativa | Por que não |
 |---|---|
 | Buscar contratos com `Array.find` | O(m) por consulta → O(n·m) na auditoria; o benchmark mostra a diferença para o Map |
+| Filtrar faixa de valor com `filter` | O(r) a cada consulta; a árvore binária responde em O(log r + k) em média |
 | Fila com `Array.push` + `Array.shift` | `shift` reindexa o array: O(n) por remoção; medimos a diferença |
 | Ordenar ocorrências por valor e usar como fila | mudaria a semântica FIFO; a priorização por impacto é uma **visão** separada |
 | Histórico em array simples | não demonstra encadeamento; usamos lista ligada + hash do anterior |
@@ -220,6 +223,8 @@ A fila, a lista ligada e a lista duplamente ligada são implementadas **com fun�
 | Verificar a cadeia de k registros | O(k) |
 | Verificar um pedido (recursivo, e eventos) | O(e) tempo e pilha |
 | Ordenar r ocorrências por impacto | O(r log r) |
+| Inserir na árvore binária (r ocorrências) | O(log r) em média; O(r) no pior caso (chaves já ordenadas) |
+| Busca por faixa na árvore (k resultados) | O(log r + k) em média, contra O(r) do `filter` |
 | Raiz de Merkle de t transações | O(t) hashes; recursão com profundidade O(log t) |
 | Prova de inclusão de Merkle | O(log t) hashes |
 | Fechar bloco (validação por v nós) | O(v · t) hashes + v verificações de assinatura |
@@ -227,17 +232,18 @@ A fila, a lista ligada e a lista duplamente ligada são implementadas **com fun�
 
 ### 7.1 Resultados medidos
 
-Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, Intel(R) Core(TM) 5 210H, 14.6 GB de RAM, em 01/12/2026, 18:59:50. Valores desta máquina; variam de um computador para outro.
+Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, Intel(R) Core(TM) 5 210H, 14.6 GB de RAM, em 01/12/2026, 19:06:39. Valores desta máquina; variam de um computador para outro.
 
 | Pedidos | Geração | Auditoria | Histórico | Verificação | Blockchain | Heap | Busca Array | Busca Map | Fila própria | Array.shift | VP / FP / FN | Corrente detecta | Rede detecta |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|:---:|
-| 100 | 3,4 ms | 1,2 ms | 6,0 ms | 5,3 ms | 15 ms (2 blocos) | 1,1 MB | 0,16 ms | 0,02 ms | 0,14 ms | 0,22 ms | 11 / 0 / 0 | sim (3/3) | sim |
-| 1.000 | 9,5 ms | 9,6 ms | 50,0 ms | 41,8 ms | 121 ms (11 blocos) | 5,2 MB | 1,55 ms | 0,09 ms | 0,50 ms | 1,59 ms | 95 / 0 / 0 | sim (3/3) | sim |
-| 5.000 | 32,7 ms | 30,1 ms | 205,0 ms | 172,8 ms | 557 ms (51 blocos) | 26,1 MB | 8,24 ms | 0,44 ms | 2,55 ms | 283,30 ms | 475 / 0 / 0 | sim (3/3) | sim |
-| 10.000 | 67,6 ms | 62,0 ms | 391,0 ms | 314,4 ms | 1.082 ms (101 blocos) | 52,0 MB | 15,69 ms | 0,86 ms | 5,46 ms | 1.081,01 ms | 950 / 0 / 0 | sim (3/3) | sim |
+| 100 | 3,5 ms | 1,2 ms | 5,9 ms | 5,1 ms | 15 ms (2 blocos) | 1,1 MB | 0,17 ms | 0,01 ms | 0,16 ms | 0,22 ms | 11 / 0 / 0 | sim (3/3) | sim |
+| 1.000 | 10,0 ms | 6,3 ms | 46,9 ms | 32,0 ms | 109 ms (11 blocos) | 5,2 MB | 1,66 ms | 0,10 ms | 0,57 ms | 1,72 ms | 95 / 0 / 0 | sim (3/3) | sim |
+| 5.000 | 34,3 ms | 28,6 ms | 176,1 ms | 151,5 ms | 499 ms (51 blocos) | 26,2 MB | 7,46 ms | 0,43 ms | 2,35 ms | 259,46 ms | 475 / 0 / 0 | sim (3/3) | sim |
+| 10.000 | 73,7 ms | 63,5 ms | 432,6 ms | 317,2 ms | 1.067 ms (101 blocos) | 51,9 MB | 15,00 ms | 0,84 ms | 4,73 ms | 1.078,93 ms | 950 / 0 / 0 | sim (3/3) | sim |
 
 - **Busca:** uma consulta de contrato por pedido. Com 10.000 consultas, o Map foi ~18× mais rápido que a busca sequencial.
-- **Fila:** enfileirar e retirar 100.000 itens: `Array.shift` levou 1.081 ms contra 5,5 ms da fila ligada.
+- **Fila:** enfileirar e retirar 100.000 itens: `Array.shift` levou 1.079 ms contra 4,7 ms da fila ligada.
+- **Árvore binária × filtro em array (faixa de valor):** 0,018 ms × 0,162 ms por consulta de faixa sobre 10.000 valores (altura da árvore: 33; o mínimo possível seria 14).
 - **Validação (10.000 pedidos):** 950 de 950 divergências inseridas encontradas, 0 falsos positivos; erro monetário absoluto de R$ 2,81 sobre R$ 881.720,14 (arredondamento por unidade em quantidade divergente).
 - **Corrente de hashes:** os três modos de adulteração foram detectados em todos os tamanhos.
 - **Blockchain:** em todos os tamanhos, a cópia adulterada de um nó (com hashes e Merkle refeitos) foi isolada pela maioria, a ressincronização restaurou a rede e o bloco com assinatura falsa foi recusado.
@@ -248,6 +254,7 @@ Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, 
 
 - `fila.test.js` — fila vazia, inserção, remoção, ordem FIFO, tamanho, `espiar`, reutilização após esvaziar, remoção no início/meio/fim, 100 mil itens;
 - `lista-historico.test.js` — lista ligada, JSON canônico, hashes determinísticos, cadeia válida aprovada e os três tipos de adulteração detectados, verificação recursiva por pedido;
+- `arvore-binaria.test.js` — árvore vazia, repetições, percurso crescente e decrescente com parada, faixas (bordas, abertas, valor único), árvore degenerada e conferência contra `filter`;
 - `blockchain.test.js` — lista duplamente ligada (dois sentidos, remoção), Merkle (caso-base, provas para cada folha, folha intrusa), assinaturas Ed25519, consenso (rodízio, 4 votos), prova de inclusão, nó adulterado isolado e ressincronizado, hashes refeitos sem chave privada detectados e os 3 blocos maliciosos recusados;
 - `auditoria.test.js` — o exemplo da proposta (R$ 12.500,00 = R$ 5.000 de preço + R$ 5.000 de desconto + R$ 2.500 de frete, sem dupla contagem), reprocessamento ignorado, duplicidades, busca binária recursiva, reprodutibilidade do gerador, transições de estado e regras da base real.
 
