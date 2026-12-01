@@ -270,6 +270,7 @@ img { display: block; }
 }
 .campo:focus { outline: none; border-color: var(--roxo); box-shadow: 0 0 0 3px rgba(163,110,234,.18); }
 select.campo { cursor: pointer; }
+.campo.campo-valor { min-width: 0; width: 118px; }
 
 .tabela-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #2b2c36; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }

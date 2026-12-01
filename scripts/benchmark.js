@@ -11,6 +11,7 @@ const { auditarBase } = require('../src/auditoria/auditoria');
 const { criarHistorico, registrarPedidoSintetico } = require('../src/historico/historico');
 const { avaliarDeteccao } = require('../src/relatorio/metricas');
 const { criarFila } = require('../src/estruturas/fila');
+const { criarArvoreBinaria } = require('../src/estruturas/arvore-binaria');
 const { construirBlockchain } = require('../src/blockchain/blockchain');
 const { identidadesEfemeras } = require('../src/blockchain/identidades');
 const IDENTIDADES = identidadesEfemeras();
@@ -23,7 +24,7 @@ function mediana(v) { const s = v.slice().sort((a, b) => a - b); return s[Math.f
 function gc() { if (global.gc) global.gc(); }
 
 function medir(n) {
-  const t = { geracao: [], indice: [], auditoria: [], historico: [], verificacao: [], blockchain: [], verifRede: [], array: [], map: [], fila: [], shift: [] };
+  const t = { geracao: [], indice: [], auditoria: [], historico: [], verificacao: [], blockchain: [], verifRede: [], arvore: [], arrayFaixa: [], array: [], map: [], fila: [], shift: [] };
   let saida = null;
   for (let rep = 0; rep < REPETICOES; rep++) {
     gc();
@@ -69,6 +70,21 @@ function medir(n) {
     for (const id of ids) if (indices.contratos.get(id)) achados++;
     t.map.push(ms(i0));
 
+    // Árvore binária × filter em array: 200 consultas de faixa sobre o valor esperado de cada pedido.
+    const valoresPedidos = dados.pedidos.map((p) => ({ id: p.id, v: aud.resultados.get(p.id).esperadoCentavos }));
+    const arvore = criarArvoreBinaria();
+    valoresPedidos.forEach((x) => arvore.inserir(x.v, x));
+    const consultasFaixa = Array.from({ length: 200 }, (_, k) => { const ini = (k * 7919) % 900000; return [ini, ini + 20000]; });
+    let somaA = 0, somaB = 0;
+    i0 = process.hrtime.bigint();
+    consultasFaixa.forEach(([a, b]) => { somaA += arvore.buscarFaixa(a, b).length; });
+    t.arvore.push(ms(i0) / consultasFaixa.length);
+    i0 = process.hrtime.bigint();
+    consultasFaixa.forEach(([a, b]) => { somaB += valoresPedidos.filter((x) => x.v >= a && x.v <= b).length; });
+    t.arrayFaixa.push(ms(i0) / consultasFaixa.length);
+    if (somaA !== somaB) throw new Error('árvore e array divergiram na busca por faixa');
+    const alturaArvore = arvore.altura();
+
     // Fila própria × Array.shift.
     const itens = n * 10;
     i0 = process.hrtime.bigint();
@@ -107,7 +123,7 @@ function medir(n) {
         valorGabaritoCentavos: m.valorGabaritoCentavos, erroMonetarioCentavos: m.erroMonetarioAbsolutoCentavos,
         registrosHistorico: hist.tamanho(), cadeiaValida: verif.valido,
         adulteracaoDetectada: modos.simples && modos.recalcular_registro && modos.reescrever_cadeia, deteccaoPorModo: modos,
-        memoriaMB, achados,
+        memoriaMB, achados, arvoreAltura: alturaArvore, arvoreItens: valoresPedidos.length,
         blocos: rede.estado().participantes[0].blocos, redeValida: verifRede.valida,
         blockchainDetectou: blockchainDetectou && rede.verificarRede(false).valida, blocoFraudulentoRecusado: !fraude.aceito,
       };
@@ -117,6 +133,7 @@ function medir(n) {
     geracaoMs: mediana(t.geracao), indiceMs: mediana(t.indice), auditoriaMs: mediana(t.auditoria),
     historicoMs: mediana(t.historico), verificacaoMs: mediana(t.verificacao),
     blockchainMs: mediana(t.blockchain), verificacaoRedeMs: mediana(t.verifRede),
+    arvoreFaixaMs: mediana(t.arvore), arrayFaixaMs: mediana(t.arrayFaixa),
     buscaArrayMs: mediana(t.array), buscaMapMs: mediana(t.map), filaMs: mediana(t.fila), arrayShiftMs: mediana(t.shift),
   });
 }

@@ -4,6 +4,7 @@
 // alterar a semântica da fila.
 
 const { criarFila } = require('../estruturas/fila');
+const { criarArvoreBinaria } = require('../estruturas/arvore-binaria');
 
 const TRANSICOES = {
   pendente: ['em_analise', 'descartada'],
@@ -22,7 +23,10 @@ function nivelDoEstado(estado) {
 function criarGestorOcorrencias(lista, aoMudarEstado) {
   const porId = new Map();
   const fila = criarFila();
-  lista.forEach((o) => {
+  const porValor = criarArvoreBinaria(); // índice por valor: faixas e maiores impactos
+  lista.forEach((o, i) => {
+    o.ordem = i;
+    porValor.inserir(o.valorCentavos, o);
     o.valorRecuperadoCentavos = 0;
     o.historicoEstados = [];
     porId.set(o.id, o);
@@ -67,12 +71,23 @@ function criarGestorOcorrencias(lista, aoMudarEstado) {
     return { ok: false, erro: 'Fila vazia: não há ocorrências pendentes.' };
   }
 
+  // Ocorrências com valor em [min, max] (centavos), via árvore binária — O(log n + k) em média.
+  function porFaixa(min, max) { return porValor.buscarFaixa(min, max); }
+
+  // As k pendentes de maior valor, percorrendo a árvore do maior para o menor e parando cedo.
+  function maioresPendentes(k) {
+    const saida = [];
+    porValor.emOrdemDecrescente((o) => { if (o.estado === 'pendente') saida.push(o); return saida.length < k; });
+    return saida;
+  }
+
   function porImpacto(itens) {
     return itens.slice().sort((a, b) => b.valorCentavos - a.valorCentavos); // O(r log r)
   }
 
   return {
-    mudarEstado, proximaParaAnalise, porImpacto,
+    mudarEstado, proximaParaAnalise, porImpacto, porFaixa, maioresPendentes,
+    alturaArvore: () => porValor.altura(),
     obter: (id) => porId.get(id),
     todas: () => lista,
     fila: () => fila.paraArray(),

@@ -384,6 +384,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       <div class="cartao estrutura revelar"><span class="bigo">O(1)</span><h3>Set</h3><p>Reconhece nota reenviada (mesmo número) e pagamento em dobro da mesma nota.</p><div class="onde">controle de unicidade</div></div>
       <div class="cartao estrutura destaque revelar"><span class="bigo">O(1)</span><h3>Fila <span class="etiqueta-zero">feita do zero</span></h3><p>Ocorrências aguardando análise, por ordem de chegada. Funções e objetos, <b>sem classes</b>.</p><div class="onde">src/estruturas/fila.js</div></div>
       <div class="cartao estrutura destaque revelar"><span class="bigo">O(1) add</span><h3>Lista ligada <span class="etiqueta-zero">feita do zero</span></h3><p>Base do histórico verificável: cada registro aponta para o próximo e guarda o hash do anterior.</p><div class="onde">src/estruturas/lista-ligada.js</div></div>
+      <div class="cartao estrutura destaque revelar"><span class="bigo">O(log n) médio</span><h3>Árvore binária <span class="etiqueta-zero">extra</span></h3><p>Índice das ocorrências por valor: filtro “de R$ X a R$ Y” e as maiores pendentes, sem percorrer tudo.</p><div class="onde">src/estruturas/arvore-binaria.js</div></div>
       <div class="cartao estrutura destaque revelar"><span class="bigo">O(1) nas pontas</span><h3>Lista duplamente ligada <span class="etiqueta-zero">extra</span></h3><p>Livro-razão de cada nó da blockchain: anda para trás e para frente entre os blocos.</p><div class="onde">src/estruturas/lista-duplamente-ligada.js</div></div>
     </div>
     <div class="grade g3" style="margin-top:18px">
@@ -598,6 +599,14 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
     barras($('#barrasBusca'), [].concat.apply([], b.resultados.map((r) => [{ n: fmt(r.n) + ' · Array', v: r.buscaArrayMs, c: 's2' }, { n: fmt(r.n) + ' · Map', v: r.buscaMapMs }])));
     barras($('#barrasFila'), [{ n: 'Fila própria', v: maior.filaMs }, { n: 'Array.shift', v: maior.arrayShiftMs, c: 's2' }]);
     $('#descFila').textContent = `Enfileirar e depois retirar ${fmt(maior.filaItens)} itens (tempo total, ms).`;
+    if (maior.arvoreFaixaMs !== undefined) {
+      const box = el('div', { className: 'cartao' }, `<h3>Busca por faixa: árvore binária × filter</h3><p style="margin-bottom:14px">Tempo médio por consulta (ms), um valor por pedido. Na maior base a árvore foi ~${fmt(maior.arrayFaixaMs / maior.arvoreFaixaMs, 0)}× mais rápida.</p><div class="barras" id="barrasArvore"></div>`);
+      box.style.marginTop = '20px';
+      $('#blocoBpi').before(box);
+      const itensA = [].concat.apply([], b.resultados.map((r) => [{ n: fmt(r.n) + ' · árvore', v: r.arvoreFaixaMs }, { n: fmt(r.n) + ' · filter', v: r.arrayFaixaMs, c: 's2' }]));
+      const mx = Math.max.apply(null, itensA.map((i) => i.v));
+      $('#barrasArvore').innerHTML = itensA.map((i) => `<div class="barra-l"><span>${i.n}</span><span class="t"><i class="${i.c || ''}" style="width:${Math.max(0.5, i.v / mx * 100)}%"></i></span><span class="vv">${fmt(i.v, 4)} ms</span></div>`).join('');
+    }
     $('#notaFila').textContent = `A fila ligada foi cerca de ${fmt(maior.arrayShiftMs / maior.filaMs, 0)}× mais rápida neste volume: Array.shift reorganiza o array inteiro a cada retirada.`;
     if (d.bpi && d.bpi.diagnostico) {
       const g = d.bpi.diagnostico;
@@ -615,9 +624,9 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
     const bpi = window.__bpiOk ? OK : 'andamento';
     return [
       { nome: 'Requisitos obrigatórios', itens: [
-        ['Pelo menos 3 estruturas diferentes (p. 2)', 'Usamos <b>7</b>: array, objeto, Map, Set, fila, lista ligada e lista duplamente ligada.', 'src/indice · src/auditoria · src/estruturas', OK],
-        ['Uma estrutura feita do zero, sem classes (p. 2)', '<b>Três</b>: fila FIFO, lista ligada e lista duplamente ligada, com funções e objetos (closures), sem <code>class</code>.', 'src/estruturas/fila.js · lista-ligada.js', OK],
-        ['Uma função recursiva (p. 2)', '<b>Cinco</b>: busca binária da versão do contrato, verificação da corrente por pedido, JSON canônico, raiz e prova de Merkle.', 'contratos.js · historico.js · json-canonico.js · merkle.js', OK],
+        ['Pelo menos 3 estruturas diferentes (p. 2)', 'Usamos <b>8</b>: array, objeto, Map, Set, fila, lista ligada, lista duplamente ligada e árvore binária de busca.', 'src/indice · src/auditoria · src/estruturas', OK],
+        ['Uma estrutura feita do zero, sem classes (p. 2)', '<b>Quatro</b>: fila FIFO, lista ligada, lista duplamente ligada e árvore binária, com funções e objetos (closures), sem <code>class</code>.', 'src/estruturas/fila.js · lista-ligada.js', OK],
+        ['Uma função recursiva (p. 2)', '<b>Várias</b>: busca binária da versão do contrato, verificação da corrente por pedido, JSON canônico, raiz e prova de Merkle e inserção, faixa e percursos da árvore binária.', 'contratos.js · historico.js · json-canonico.js · merkle.js · arvore-binaria.js', OK],
         ['Testes com console.assert para a estrutura do zero (p. 2)', 'Fila: vazia, inserção, remoção, ordem FIFO, tamanho, espiar, remoção no meio e 100 mil itens. Também lista ligada, histórico e auditoria.', 'tests/*.test.js · npm test', OK],
         ['README (p. 2)', 'README completo com todas as seções pedidas e mais: fontes, arquitetura, limitações e execução.', 'README.md', OK],
         ['Boas práticas (p. 2)', 'Nomes claros em português, funções pequenas, um arquivo por responsabilidade, comentários explicando o porquê.', 'src/', OK],
@@ -631,9 +640,9 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Recursão (justificativa, se não houver)', 'Não se aplica: o sistema tem três funções recursivas.', 'README §5.1', OK],
       ]},
       { nome: 'Entrega final', itens: [
-        ['Usa pelo menos 3 estruturas', 'Sete estruturas em uso.', '', OK],
+        ['Usa pelo menos 3 estruturas', 'Oito estruturas em uso.', '', OK],
         ['Uma estrutura do zero, sem classes', 'Fila e lista ligada.', '', OK],
-        ['Função recursiva ou justificativa', 'Cinco funções recursivas.', '', OK],
+        ['Função recursiva ou justificativa', 'Diversas funções recursivas (ver “Requisitos obrigatórios”).', '', OK],
         ['Testes com console.assert rodam em silêncio', '<code>npm test</code> não imprime nada quando tudo passa; só conta falhas.', 'tests/executar.js', OK],
         ['README com descrição, estruturas, alternativas, complexidade e IA', 'Todas as seções presentes; registro de IA a completar pelo grupo.', 'README.md', GRUPO],
         ['Todos os integrantes com commits', 'Depende do grupo: cada integrante deve commitar a sua parte. O README sugere a divisão por arquivo.', 'README §12', GRUPO],
@@ -641,7 +650,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Apresentação e defesa oral', 'Tour guiado, páginas de etapa e esta documentação servem de roteiro.', 'Início → “Ver como funciona”', GRUPO],
       ]},
       { nome: 'Extras', itens: [
-        ['Lista duplamente ligada ou árvore binária (com inserção e percurso)', '<b>Lista duplamente ligada</b> feita do zero: inserção, remoção, percurso nos dois sentidos e acesso pela ponta mais próxima. É o livro-razão de cada nó da blockchain.', 'src/estruturas/lista-duplamente-ligada.js · tests/blockchain.test.js', OK],
+        ['Lista duplamente ligada ou árvore binária (com inserção e percurso)', 'Fizemos <b>as duas</b>, do zero. A <b>lista duplamente ligada</b> é o livro-razão de cada nó da blockchain (percurso nos dois sentidos). A <b>árvore binária de busca</b> indexa as ocorrências por valor: inserção e percursos recursivos, busca por faixa ~9× mais rápida que <code>filter</code> com 10 mil valores.', 'lista-duplamente-ligada.js · arvore-binaria.js · tests/', OK],
         ['Estrutura reescrita com class', 'Não implementado (opcional).', '', GRUPO],
         ['Revisão da solução com IA e comparação', 'Opcional; a critério do grupo.', '', GRUPO],
       ]},
