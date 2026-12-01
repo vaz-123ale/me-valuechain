@@ -413,6 +413,27 @@ td.mono, .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; 
 .tour-botoes { display: flex; justify-content: space-between; margin-top: 16px; gap: 10px; }
 body.tour-ligado .robo { animation: none; }
 
+/* blockchain */
+.rede-nos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; position: relative; }
+.no-rede { position: relative; border-radius: 16px; padding: 16px; background: linear-gradient(160deg, #2a2836, #201f28); border: 1.5px solid #3d3a4c; transition: .3s; }
+.no-rede.ok { border-color: rgba(76,195,138,.45); }
+.no-rede.divergente { border-color: var(--vermelho); box-shadow: 0 0 0 4px rgba(239,107,107,.1), 0 0 28px rgba(239,107,107,.2); }
+.no-rede:not(:last-child)::after { content: ''; position: absolute; right: -17px; top: 38px; width: 18px; height: 2px; background: linear-gradient(90deg, #8b5cf6, #6a41c4); }
+.no-cab { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.no-cab b { display: block; font-size: 15px; } .no-cab small { color: var(--texto-3); font-size: 12px; }
+.no-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: rgba(163,110,234,.14); }
+.no-dados { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; margin-bottom: 10px; }
+.no-dados span { color: var(--texto-3); } .no-dados b { font-weight: 500; text-align: right; }
+.no-falha { margin-top: 8px; font-size: 12.5px; color: #ffb0b0; line-height: 1.4; }
+.bloco-bc { flex-basis: 250px; }
+.caminho-merkle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.passo-mk { padding: 7px 9px; border-radius: 10px; background: #26252f; border: 1px solid #3a3747; line-height: 1.4; }
+.passo-mk.folha { border-color: #6a55a0; } .passo-mk.raiz { border-color: rgba(76,195,138,.5); background: rgba(76,195,138,.06); }
+.passo-mk code { font-size: 11px; color: #cdb4ff; }
+.seta-mk { color: var(--roxo); }
+@media (max-width: 1200px) { .rede-nos { grid-template-columns: repeat(2, 1fr); } .no-rede::after { display: none; } }
+@media (max-width: 700px) { .rede-nos { grid-template-columns: 1fr; } }
+
 /* ===================== LOGIN ===================== */
 .login-pagina {
   min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr;
