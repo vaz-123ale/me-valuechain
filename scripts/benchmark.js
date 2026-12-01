@@ -12,6 +12,7 @@ const { criarHistorico, registrarPedidoSintetico } = require('../src/historico/h
 const { avaliarDeteccao } = require('../src/relatorio/metricas');
 const { criarFila } = require('../src/estruturas/fila');
 const { criarArvoreBinaria } = require('../src/estruturas/arvore-binaria');
+const { criarFilaClasse } = require('../src/estruturas/fila-classe');
 const { construirBlockchain } = require('../src/blockchain/blockchain');
 const { identidadesEfemeras } = require('../src/blockchain/identidades');
 const IDENTIDADES = identidadesEfemeras();
@@ -24,7 +25,7 @@ function mediana(v) { const s = v.slice().sort((a, b) => a - b); return s[Math.f
 function gc() { if (global.gc) global.gc(); }
 
 function medir(n) {
-  const t = { geracao: [], indice: [], auditoria: [], historico: [], verificacao: [], blockchain: [], verifRede: [], arvore: [], arrayFaixa: [], array: [], map: [], fila: [], shift: [] };
+  const t = { geracao: [], indice: [], auditoria: [], historico: [], verificacao: [], blockchain: [], verifRede: [], arvore: [], arrayFaixa: [], filaClasse: [], array: [], map: [], fila: [], shift: [] };
   let saida = null;
   for (let rep = 0; rep < REPETICOES; rep++) {
     gc();
@@ -93,6 +94,11 @@ function medir(n) {
     while (!f.estaVazia()) f.desenfileirar();
     t.fila.push(ms(i0));
     i0 = process.hrtime.bigint();
+    const fc = criarFilaClasse();
+    for (let k = 0; k < itens; k++) fc.enfileirar(k);
+    while (!fc.estaVazia()) fc.desenfileirar();
+    t.filaClasse.push(ms(i0));
+    i0 = process.hrtime.bigint();
     const a = [];
     for (let k = 0; k < itens; k++) a.push(k);
     while (a.length) a.shift();
@@ -134,7 +140,7 @@ function medir(n) {
     historicoMs: mediana(t.historico), verificacaoMs: mediana(t.verificacao),
     blockchainMs: mediana(t.blockchain), verificacaoRedeMs: mediana(t.verifRede),
     arvoreFaixaMs: mediana(t.arvore), arrayFaixaMs: mediana(t.arrayFaixa),
-    buscaArrayMs: mediana(t.array), buscaMapMs: mediana(t.map), filaMs: mediana(t.fila), arrayShiftMs: mediana(t.shift),
+    buscaArrayMs: mediana(t.array), buscaMapMs: mediana(t.map), filaMs: mediana(t.fila), filaClasseMs: mediana(t.filaClasse), arrayShiftMs: mediana(t.shift),
   });
 }
 

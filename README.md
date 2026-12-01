@@ -187,7 +187,20 @@ Evolução da corrente de hashes para uma **blockchain permissionada**, com os e
 
 A fila, a lista ligada, a lista duplamente ligada e a árvore binária são implementadas **com funções e objetos, sem `class`** (requisito 2 do enunciado). `class` não é usada em nenhuma estrutura obrigatória.
 
-### 5.1 Recursão
+### 5.1 Extra: a fila reescrita com `class`
+
+`src/estruturas/fila-classe.js` reimplementa a fila com `class` e campos privados (`#inicio`, `#fim`, `#tamanho`), com a mesma interface da versão obrigatória. A **mesma bateria de testes** roda contra as duas (`tests/fila.test.js`); quebrando a classe de propósito, 8 asserções falham, o que mostra que os testes de fato a exercitam.
+
+| | Funções e objetos (obrigatória) | `class` (extra) |
+|---|---|---|
+| Estado | escondido no escopo da função (closure) | campos privados `#` |
+| Métodos | cada fila cria suas próprias funções | compartilhados no protótipo |
+| Leitura | familiar para quem vem das aulas de funções | familiar para quem vem de orientação a objetos |
+| Desempenho (100 mil itens) | 4,9 ms | 8,9 ms (~1,8× mais lenta nesta medição; ambas O(1)) |
+
+Os campos privados (`#`) têm um custo de acesso um pouco maior no motor V8; ainda assim, as duas versões ficam muito à frente de `Array.shift`. O sistema usa a versão com funções, exigida pelo enunciado; a versão com `class` existe para comparação.
+
+### 5.2 Recursão
 
 - `buscarVersaoVigente` (`src/indice/contratos.js`): **busca binária recursiva** da versão contratual vigente na data do pedido. Caso-base: intervalo vazio.
 - `verificarNosRecursivo` (`src/historico/historico.js`): verificação **recursiva** da cadeia curta de eventos de um pedido. Caso-base: fim da lista. Para a cadeia inteira (dezenas de milhares de registros) usamos a versão **iterativa**, para não estourar a pilha de chamadas.
@@ -232,18 +245,19 @@ A fila, a lista ligada, a lista duplamente ligada e a árvore binária são impl
 
 ### 7.1 Resultados medidos
 
-Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, Intel(R) Core(TM) 5 210H, 14.6 GB de RAM, em 01/12/2026, 19:06:39. Valores desta máquina; variam de um computador para outro.
+Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, Intel(R) Core(TM) 5 210H, 14.6 GB de RAM, em 01/12/2026, 19:09:33. Valores desta máquina; variam de um computador para outro.
 
 | Pedidos | Geração | Auditoria | Histórico | Verificação | Blockchain | Heap | Busca Array | Busca Map | Fila própria | Array.shift | VP / FP / FN | Corrente detecta | Rede detecta |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|:---:|
-| 100 | 3,5 ms | 1,2 ms | 5,9 ms | 5,1 ms | 15 ms (2 blocos) | 1,1 MB | 0,17 ms | 0,01 ms | 0,16 ms | 0,22 ms | 11 / 0 / 0 | sim (3/3) | sim |
-| 1.000 | 10,0 ms | 6,3 ms | 46,9 ms | 32,0 ms | 109 ms (11 blocos) | 5,2 MB | 1,66 ms | 0,10 ms | 0,57 ms | 1,72 ms | 95 / 0 / 0 | sim (3/3) | sim |
-| 5.000 | 34,3 ms | 28,6 ms | 176,1 ms | 151,5 ms | 499 ms (51 blocos) | 26,2 MB | 7,46 ms | 0,43 ms | 2,35 ms | 259,46 ms | 475 / 0 / 0 | sim (3/3) | sim |
-| 10.000 | 73,7 ms | 63,5 ms | 432,6 ms | 317,2 ms | 1.067 ms (101 blocos) | 51,9 MB | 15,00 ms | 0,84 ms | 4,73 ms | 1.078,93 ms | 950 / 0 / 0 | sim (3/3) | sim |
+| 100 | 3,4 ms | 1,2 ms | 6,0 ms | 5,6 ms | 17 ms (2 blocos) | 1,1 MB | 0,17 ms | 0,02 ms | 0,17 ms | 0,27 ms | 11 / 0 / 0 | sim (3/3) | sim |
+| 1.000 | 9,2 ms | 7,9 ms | 45,7 ms | 34,6 ms | 118 ms (11 blocos) | 5,2 MB | 1,60 ms | 0,09 ms | 0,49 ms | 1,70 ms | 95 / 0 / 0 | sim (3/3) | sim |
+| 5.000 | 32,0 ms | 31,0 ms | 181,1 ms | 156,3 ms | 508 ms (51 blocos) | 26,2 MB | 8,13 ms | 0,44 ms | 2,43 ms | 263,07 ms | 475 / 0 / 0 | sim (3/3) | sim |
+| 10.000 | 67,8 ms | 59,4 ms | 366,0 ms | 306,0 ms | 1.005 ms (101 blocos) | 52,0 MB | 15,10 ms | 0,83 ms | 4,93 ms | 1.024,98 ms | 950 / 0 / 0 | sim (3/3) | sim |
 
 - **Busca:** uma consulta de contrato por pedido. Com 10.000 consultas, o Map foi ~18× mais rápido que a busca sequencial.
-- **Fila:** enfileirar e retirar 100.000 itens: `Array.shift` levou 1.079 ms contra 4,7 ms da fila ligada.
-- **Árvore binária × filtro em array (faixa de valor):** 0,018 ms × 0,162 ms por consulta de faixa sobre 10.000 valores (altura da árvore: 33; o mínimo possível seria 14).
+- **Fila:** enfileirar e retirar 100.000 itens: `Array.shift` levou 1.025 ms contra 4,9 ms da fila ligada.
+- **Fila com `class` × fila com funções:** 8,91 ms × 4,93 ms para 100.000 itens: a versão com `class` foi ~1,8× mais lenta nesta medição (campos privados), ambas O(1).
+- **Árvore binária × filtro em array (faixa de valor):** 0,017 ms × 0,161 ms por consulta de faixa sobre 10.000 valores (altura da árvore: 33; o mínimo possível seria 14).
 - **Validação (10.000 pedidos):** 950 de 950 divergências inseridas encontradas, 0 falsos positivos; erro monetário absoluto de R$ 2,81 sobre R$ 881.720,14 (arredondamento por unidade em quantidade divergente).
 - **Corrente de hashes:** os três modos de adulteração foram detectados em todos os tamanhos.
 - **Blockchain:** em todos os tamanhos, a cópia adulterada de um nó (com hashes e Merkle refeitos) foi isolada pela maioria, a ressincronização restaurou a rede e o bloco com assinatura falsa foi recusado.

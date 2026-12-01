@@ -7,7 +7,7 @@ const b = JSON.parse(fs.readFileSync(path.join(raiz, 'data', 'resultados', 'benc
 const f = (x, d) => Number(x).toLocaleString('pt-BR', { minimumFractionDigits: d === undefined ? 1 : d, maximumFractionDigits: d === undefined ? 1 : d });
 const ult = b.resultados[b.resultados.length - 1];
 const linhas = b.resultados.map((r) => `| ${f(r.n, 0)} | ${f(r.geracaoMs)} ms | ${f(r.auditoriaMs)} ms | ${f(r.historicoMs)} ms | ${f(r.verificacaoMs)} ms | ${f(r.blockchainMs, 0)} ms (${r.blocos} blocos) | ${f(r.memoriaMB)} MB | ${f(r.buscaArrayMs, 2)} ms | ${f(r.buscaMapMs, 2)} ms | ${f(r.filaMs, 2)} ms | ${f(r.arrayShiftMs, 2)} ms | ${r.vp} / ${r.fp} / ${r.fn} | ${r.adulteracaoDetectada ? 'sim (3/3)' : 'não'} | ${r.blockchainDetectou && r.blocoFraudulentoRecusado ? 'sim' : 'não'} |`).join('\n');
-const extra = ult.filaClasseMs !== undefined ? `\n- **Fila com \`class\` × fila com funções:** ${f(ult.filaClasseMs, 2)} ms × ${f(ult.filaMs, 2)} ms para ${f(ult.filaItens, 0)} itens — desempenho equivalente; a diferença é de organização do código.` : '';
+const extra = ult.filaClasseMs !== undefined ? `\n- **Fila com \`class\` × fila com funções:** ${f(ult.filaClasseMs, 2)} ms × ${f(ult.filaMs, 2)} ms para ${f(ult.filaItens, 0)} itens: a versão com \`class\` foi ~${f(ult.filaClasseMs / ult.filaMs, 1)}× mais lenta nesta medição (campos privados), ambas O(1).` : '';
 const arvore = ult.arvoreFaixaMs !== undefined ? `\n- **Árvore binária × filtro em array (faixa de valor):** ${f(ult.arvoreFaixaMs, 3)} ms × ${f(ult.arrayFaixaMs, 3)} ms por consulta de faixa sobre ${f(ult.arvoreItens, 0)} valores (altura da árvore: ${ult.arvoreAltura}; o mínimo possível seria ${Math.ceil(Math.log2(ult.arvoreItens + 1))}).` : '';
 const secao = `### 7.1 Resultados medidos
 
