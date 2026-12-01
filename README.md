@@ -66,7 +66,36 @@ Os dados ficam separados por origem e **nunca são misturados**:
 - **Os valores monetários do log (`Cumulative net worth (EUR)`) foram anonimizados pelos organizadores** e não representam prejuízos reais. Na interface aparecem com asterisco e como "exposição", nunca como perda.
 - O log não traz contrato, preço unitário negociado nem desconto. Por isso, na base real o sistema aplica apenas **regras observáveis** no próprio log (alterações posteriores de preço/quantidade, faturamento acima do recebido, fatura antes do recebimento em itens que o exigem, compensações múltiplas, cancelamentos, datas fora do período).
 
-> **Status:** a importação da base real está em processamento e será publicada numa próxima atualização deste repositório, junto com o diagnóstico exploratório da base completa. Até lá, a plataforma funciona com a base sintética.
+#### Diagnóstico exploratório (base completa, `npm run importar-bpi`)
+
+| Indicador | Valor |
+|---|---:|
+| Casos (itens de pedido) | **251.734** |
+| Eventos | **1.595.923** |
+| Fornecedores / empresas compradoras | 1.975 / 4 |
+| Tempo de importação em streaming (728 MB) | 12,2 s |
+| Amostra reproduzível (semente 2019) | 10.000 casos · 63.350 eventos |
+
+Categorias de item: *3-way match, invoice before GR* (221.010), *3-way match, invoice after GR* (15.182), *Consignment* (14.498) e *2-way match* (1.044). Atividades mais frequentes: `Record Goods Receipt` (314.097), `Create Purchase Order Item` (251.734), `Record Invoice Receipt` (228.760), `Vendor creates invoice` (219.919) e `Clear Invoice` (194.393).
+
+**Inconsistências observáveis na base completa** (um caso pode ter mais de uma):
+
+| Regra | Casos | % dos casos |
+|---|---:|---:|
+| Alteração posterior de quantidade (`Change Quantity`) | 17.590 | 7,0% |
+| Alteração posterior de preço (`Change Price`) | 11.224 | 4,5% |
+| Fatura cancelada/estornada | 6.471 | 2,6% |
+| Compensação múltipla (mais `Clear Invoice` do que faturas líquidas) | 5.971 | 2,4% |
+| Faturado acima do recebido (3-way match) | 1.532 | 0,6% |
+| Data de evento fora do período do log (ex.: 1948, 2020) | 82 | 0,03% |
+| Fatura antes do recebimento em item *invoice after GR* | 0 | 0% |
+
+Ao todo, **33.289 casos (13,2%)** têm ao menos uma inconsistência observável; na amostra de 10 mil, são 1.411 casos e 1.830 ocorrências.
+
+Leitura dos resultados:
+- **A regra “fatura antes do recebimento” deu zero de verdade.** Nos 15.182 itens que exigem recebimento antes da fatura, o recebimento sempre veio antes: o controle do ERP funcionou para essa categoria. Conferimos o resultado também na amostra (420 itens com fatura, nenhum caso).
+- Alterações de preço e quantidade **não são erros por si só**: indicam renegociação ou correção depois do pedido, que merece conferência contra a condição comercial vigente.
+- Os valores (`Cumulative net worth`) são **anonimizados**: a soma dos itens da amostra (≈ 40,7 milhões em EUR anonimizados) não representa valores reais da empresa.
 
 ### 3.2 Base sintética
 

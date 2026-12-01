@@ -1,5 +1,5 @@
 {
- "geradoEm": "2026-12-01T22:00:47.409Z",
+ "geradoEm": "2026-12-01T22:03:30.605Z",
  "benchmark": {
   "executadoEm": "2026-12-01T21:59:50.460Z",
   "repeticoes": 5,
@@ -255,10 +255,10 @@
     "transacoes": 10000
    },
    "tempos": {
-    "geracaoMs": 103.223471,
-    "auditoriaMs": 103.889368,
-    "historicoMs": 389.200888,
-    "blockchainMs": 1115.911436
+    "geracaoMs": 98.307879,
+    "auditoriaMs": 106.056699,
+    "historicoMs": 392.722656,
+    "blockchainMs": 1210.405642
    },
    "moeda": "BRL (sintético)",
    "metricas": {
@@ -309,7 +309,7 @@
     "valorDetectadoVPCentavos": 88171921,
     "erroMonetarioAbsolutoCentavos": 281
    },
-   "disponivelBpi": false
+   "disponivelBpi": true
   },
   "metricas": {
    "vp": 950,
@@ -360,5 +360,288 @@
    "erroMonetarioAbsolutoCentavos": 281
   }
  },
- "bpi": null
+ "bpi": {
+  "resumo": {
+   "fonte": "bpi",
+   "pedidos": 10000,
+   "conformes": 8589,
+   "suspeitos": 1411,
+   "volumeNegociadoCentavos": 4065617700,
+   "volumeFaturadoCentavos": 4065617700,
+   "ocorrencias": 1830,
+   "porCategoria": {
+    "pagamento_multiplo": {
+     "rotulo": "Compensação múltipla de fatura",
+     "qtd": 264,
+     "valorCentavos": 200579700
+    },
+    "fatura_cancelada": {
+     "rotulo": "Fatura cancelada/estornada",
+     "qtd": 282,
+     "valorCentavos": 0
+    },
+    "alteracao_preco_posterior": {
+     "rotulo": "Alteração posterior de preço",
+     "qtd": 474,
+     "valorCentavos": 0
+    },
+    "alteracao_quantidade_posterior": {
+     "rotulo": "Alteração posterior de quantidade",
+     "qtd": 727,
+     "valorCentavos": 0
+    },
+    "faturamento_acima_recebido": {
+     "rotulo": "Faturado acima do recebido",
+     "qtd": 82,
+     "valorCentavos": 82882500
+    },
+    "data_inconsistente": {
+     "rotulo": "Data de evento inconsistente",
+     "qtd": 1,
+     "valorCentavos": 0
+    }
+   },
+   "porEstado": {
+    "pendente": 1830,
+    "em_analise": 0,
+    "confirmada": 0,
+    "descartada": 0,
+    "resolvida": 0
+   },
+   "sinalizadoCentavos": 283462200,
+   "confirmadoCentavos": 0,
+   "recuperadoCentavos": 0,
+   "reprocessadosIgnorados": 0,
+   "filaPendentes": 1830,
+   "historico": {
+    "registros": 63350,
+    "ancora": {
+     "indice": 63349,
+     "hash": "989a7dce8d552b11d85d6e9d4ff2897022e8beaf99ea63b263c4ff45ce55763f"
+    },
+    "alterado": false
+   },
+   "blockchain": {
+    "blocos": 101,
+    "nos": 4,
+    "quorum": 3,
+    "transacoes": 10000
+   },
+   "tempos": {
+    "auditoriaMs": 177.509678,
+    "historicoMs": 410.58776,
+    "blockchainMs": 1104.000699
+   },
+   "moeda": "EUR (anonimizado)",
+   "metricas": null,
+   "disponivelBpi": true
+  },
+  "diagnostico": {
+   "casos": 251734,
+   "eventos": 1595923,
+   "atividades": [
+    {
+     "atividade": "Record Goods Receipt",
+     "qtd": 314097
+    },
+    {
+     "atividade": "Create Purchase Order Item",
+     "qtd": 251734
+    },
+    {
+     "atividade": "Record Invoice Receipt",
+     "qtd": 228760
+    },
+    {
+     "atividade": "Vendor creates invoice",
+     "qtd": 219919
+    },
+    {
+     "atividade": "Clear Invoice",
+     "qtd": 194393
+    },
+    {
+     "atividade": "Record Service Entry Sheet",
+     "qtd": 164975
+    },
+    {
+     "atividade": "Remove Payment Block",
+     "qtd": 57136
+    },
+    {
+     "atividade": "Create Purchase Requisition Item",
+     "qtd": 46592
+    },
+    {
+     "atividade": "Receive Order Confirmation",
+     "qtd": 32065
+    },
+    {
+     "atividade": "Change Quantity",
+     "qtd": 21449
+    },
+    {
+     "atividade": "Change Price",
+     "qtd": 12423
+    },
+    {
+     "atividade": "Delete Purchase Order Item",
+     "qtd": 8875
+    },
+    {
+     "atividade": "Change Approval for Purchase Order",
+     "qtd": 7541
+    },
+    {
+     "atividade": "Cancel Invoice Receipt",
+     "qtd": 7096
+    },
+    {
+     "atividade": "Vendor creates debit memo",
+     "qtd": 6255
+    },
+    {
+     "atividade": "Change Delivery Indicator",
+     "qtd": 3289
+    },
+    {
+     "atividade": "Cancel Goods Receipt",
+     "qtd": 3096
+    },
+    {
+     "atividade": "SRM: In Transfer to Execution Syst.",
+     "qtd": 1765
+    },
+    {
+     "atividade": "SRM: Created",
+     "qtd": 1628
+    },
+    {
+     "atividade": "SRM: Complete",
+     "qtd": 1628
+    },
+    {
+     "atividade": "SRM: Awaiting Approval",
+     "qtd": 1628
+    },
+    {
+     "atividade": "SRM: Document Completed",
+     "qtd": 1628
+    },
+    {
+     "atividade": "SRM: Ordered",
+     "qtd": 1628
+    },
+    {
+     "atividade": "Release Purchase Order",
+     "qtd": 1610
+    },
+    {
+     "atividade": "SRM: Change was Transmitted",
+     "qtd": 1440
+    },
+    {
+     "atividade": "Reactivate Purchase Order Item",
+     "qtd": 543
+    },
+    {
+     "atividade": "Block Purchase Order Item",
+     "qtd": 514
+    },
+    {
+     "atividade": "Cancel Subsequent Invoice",
+     "qtd": 491
+    },
+    {
+     "atividade": "Release Purchase Requisition",
+     "qtd": 467
+    },
+    {
+     "atividade": "Change Storage Location",
+     "qtd": 415
+    },
+    {
+     "atividade": "Update Order Confirmation",
+     "qtd": 244
+    },
+    {
+     "atividade": "SRM: Deleted",
+     "qtd": 188
+    },
+    {
+     "atividade": "Record Subsequent Invoice",
+     "qtd": 167
+    },
+    {
+     "atividade": "Set Payment Block",
+     "qtd": 124
+    },
+    {
+     "atividade": "SRM: Transfer Failed (E.Sys.)",
+     "qtd": 45
+    },
+    {
+     "atividade": "Change Currency",
+     "qtd": 35
+    },
+    {
+     "atividade": "Change Final Invoice Indicator",
+     "qtd": 11
+    },
+    {
+     "atividade": "SRM: Transaction Completed",
+     "qtd": 8
+    },
+    {
+     "atividade": "Change payment term",
+     "qtd": 7
+    },
+    {
+     "atividade": "SRM: Incomplete",
+     "qtd": 6
+    },
+    {
+     "atividade": "SRM: Held",
+     "qtd": 6
+    },
+    {
+     "atividade": "Change Rejection Indicator",
+     "qtd": 2
+    }
+   ],
+   "categoriasItem": {
+    "3-way match, invoice before GR": 221010,
+    "3-way match, invoice after GR": 15182,
+    "Consignment": 14498,
+    "2-way match": 1044
+   },
+   "tiposDocumento": {
+    "EC Purchase order": 1440,
+    "Standard PO": 248755,
+    "Framework order": 1539
+   },
+   "fornecedores": 1975,
+   "empresas": 4,
+   "dataMin": "1948-01-26T22:59:00.000Z",
+   "dataMax": "2020-04-09T21:59:00.000Z",
+   "regras": {
+    "pagamento_multiplo": 5971,
+    "fatura_cancelada": 6471,
+    "alteracao_preco_posterior": 11224,
+    "data_inconsistente": 82,
+    "alteracao_quantidade_posterior": 17590,
+    "faturamento_acima_recebido": 1532
+   },
+   "casosComOcorrencia": 33289,
+   "valorTotalCentavos": 103510431900,
+   "amostra": {
+    "tamanho": 10000,
+    "semente": 2019,
+    "metodo": "reservoir sampling (algoritmo R)",
+    "eventos": 63350
+   },
+   "arquivo": "BPI_Challenge_2019.xes",
+   "duracaoImportacaoMs": 12164
+  }
+ }
 }
