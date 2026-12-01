@@ -170,6 +170,8 @@ Evolução da corrente de hashes para uma **blockchain permissionada**, com os e
 | **Prova de inclusão** | Para qualquer pedido, a prova de Merkle mostra em ~log₂(n) hashes que a transação está no bloco. |
 | **Fraudes simuladas** | Bloco proposto fora da vez, assinado com a chave errada ou com transação alterada depois de assinada: os nós recusam. |
 
+**Demonstração guiada:** o botão **“Iniciar demonstração guiada”** na aba Blockchain conduz, em 15 passos, verificação da rede → adulteração de uma cópia (com hashes refeitos) → detecção → ressincronização → tentativa de bloco fraudulento → prova de Merkle → explorador. Os passos marcados executam a ação de verdade no sistema; ao final (ou se a demonstração for interrompida), qualquer nó divergente é ressincronizado automaticamente.
+
 **O que é simulado:** os quatro nós rodam no mesmo servidor e se comunicam por chamada de função. Numa implantação real, cada participante rodaria seu nó em infraestrutura própria e trocaria blocos pela rede (HTTP/gRPC). Na carga inicial, as transações importadas são assinadas e a raiz de Merkle e a assinatura de cada bloco são conferidas; a conferência individual de todas as assinaturas é feita na **auditoria completa** de um nó (botão na interface), por custo de tempo.
 
 ## 5. Estruturas de dados usadas

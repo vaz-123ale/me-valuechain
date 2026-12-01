@@ -208,7 +208,7 @@
       <a class="item" href="#/relatorios">Relatórios e desempenho</a>
       <button class="item" id="btnSair">Sair</button>`;
     m.hidden = false;
-    $('#btnTourMenu').addEventListener('click', iniciarTour);
+    $('#btnTourMenu').addEventListener('click', () => iniciarTour(PASSOS_TOUR));
     $('#btnSair').addEventListener('click', async () => {
       await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' });
       location.href = '/login';
@@ -282,7 +282,7 @@
           <a class="no-fluxo" href="#/etapa/recuperacao" style="left:89.1%;top:132px"><span class="caixa" style="width:88px;height:88px;border-radius:18px"><img src="/assets/icons/fluxo_recuperacao.png" alt=""></span><span class="rotulo">Recuperação<br>de valor</span></a>
         </div>
       </section>`;
-    $('#btnComoFunciona').addEventListener('click', iniciarTour);
+    $('#btnComoFunciona').addEventListener('click', () => iniciarTour(PASSOS_TOUR));
   }
 
   // ---------------------------------------------------------------- TOUR GUIADO
@@ -315,14 +315,14 @@
     { rota: 'recuperacao', alvo: '.painel:last-of-type', titulo: 'Registrar quanto voltou', texto: 'Os erros confirmados aparecem nesta lista. Clique em <b>“Registrar recuperação”</b> e informe quanto o fornecedor devolveu.' },
     { rota: 'historico', alvo: '.grade-kpi', titulo: '4. Histórico Verificável: prova de que ninguém mexeu', texto: 'Toda compra, nota, pagamento e decisão do analista fica gravada numa corrente em que <b>cada registro depende do anterior</b>. Se alguém alterar algo do passado, a corrente “quebra”.' },
     { rota: 'historico', alvo: '#btnAdulterar', titulo: 'Teste você mesmo', texto: 'Clique em <b>“Simular alteração”</b>: o sistema adultera um registro de propósito e mostra em vermelho onde foi. Depois clique em <b>“Restaurar”</b>. É a melhor demonstração para uma apresentação.' },
-    { rota: 'historico?aba=blockchain', alvo: '.rede-nos', titulo: 'Blockchain: 4 participantes conferindo', texto: 'Na aba <b>Blockchain</b>, a empresa compradora, os fornecedores, a auditoria e o Mercado Eletrônico guardam <b>cada um a sua cópia</b>. Um bloco só entra com <b>3 de 4 votos</b> e assinatura digital. Clique em <b>“Adulterar esta cópia”</b> para ver a rede detectar e depois <b>“Ressincronizar”</b>.' },
+    { rota: 'historico?aba=blockchain', alvo: '.rede-nos', titulo: 'Blockchain: 4 participantes conferindo', texto: 'Na aba <b>Blockchain</b>, a empresa compradora, os fornecedores, a auditoria e o Mercado Eletrônico guardam <b>cada um a sua cópia</b>. Um bloco só entra com <b>3 de 4 votos</b> e assinatura digital. Lá tem o botão <b>“Iniciar demonstração guiada”</b>, que faz o passo a passo completo com você.' },
     { rota: 'historico?aba=blockchain', alvo: '#btnFraude', titulo: 'Tentar uma fraude', texto: 'Simule um participante tentando registrar um pagamento falso: os outros nós <b>recusam o bloco</b> e mostram o motivo de cada voto.' },
     { rota: 'relatorios', alvo: '.grade-kpi', titulo: '5. Relatórios: o sistema funciona?', texto: 'Na base simulada nós escondemos erros de propósito e guardamos o gabarito. Aqui você vê <b>quantos o sistema achou</b> (precisão e recall) e quão rápido ele roda com 100, 1.000, 5.000 e 10.000 compras.' },
     { rota: 'relatorios', alvo: '.pagina-cab .acoes', titulo: 'Testar com outros tamanhos', texto: 'Troque o tamanho da base (100 a 10.000 compras) ou clique em <b>“Executar benchmark”</b> para medir de novo. Em todas as telas também dá para alternar entre a base <b>simulada</b> e a <b>real (BPI 2019)</b>.' },
-    { rota: 'inicio', titulo: 'Pronto! 🎉', fim: true, texto: 'Resumo do uso no dia a dia:<br><b>1.</b> Abra <b>Investigações</b> e analise a próxima da fila;<br><b>2.</b> confirme ou descarte;<br><b>3.</b> registre o valor recuperado.<br><br>Você pode rever este tour quando quiser em <b>“Ver como funciona”</b> ou no menu do seu avatar.' },
+    { rota: 'inicio', titulo: 'Pronto! 🎉', fim: true, rotuloFim: 'Ir para Investigações', destino: '#/investigacoes', texto: 'Resumo do uso no dia a dia:<br><b>1.</b> Abra <b>Investigações</b> e analise a próxima da fila;<br><b>2.</b> confirme ou descarte;<br><b>3.</b> registre o valor recuperado.<br><br>Você pode rever este tour quando quiser em <b>“Ver como funciona”</b> ou no menu do seu avatar.' },
   ];
 
-  const tour = { ativo: false, i: 0, el: null };
+  const tour = { ativo: false, i: 0, el: null, passos: [], aoFim: null };
 
   function esperarElemento(seletor, limiteMs) {
     return new Promise((resolve) => {
@@ -350,8 +350,18 @@
     document.body.appendChild(camada);
     $('.tour-sair', camada).addEventListener('click', encerrarTour);
     $('[data-tour="voltar"]', camada).addEventListener('click', () => irPasso(tour.i - 1));
-    $('[data-tour="avancar"]', camada).addEventListener('click', () => {
-      if (PASSOS_TOUR[tour.i].fim) { encerrarTour(); location.hash = '#/investigacoes'; } else irPasso(tour.i + 1);
+    $('[data-tour="avancar"]', camada).addEventListener('click', async (e) => {
+      const p = tour.passos[tour.i];
+      const botao = e.currentTarget;
+      if (botao.disabled) return;
+      if (p.acao) {
+        botao.disabled = true;
+        botao.textContent = 'Executando…';
+        try { await p.acao(); } catch (err) { toast(err.message, 'erro'); }
+        botao.disabled = false;
+        if (!tour.ativo) return;
+      }
+      if (p.fim) { const destino = p.destino; encerrarTour(); if (destino) location.hash = destino; } else irPasso(tour.i + 1);
     });
   }
 
@@ -385,9 +395,9 @@
   }
 
   async function irPasso(i) {
-    if (i < 0 || i >= PASSOS_TOUR.length) return;
+    if (i < 0 || i >= tour.passos.length) return;
     tour.i = i;
-    const p = PASSOS_TOUR[i];
+    const p = tour.passos[i];
     const cartao = $('.tour-cartao');
     cartao.classList.add('carregando-passo');
     const rotaAtual = location.hash.replace(/^#\/?/, '') || 'inicio';
@@ -407,19 +417,22 @@
     } else {
       window.scrollTo(0, 0);
     }
-    $('.tour-contador').textContent = `Passo ${i + 1} de ${PASSOS_TOUR.length}`;
+    $('.tour-contador').textContent = `Passo ${i + 1} de ${tour.passos.length}`;
     $('#tourTitulo').textContent = p.titulo;
     $('.tour-texto').innerHTML = p.texto; // textos fixos do próprio código
-    $('.tour-progresso i').style.width = ((i + 1) / PASSOS_TOUR.length) * 100 + '%';
+    $('.tour-progresso i').style.width = ((i + 1) / tour.passos.length) * 100 + '%';
     $('[data-tour="voltar"]').disabled = i === 0;
-    $('[data-tour="avancar"]').textContent = p.fim ? 'Ir para Investigações' : i === 0 ? 'Começar ›' : 'Próximo ›';
+    $('[data-tour="avancar"]').textContent = p.fim ? (p.rotuloFim || 'Concluir') : p.acao ? (p.rotuloAcao || 'Fazer agora ›') : i === 0 ? 'Começar ›' : 'Próximo ›';
+    $('[data-tour="avancar"]').classList.toggle('acao-tour', !!p.acao);
     cartao.classList.remove('carregando-passo');
     posicionarTour();
     $('[data-tour="avancar"]').focus({ preventScroll: true });
   }
 
-  function iniciarTour() {
-    localStorage.setItem('vc_tour_visto', '1');
+  function iniciarTour(passos, aoFim) {
+    tour.passos = Array.isArray(passos) ? passos : PASSOS_TOUR;
+    tour.aoFim = typeof aoFim === 'function' ? aoFim : null;
+    if (tour.passos === PASSOS_TOUR) localStorage.setItem('vc_tour_visto', '1');
     fecharMenus();
     fecharGaveta();
     $$('.modal-fundo').forEach((m) => m.remove());
@@ -430,6 +443,7 @@
   }
 
   function encerrarTour() {
+    if (tour.ativo && tour.aoFim) { const f = tour.aoFim; tour.aoFim = null; f(); }
     tour.ativo = false;
     tour.el = null;
     document.body.classList.remove('tour-ligado');
@@ -749,7 +763,8 @@
         ${kpi('Transações assinadas', fmtN(d.transacoes), 'Ed25519 · cada uma com autor')}
         ${kpi('Consenso', `${d.quorum} de ${d.participantes.length}`, 'votos para aceitar um bloco')}
       </div>
-      ${bcEstado.ultimaAcao ? `<div class="alerta ${bcEstado.ultimaAcao.tipo}">${bcEstado.ultimaAcao.html}</div>` : ''}
+      <div class="demo-bc"><div><b>🎬 Primeira vez aqui?</b> Faça a demonstração guiada: em 2 minutos você adultera uma cópia, vê a rede detectar, tenta uma fraude e prova que um pedido está registrado.</div><button class="btn primario" id="btnDemoBC">Iniciar demonstração guiada</button></div>
+      ${bcEstado.ultimaAcao ? `<div class="alerta ${bcEstado.ultimaAcao.tipo}" id="alertaBC">${bcEstado.ultimaAcao.html}</div>` : ''}
       <div class="painel">
         <h3>A rede</h3><p class="desc">Quatro participantes com interesses diferentes validam os mesmos blocos. Para fraudar, seria preciso controlar a maioria e as chaves privadas deles.</p>
         <div class="rede-nos">${d.participantes.map((p) => cartaoNo(p, rels.get(p.id))).join('')}</div>
@@ -786,47 +801,103 @@
     ligarSeletorFonte(() => { bcEstado.altura = undefined; bcEstado.ultimaAcao = null; paginaBlockchain(); });
 
     const acao = async (fn) => { try { await fn(); } catch (e) { toast(e.message, 'erro'); } };
-    $('#btnVerificarRede').addEventListener('click', () => acao(async () => {
+    $('#btnVerificarRede').addEventListener('click', () => acao(bcAcoes.verificar));
+    $('#btnAuditoria').addEventListener('click', (e) => acao(async () => {
+      e.target.disabled = true; e.target.textContent = 'Conferindo assinaturas…';
+      await bcAcoes.auditar($('#noAuditoria').value);
+    }));
+    $$('[data-adulterar]').forEach((b) => b.addEventListener('click', () => acao(() => bcAcoes.adulterar(b.dataset.adulterar, $('#modoAdult').value))));
+    $$('[data-ressinc]').forEach((b) => b.addEventListener('click', () => acao(() => bcAcoes.ressincronizar(b.dataset.ressinc))));
+    $('#btnFraude').addEventListener('click', () => acao(() => bcAcoes.fraude($('#tipoFraude').value)));
+    $('#btnProva').addEventListener('click', () => acao(() => bcAcoes.prova($('#idProva').value.trim())));
+    $('#btnDemoBC').addEventListener('click', iniciarDemoBlockchain);
+    await desenharExplorador();
+  }
+
+  // Ações da aba Blockchain: usadas pelos botões e pela demonstração guiada.
+  const bcAcoes = {
+    async verificar() {
       const r = await api(comFonte('/api/blockchain/verificar'), { corpo: {} });
       bcEstado.ultimaAcao = r.verificacao.valida
         ? { tipo: 'ok', html: `<b>Rede íntegra.</b> Os ${r.verificacao.nos.length} nós conferiram encadeamento, raízes de Merkle e assinaturas dos blocos em ${fmtN(r.verificacao.duracaoMs, 0)} ms e concordam no mesmo topo.` }
         : { tipo: 'erro', html: `<b>Divergência detectada.</b> ${r.verificacao.divergentes.map((n) => esc(NOMES_NO[n])).join(', ')} não confere com a maioria (${r.verificacao.consenso ? r.verificacao.consenso.nos.length : 0} de ${r.verificacao.nos.length} nós). A versão da maioria continua valendo; use “Ressincronizar”.` };
-      paginaBlockchain();
-    }));
-    $('#btnAuditoria').addEventListener('click', (e) => acao(async () => {
-      e.target.disabled = true; e.target.textContent = 'Conferindo assinaturas…';
-      const r = await api(comFonte('/api/blockchain/verificar'), { corpo: { completa: true, no: $('#noAuditoria').value } });
+      await paginaBlockchain();
+      return r.verificacao;
+    },
+    async auditar(no) {
+      const r = await api(comFonte('/api/blockchain/verificar'), { corpo: { completa: true, no } });
       const a = r.auditoria;
       bcEstado.ultimaAcao = a.valido
         ? { tipo: 'ok', html: `<b>Auditoria completa de ${esc(NOMES_NO[a.no])}:</b> ${fmtN(a.assinaturasConferidas)} assinaturas digitais de transações conferidas, todas válidas (${fmtN(a.duracaoMs, 0)} ms).` }
         : { tipo: 'erro', html: `<b>Auditoria de ${esc(NOMES_NO[a.no])} falhou:</b> ${esc(a.falhas[0].motivo)} (bloco ${fmtN(a.falhas[0].altura)}).` };
-      paginaBlockchain();
-    }));
-    $$('[data-adulterar]').forEach((b) => b.addEventListener('click', () => acao(async () => {
-      const altura = Math.max(1, Math.floor(alturaTopo / 2));
-      const r = await api(comFonte('/api/blockchain/adulterar'), { corpo: { no: b.dataset.adulterar, altura, modo: $('#modoAdult').value } });
+      await paginaBlockchain();
+    },
+    async adulterar(no, modo) {
+      const est = await api(comFonte('/api/blockchain'));
+      const alturaTopo = Math.max.apply(null, est.participantes.map((p) => p.altura));
+      const r = await api(comFonte('/api/blockchain/adulterar'), { corpo: { no, altura: Math.max(1, Math.floor(alturaTopo / 2)), modo } });
       bcEstado.ultimaAcao = { tipo: 'erro', html: `<b>Cópia de ${esc(NOMES_NO[r.no])} adulterada</b> no bloco ${fmtN(r.altura)} (transação ${esc(r.transacao)}, pedido ${esc(r.pedidoId)})${r.modo === 'refazer' ? ', com hashes e raiz de Merkle refeitos' : ''}. ${r.verificacao.valida ? '' : 'A rede detectou: ' + esc(r.verificacao.nos.find((n) => n.no === r.no).falhas[0].motivo) + '. Os outros nós mantêm a versão correta.'}` };
       atualizarSino();
-      paginaBlockchain();
-    })));
-    $$('[data-ressinc]').forEach((b) => b.addEventListener('click', () => acao(async () => {
-      const r = await api(comFonte('/api/blockchain/ressincronizar'), { corpo: { no: b.dataset.ressinc } });
+      await paginaBlockchain();
+      return r;
+    },
+    async ressincronizar(no) {
+      const r = await api(comFonte('/api/blockchain/ressincronizar'), { corpo: { no } });
       bcEstado.ultimaAcao = { tipo: 'ok', html: `<b>${esc(NOMES_NO[r.no])} ressincronizado:</b> ${fmtN(r.copiados)} blocos copiados de ${esc(NOMES_NO[r.fonte])}, que está em consenso com a maioria.` };
-      paginaBlockchain();
-    })));
-    $('#btnFraude').addEventListener('click', () => acao(async () => {
-      const r = await api(comFonte('/api/blockchain/malicioso'), { corpo: { tipo: $('#tipoFraude').value } });
+      await paginaBlockchain();
+      return r;
+    },
+    async fraude(tipo) {
+      const r = await api(comFonte('/api/blockchain/malicioso'), { corpo: { tipo } });
+      if ($('#tipoFraude')) $('#tipoFraude').value = tipo;
       $('#resultadoFraude').innerHTML = tabelaVotos(r);
-    }));
-    $('#btnProva').addEventListener('click', () => acao(async () => {
-      const id = $('#idProva').value.trim();
-      if (!id) return;
+      return r;
+    },
+    async prova(id) {
+      if (!id) return null;
+      if ($('#idProva')) $('#idProva').value = id;
       const r = await api(comFonte('/api/blockchain/prova?id=' + encodeURIComponent(id)));
       $('#resultadoProva').innerHTML = r.provas.map((p) => `
         <div class="alerta ${p.valida && p.assinaturaValida ? 'ok' : 'erro'}" style="margin-bottom:10px">${p.valida && p.assinaturaValida ? '✓' : '✗'} <b>${esc(p.transacao.tipo === 'decisao_analise' ? 'Decisão de análise' : 'Registro do pedido')}</b> no bloco <b>${fmtN(p.bloco.altura)}</b> (${fmtN(p.bloco.transacoes)} transações, validado por ${esc(NOMES_NO[p.bloco.validador])}). Prova com <b>${p.caminho.length}</b> hashes; assinatura de ${esc(NOMES_NO[p.transacao.autor])} ${p.assinaturaValida ? 'válida' : 'inválida'}.</div>
         <div class="caminho-merkle"><span class="passo-mk folha">transação<br><code>${esc(p.transacao.hash.slice(0, 10))}…</code></span>${p.caminho.map((c) => `<span class="seta-mk">→</span><span class="passo-mk">+ irmão à ${esc(c.lado)}<br><code>${esc(c.hash.slice(0, 10))}…</code></span>`).join('')}<span class="seta-mk">→</span><span class="passo-mk raiz">raiz de Merkle<br><code>${esc(p.bloco.raizMerkle.slice(0, 10))}…</code></span></div>`).join('');
-    }));
-    await desenharExplorador();
+      return r;
+    },
+  };
+
+  // Demonstração guiada da blockchain: cada passo com "acao" executa a operação de verdade.
+  async function idPedidoExemplo() {
+    if (estado.fonte !== 'bpi') return 'P000033';
+    const d = await api(comFonte('/api/pedidos?porPagina=1'));
+    return d.itens[0] ? d.itens[0].id : '';
+  }
+
+  const PASSOS_DEMO_BC = [
+    { titulo: 'Demonstração da blockchain 🎬', texto: 'Vamos fazer, <b>de verdade</b>, o que um fraudador tentaria e ver a rede se defender. Nos passos com botão <b>“Fazer agora”</b>, a ação é executada no sistema. No fim, tudo volta ao normal.' },
+    { alvo: '.rede-nos', titulo: 'Quatro participantes, quatro cópias', texto: 'A <b>empresa compradora</b>, a <b>rede de fornecedores</b>, a <b>auditoria</b> e o <b>Mercado Eletrônico</b> guardam <b>cada um a sua cópia</b> de todos os pedidos e decisões. Eles têm interesses diferentes, por isso um vigia o outro. Repare que os quatro têm o mesmo <b>topo</b> (o código do último bloco).' },
+    { alvo: '#btnVerificarRede', titulo: '1. Conferir a rede', rotuloAcao: 'Verificar agora ›', acao: () => bcAcoes.verificar(), texto: 'Primeiro, vamos pedir para cada participante conferir a sua cópia: o encadeamento dos blocos, a <b>árvore de Merkle</b> e as <b>assinaturas digitais</b>.' },
+    { alvo: '#alertaBC', titulo: 'Tudo certo', texto: 'Os quatro conferiram e <b>concordam</b>: é a situação normal do dia a dia. Agora vamos ser o fraudador.' },
+    { alvo: '[data-no="no-fornecedores"]', titulo: '2. A fraude: mexer na cópia de alguém', rotuloAcao: 'Adulterar agora ›', acao: () => bcAcoes.adulterar('no-fornecedores', 'refazer'), texto: 'Imagine alguém com acesso ao servidor da <b>rede de fornecedores</b> alterando um pedido antigo. E ele é esperto: <b>recalcula todos os hashes e a árvore de Merkle</b> para esconder a alteração.' },
+    { alvo: '[data-no="no-fornecedores"]', titulo: 'A rede pegou na hora', texto: 'A cópia ficou <b style="color:#ffb0b0">vermelha</b>. O fraudador conseguiu refazer os hashes, mas <b>não tem a chave privada</b> do validador para <b>reassinar</b> os blocos. A assinatura não confere, e a alteração aparece.' },
+    { alvo: '#alertaBC', titulo: 'A maioria continua valendo', texto: 'As outras <b>três cópias</b> continuam corretas e concordam entre si. Como um bloco só vale com <b>3 de 4</b>, a cópia adulterada fica isolada e <b>não muda a verdade</b> do sistema.' },
+    { alvo: '[data-ressinc="no-fornecedores"]', titulo: '3. Consertar', rotuloAcao: 'Ressincronizar agora ›', acao: () => bcAcoes.ressincronizar('no-fornecedores'), texto: 'Para consertar, a cópia adulterada é <b>substituída pela versão da maioria</b>. Ninguém precisa “confiar” em um participante só.' },
+    { alvo: '.rede-nos', titulo: 'De volta ao normal', texto: 'Os quatro participantes voltaram a ter <b>exatamente a mesma cópia</b>, todos <b>em consenso</b>.' },
+    { alvo: '#btnFraude', titulo: '4. Outra fraude: inventar um pagamento', rotuloAcao: 'Tentar a fraude ›', acao: () => bcAcoes.fraude('assinatura_falsa'), texto: 'Agora um participante tenta <b>incluir um bloco novo</b> com um “pagamento extra de R$ 50.000,00 sem pedido”, assinando com a chave de <b>outro</b> participante.' },
+    { alvo: '#resultadoFraude', titulo: 'Bloco recusado por todos', texto: 'Cada participante conferiu a assinatura e <b>votou contra</b>, com o motivo ao lado. Sem os 3 votos necessários, <b>nada foi gravado</b>.' },
+    { alvo: '#btnProva', titulo: '5. Provar que um pedido está registrado', rotuloAcao: 'Gerar a prova ›', acao: async () => bcAcoes.prova(await idPedidoExemplo()), texto: 'Por fim, o contrário da fraude: provar para um fornecedor ou auditor que um pedido <b>está</b> na blockchain, sem entregar o bloco inteiro.' },
+    { alvo: '#resultadoProva', titulo: 'A prova de Merkle', texto: 'Com uns <b>7 códigos</b> (em vez de 100 transações), qualquer um refaz o caminho até a <b>raiz de Merkle</b> do bloco e confere. A assinatura de quem registrou o pedido também é conferida.' },
+    { alvo: '#explorador', titulo: 'Explorador de blocos', texto: 'Aqui dá para navegar pelos blocos, para trás e para frente (a cópia de cada nó é uma <b>lista duplamente ligada</b>). Cada bloco mostra quem validou, os votos, a raiz de Merkle e a assinatura.' },
+    { titulo: 'Pronto! 🎉', fim: true, rotuloFim: 'Concluir', texto: 'Resumo para a apresentação:<br>• <b>4 cópias</b>, uma por participante;<br>• blocos <b>assinados</b>: sem a chave privada, não dá para refazer;<br>• só entra com <b>3 de 4 votos</b>;<br>• a cópia adulterada é <b>isolada e consertada</b>.<br><br>Os quatro nós rodam no mesmo servidor para fins didáticos; as assinaturas, votos e detecção são reais.' },
+  ];
+
+  function iniciarDemoBlockchain() {
+    iniciarTour(PASSOS_DEMO_BC, async () => {
+      // Garante que a rede termina limpa, mesmo se a demonstração for interrompida.
+      try {
+        const est = await api(comFonte('/api/blockchain'));
+        for (const no of est.verificacao.divergentes) await api(comFonte('/api/blockchain/ressincronizar'), { corpo: { no } });
+        if (est.verificacao.divergentes.length) await paginaBlockchain();
+      } catch (e) { /* sem ação */ }
+    });
   }
 
   function tabelaVotos(r) {
@@ -1288,7 +1359,7 @@
     atualizarSino();
     window.addEventListener('hashchange', rotear);
     rotear();
-    if (!localStorage.getItem('vc_tour_visto')) setTimeout(iniciarTour, 900);
+    if (!localStorage.getItem('vc_tour_visto')) setTimeout(() => iniciarTour(PASSOS_TOUR), 900);
   }
   iniciar();
 })();
