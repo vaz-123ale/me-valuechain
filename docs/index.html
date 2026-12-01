@@ -209,7 +209,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
   <div class="envolve">
     <a class="marca" href="#topo"><img src="assets/logo-me.png" alt=""><span><b>ValueChain</b><small>Documentação</small></span></a>
     <nav aria-label="Seções">
-      <a href="#dor">A dor</a><a href="#como">Como funciona</a><a href="#telas">Plataforma</a><a href="#dentro">Por dentro</a><a href="#corrente">Histórico</a><a href="#resultados">Resultados</a><a href="#checklist">Checklist</a><a href="#executar">Executar</a>
+      <a href="#dor">A dor</a><a href="#como">Como funciona</a><a href="#telas">Plataforma</a><a href="#dentro">Por dentro</a><a href="#corrente">Histórico</a><a href="#blockchain">Blockchain</a><a href="#resultados">Resultados</a><a href="#checklist">Checklist</a><a href="#executar">Executar</a>
     </nav>
   </div>
 </header>
@@ -384,9 +384,10 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       <div class="cartao estrutura revelar"><span class="bigo">O(1)</span><h3>Set</h3><p>Reconhece nota reenviada (mesmo número) e pagamento em dobro da mesma nota.</p><div class="onde">controle de unicidade</div></div>
       <div class="cartao estrutura destaque revelar"><span class="bigo">O(1)</span><h3>Fila <span class="etiqueta-zero">feita do zero</span></h3><p>Ocorrências aguardando análise, por ordem de chegada. Funções e objetos, <b>sem classes</b>.</p><div class="onde">src/estruturas/fila.js</div></div>
       <div class="cartao estrutura destaque revelar"><span class="bigo">O(1) add</span><h3>Lista ligada <span class="etiqueta-zero">feita do zero</span></h3><p>Base do histórico verificável: cada registro aponta para o próximo e guarda o hash do anterior.</p><div class="onde">src/estruturas/lista-ligada.js</div></div>
+      <div class="cartao estrutura destaque revelar"><span class="bigo">O(1) nas pontas</span><h3>Lista duplamente ligada <span class="etiqueta-zero">extra</span></h3><p>Livro-razão de cada nó da blockchain: anda para trás e para frente entre os blocos.</p><div class="onde">src/estruturas/lista-duplamente-ligada.js</div></div>
     </div>
     <div class="grade g3" style="margin-top:18px">
-      <div class="cartao revelar"><div class="icone">🔁</div><h3>Recursão</h3><p>Busca binária da versão do contrato, verificação da corrente de cada pedido e serialização canônica para o hash.</p></div>
+      <div class="cartao revelar"><div class="icone">🔁</div><h3>Recursão</h3><p>Busca binária da versão do contrato, verificação da corrente de cada pedido, serialização canônica para o hash e árvore de Merkle da blockchain.</p></div>
       <div class="cartao revelar"><div class="icone">✅</div><h3>Testes</h3><p><code>console.assert</code> em silêncio: fila, lista ligada, histórico, auditoria (o exemplo de R$ 12.500), gerador e regras da base real.</p></div>
       <div class="cartao revelar"><div class="icone">📈</div><h3>Big O medido</h3><p>Teoria no README e prática nos Relatórios: Array × Map e fila × <code>shift</code> com 100 a 10.000 pedidos.</p></div>
     </div>
@@ -406,7 +407,32 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       <button class="btn" id="btnRestaurar">Restaurar original</button>
     </div>
     <div id="resultadoDemo"></div>
-    <div class="nota revelar">Isto é um <b>registro encadeado por hashes inspirado em blockchain</b>, não uma blockchain descentralizada. Quem controla todo o armazenamento poderia recalcular a corrente inteira; por isso a plataforma guarda também uma <b>âncora</b> (o hash final) e deixa essa limitação documentada.</div>
+    <div class="nota revelar">Esta é a <b>corrente de hashes</b>, a base do histórico. Sozinha, ela tem um limite: quem controlasse todo o armazenamento poderia recalcular a corrente inteira. Por isso a plataforma vai além, com a <b>blockchain permissionada</b> logo abaixo, em que cada participante guarda sua cópia e assina o que registra.</div>
+  </div>
+</section>
+
+<!-- ================= BLOCKCHAIN ================= -->
+<section class="bloco" id="blockchain">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">Blockchain</span>
+    <h2 class="revelar">Quatro participantes, uma verdade só</h2>
+    <p class="intro revelar">Na aba <b>Blockchain</b> do Histórico Verificável, cada participante da negociação guarda a <b>sua própria cópia</b> do livro-razão. Nenhum deles consegue mudar o passado sozinho: os blocos são <b>assinados digitalmente</b> e só entram com o <b>voto de 3 dos 4</b>.</p>
+    <div class="tela revelar" style="margin-bottom:34px">
+      <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/blockchain.jpg" alt="Aba Blockchain com um nó adulterado detectado" loading="lazy"></div>
+      <div><span class="num">Na prática</span><h3>Um nó adulterado é isolado pela maioria</h3><p style="color:var(--texto2)">Na captura, a cópia da <b>Rede de fornecedores</b> foi adulterada e o atacante até refez os hashes e a árvore de Merkle. Mesmo assim:</p>
+        <ul><li>ele <b>não tem a chave privada</b> do validador para reassinar o bloco;</li><li>os outros 3 nós continuam <b>em consenso</b> e a versão deles vale;</li><li>um clique em <b>Ressincronizar</b> copia o livro-razão da maioria.</li></ul></div>
+    </div>
+    <div class="grade g4">
+      <div class="cartao revelar"><div class="icone">🔑</div><h3>Assinatura digital</h3><p>Cada participante tem um par de chaves <b>Ed25519</b>. Toda transação e todo bloco são assinados por quem os criou.</p></div>
+      <div class="cartao revelar"><div class="icone">🌳</div><h3>Árvore de Merkle</h3><p>Cada bloco resume até 100 transações em uma <b>raiz</b>, calculada com recursão. A prova de inclusão de um pedido usa só ~7 hashes.</p></div>
+      <div class="cartao revelar"><div class="icone">🗳️</div><h3>Consenso 3 de 4</h3><p>O validador da vez propõe, todos conferem e votam. O bloco só entra com <b>quórum</b>, e a rede tolera 1 nó com defeito.</p></div>
+      <div class="cartao revelar"><div class="icone">↔️</div><h3>Lista duplamente ligada</h3><p>O livro-razão de cada nó é uma lista <b>duplamente ligada</b>, feita do zero: o explorador navega entre blocos nos dois sentidos.</p></div>
+    </div>
+    <div class="grade g3" style="margin-top:18px">
+      <div class="cartao revelar"><div class="icone">⚓</div><h3>Ancoragem</h3><p>Cada pedido vira uma transação que guarda a raiz de Merkle dos seus eventos no histórico. Cada decisão do analista vira um bloco assinado pela Auditoria.</p></div>
+      <div class="cartao revelar"><div class="icone">🚫</div><h3>Fraudes recusadas</h3><p>Bloco fora da vez, assinado com a chave errada ou com transação alterada depois de assinada: <b>todos os nós recusam</b>, e a interface mostra o motivo de cada voto.</p></div>
+      <div class="cartao revelar"><div class="icone">🧪</div><h3>Simulada, mas real</h3><p>Assinaturas, Merkle, votação e detecção são reais. Os 4 nós rodam no mesmo servidor para fins didáticos; numa implantação real, cada um rodaria na infraestrutura do seu participante.</p></div>
+    </div>
   </div>
 </section>
 
@@ -567,7 +593,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       ['Auditoria de 10 mil pedidos', maior.auditoriaMs, 1, ' ms', `mediana de ${b.repeticoes} execuções`],
       ['Registros no histórico', maior.registrosHistorico, 0, '', 'verificados em ' + fmt(maior.verificacaoMs, 0) + ' ms'],
     ].map((k) => `<div class="kpi"><div class="r">${k[0]}</div><div class="v" data-contar="${k[1]}" data-dec="${k[2]}" data-sufixo="${k[3]}">0</div><div class="r">${k[4]}</div></div>`).join('');
-    $('#tabelaBench').innerHTML = `<table class="tabela"><thead><tr><th class="n">Pedidos</th><th class="n">Geração</th><th class="n">Auditoria</th><th class="n">Histórico</th><th class="n">Verificação</th><th class="n">Memória</th><th class="n">Ocorrências</th><th class="n">Acertos / erros inseridos</th><th>Adulteração detectada</th></tr></thead><tbody>${b.resultados.map((r) => `<tr><td class="n">${fmt(r.n)}</td><td class="n">${fmt(r.geracaoMs, 1)} ms</td><td class="n">${fmt(r.auditoriaMs, 1)} ms</td><td class="n">${fmt(r.historicoMs, 1)} ms</td><td class="n">${fmt(r.verificacaoMs, 1)} ms</td><td class="n">${fmt(r.memoriaMB, 1)} MB</td><td class="n">${fmt(r.ocorrencias)}</td><td class="n">${fmt(r.vp)} / ${fmt(r.vp + r.fn)}</td><td>${r.adulteracaoDetectada ? '<span class="status ok">✓ 3 de 3 tipos</span>' : '<span class="status grupo">não</span>'}</td></tr>`).join('')}</tbody></table>
+    $('#tabelaBench').innerHTML = `<table class="tabela"><thead><tr><th class="n">Pedidos</th><th class="n">Geração</th><th class="n">Auditoria</th><th class="n">Histórico</th><th class="n">Verificação</th><th class="n">Blockchain</th><th class="n">Memória</th><th class="n">Ocorrências</th><th class="n">Acertos / erros inseridos</th><th>Corrente detecta</th><th>Rede detecta</th></tr></thead><tbody>${b.resultados.map((r) => `<tr><td class="n">${fmt(r.n)}</td><td class="n">${fmt(r.geracaoMs, 1)} ms</td><td class="n">${fmt(r.auditoriaMs, 1)} ms</td><td class="n">${fmt(r.historicoMs, 1)} ms</td><td class="n">${fmt(r.verificacaoMs, 1)} ms</td><td class="n">${r.blockchainMs !== undefined ? fmt(r.blockchainMs, 0) + ' ms · ' + r.blocos + ' blocos' : '—'}</td><td class="n">${fmt(r.memoriaMB, 1)} MB</td><td class="n">${fmt(r.ocorrencias)}</td><td class="n">${fmt(r.vp)} / ${fmt(r.vp + r.fn)}</td><td>${r.adulteracaoDetectada ? '<span class="status ok">✓ 3 de 3 tipos</span>' : '<span class="status grupo">não</span>'}</td><td>${r.blockchainDetectou === undefined ? '—' : (r.blockchainDetectou && r.blocoFraudulentoRecusado ? '<span class="status ok">✓ nó isolado · fraude recusada</span>' : '<span class="status grupo">não</span>')}</td></tr>`).join('')}</tbody></table>
       <p style="padding:0 16px 14px;color:var(--texto3);font-size:13px;margin:10px 0 0">Ambiente: Node ${b.ambiente.node} · ${b.ambiente.cpu} · ${b.ambiente.memoriaGB} GB · executado em ${new Date(b.executadoEm).toLocaleString('pt-BR')}. Divergência sinalizada na base de 10 mil: ${brl(rs.sinalizadoCentavos)} (${fmt(rs.sinalizadoCentavos / rs.volumeNegociadoCentavos * 100, 2)}% do negociado, valores simulados).</p>`;
     barras($('#barrasBusca'), [].concat.apply([], b.resultados.map((r) => [{ n: fmt(r.n) + ' · Array', v: r.buscaArrayMs, c: 's2' }, { n: fmt(r.n) + ' · Map', v: r.buscaMapMs }])));
     barras($('#barrasFila'), [{ n: 'Fila própria', v: maior.filaMs }, { n: 'Array.shift', v: maior.arrayShiftMs, c: 's2' }]);
@@ -588,9 +614,9 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
     const bpi = window.__bpiOk ? OK : 'andamento';
     return [
       { nome: 'Requisitos obrigatórios', itens: [
-        ['Pelo menos 3 estruturas diferentes (p. 2)', 'Usamos <b>6</b>: array, objeto, Map, Set, fila e lista ligada.', 'src/indice · src/auditoria · src/estruturas', OK],
-        ['Uma estrutura feita do zero, sem classes (p. 2)', '<b>Duas</b>: fila FIFO e lista ligada, com funções e objetos (closures), sem <code>class</code>.', 'src/estruturas/fila.js · lista-ligada.js', OK],
-        ['Uma função recursiva (p. 2)', '<b>Três</b>: busca binária da versão do contrato, verificação da corrente por pedido e JSON canônico.', 'contratos.js · historico.js · json-canonico.js', OK],
+        ['Pelo menos 3 estruturas diferentes (p. 2)', 'Usamos <b>7</b>: array, objeto, Map, Set, fila, lista ligada e lista duplamente ligada.', 'src/indice · src/auditoria · src/estruturas', OK],
+        ['Uma estrutura feita do zero, sem classes (p. 2)', '<b>Três</b>: fila FIFO, lista ligada e lista duplamente ligada, com funções e objetos (closures), sem <code>class</code>.', 'src/estruturas/fila.js · lista-ligada.js', OK],
+        ['Uma função recursiva (p. 2)', '<b>Cinco</b>: busca binária da versão do contrato, verificação da corrente por pedido, JSON canônico, raiz e prova de Merkle.', 'contratos.js · historico.js · json-canonico.js · merkle.js', OK],
         ['Testes com console.assert para a estrutura do zero (p. 2)', 'Fila: vazia, inserção, remoção, ordem FIFO, tamanho, espiar, remoção no meio e 100 mil itens. Também lista ligada, histórico e auditoria.', 'tests/*.test.js · npm test', OK],
         ['README (p. 2)', 'README completo com todas as seções pedidas e mais: fontes, arquitetura, limitações e execução.', 'README.md', OK],
         ['Boas práticas (p. 2)', 'Nomes claros em português, funções pequenas, um arquivo por responsabilidade, comentários explicando o porquê.', 'src/', OK],
@@ -604,9 +630,9 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Recursão (justificativa, se não houver)', 'Não se aplica: o sistema tem três funções recursivas.', 'README §5.1', OK],
       ]},
       { nome: 'Entrega final', itens: [
-        ['Usa pelo menos 3 estruturas', 'Seis estruturas em uso.', '', OK],
+        ['Usa pelo menos 3 estruturas', 'Sete estruturas em uso.', '', OK],
         ['Uma estrutura do zero, sem classes', 'Fila e lista ligada.', '', OK],
-        ['Função recursiva ou justificativa', 'Três funções recursivas.', '', OK],
+        ['Função recursiva ou justificativa', 'Cinco funções recursivas.', '', OK],
         ['Testes com console.assert rodam em silêncio', '<code>npm test</code> não imprime nada quando tudo passa; só conta falhas.', 'tests/executar.js', OK],
         ['README com descrição, estruturas, alternativas, complexidade e IA', 'Todas as seções presentes; registro de IA a completar pelo grupo.', 'README.md', GRUPO],
         ['Todos os integrantes com commits', 'Depende do grupo: cada integrante deve commitar a sua parte. O README sugere a divisão por arquivo.', 'README §12', GRUPO],
@@ -614,7 +640,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Apresentação e defesa oral', 'Tour guiado, páginas de etapa e esta documentação servem de roteiro.', 'Início → “Ver como funciona”', GRUPO],
       ]},
       { nome: 'Extras', itens: [
-        ['Lista duplamente ligada ou árvore binária', 'Não implementado: o escopo priorizou dados reais, auditoria e histórico.', '', GRUPO],
+        ['Lista duplamente ligada ou árvore binária (com inserção e percurso)', '<b>Lista duplamente ligada</b> feita do zero: inserção, remoção, percurso nos dois sentidos e acesso pela ponta mais próxima. É o livro-razão de cada nó da blockchain.', 'src/estruturas/lista-duplamente-ligada.js · tests/blockchain.test.js', OK],
         ['Estrutura reescrita com class', 'Não implementado (opcional).', '', GRUPO],
         ['Revisão da solução com IA e comparação', 'Opcional; a critério do grupo.', '', GRUPO],
       ]},
@@ -627,6 +653,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Dados reais, sintéticos e derivados separados', 'data/real · data/sintetico · data/resultados; rótulos distintos na interface.', 'data/', OK],
         ['Seis camadas de arquitetura', 'Dados, indexação, auditoria, ocorrências, integridade e interface.', 'src/ · server.js · public/', OK],
         ['Histórico com lista ligada e SHA-256', 'Corrente com âncora; detecta 3 tipos de alteração retroativa; limitações documentadas.', 'src/historico/', OK],
+        ['Blockchain (evolução do histórico)', 'Rede permissionada de 4 nós: transações e blocos assinados (Ed25519), árvore de Merkle, consenso 3 de 4, cópia própria por nó, nó adulterado isolado e ressincronizado, fraudes recusadas e prova de inclusão.', 'src/blockchain/ · aba Blockchain · tests/blockchain.test.js', OK],
         ['Testes com 100, 1.000, 5.000 e 10.000 registros', 'Tempo, memória, precisão, recall, F1, falsos positivos/negativos, valores e Array × Map.', 'npm run benchmark', OK],
         ['Interface fiel à referência, com dados reais', 'Tela inicial reproduzida da imagem; todos os indicadores vêm da API.', 'public/', OK],
         ['Páginas: início, investigações, pedidos, histórico, recuperação, relatórios', 'Todas funcionais + páginas de etapa, tour guiado e login.', 'public/js/app.js', OK],
