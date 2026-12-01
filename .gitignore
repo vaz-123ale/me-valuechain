@@ -1,0 +1,8 @@
+node_modules/
+# Arquivo original do BPI Challenge 2019 (~728 MB): baixar da fonte, não versionar
+data/raw/
+# Estado local: usuários (hashes de senha) e decisões de análise
+data/estado/
+# Bases sintéticas são reproduzíveis pela semente (npm run gerar)
+data/sintetico/*.json
+.DS_Store
