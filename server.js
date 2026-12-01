@@ -1,0 +1,312 @@
+// CAMADA 6 — Servidor HTTP (Node.js puro, módulo http) que expõe a API e a interface.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { execFile } = require('child_process');
+const { criarSistema, lerJson, RAIZ } = require('./src/sistema');
+const { criarAuth } = require('./src/auth/auth');
+const { buscarVersaoVigente } = require('./src/indice/contratos');
+
+const PORTA = Number(process.env.PORT || 3000);
+const PUBLICO = path.join(RAIZ, 'public');
+const COOKIE = 'vc_sessao';
+const TAMANHOS_VALIDOS = [100, 1000, 5000, 10000];
+
+const sistema = criarSistema();
+const auth = criarAuth();
+console.log('Carregando base sintética (10.000 pedidos)...');
+sistema.carregarSintetico(10000);
+console.log('Carregando amostra real BPI 2019...');
+console.log(sistema.carregarBpi() ? '  amostra BPI carregada.' : '  amostra BPI ausente (rode: npm run importar-bpi).');
+
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon' };
+
+// ---------- utilidades HTTP ----------
+function lerCookies(req) {
+  const saida = {};
+  (req.headers.cookie || '').split(';').forEach((p) => {
+    const i = p.indexOf('=');
+    if (i > 0) saida[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+  });
+  return saida;
+}
+
+function json(res, status, dados, extras) {
+  res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, extras || {}));
+  res.end(JSON.stringify(dados));
+}
+
+function lerCorpo(req) {
+  return new Promise((resolve, reject) => {
+    let tamanho = 0;
+    const partes = [];
+    req.on('data', (c) => { tamanho += c.length; if (tamanho > 1e5) { reject(new Error('corpo grande')); req.destroy(); } else partes.push(c); });
+    req.on('end', () => { try { resolve(partes.length ? JSON.parse(Buffer.concat(partes).toString('utf8')) : {}); } catch (e) { reject(e); } });
+  });
+}
+
+function servirArquivo(res, arquivo) {
+  const caminho = path.normalize(path.join(PUBLICO, arquivo));
+  if (!caminho.startsWith(PUBLICO + path.sep)) { res.writeHead(403); return res.end(); }
+  fs.readFile(caminho, (err, conteudo) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não encontrado'); }
+    res.writeHead(200, { 'Content-Type': TIPOS[path.extname(caminho)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+    res.end(conteudo);
+  });
+}
+
+function paginar(lista, pagina, porPagina) {
+  const total = lista.length;
+  const p = Math.max(1, Number(pagina) || 1);
+  const pp = Math.min(200, Math.max(5, Number(porPagina) || 20));
+  return { total, pagina: p, porPagina: pp, paginas: Math.max(1, Math.ceil(total / pp)), itens: lista.slice((p - 1) * pp, p * pp) };
+}
+
+// ---------- montagem de respostas ----------
+function linhaPedido(f, p) {
+  const r = f.auditoria.resultados.get(p.id);
+  if (f.fonte === 'bpi') {
+    return { id: p.id, fornecedor: p.fornecedorNome, categoria: p.subAreaGasto || p.areaGasto, produto: p.categoriaItem, data: p.dataPedido, quantidade: null, eventos: p.eventos.length, esperadoCentavos: p.valorCentavos, faturadoCentavos: p.valorCentavos, divergenciaCentavos: r.divergenciaCentavos, status: r.status, categorias: r.categorias };
+  }
+  const forn = f.indices.fornecedores.get(p.fornecedorId);
+  const cat = f.indices.categorias.get(p.categoriaId);
+  const prod = f.indices.produtos.get(p.produtoId);
+  return { id: p.id, fornecedor: forn.nome, categoria: cat.nome, produto: prod.nome, data: p.dataPedido, quantidade: p.quantidade, eventos: null, esperadoCentavos: r.esperadoCentavos, faturadoCentavos: r.faturadoCentavos, divergenciaCentavos: r.divergenciaCentavos, status: r.status, categorias: r.categorias };
+}
+
+function listaPedidos(f) { return f.fonte === 'bpi' ? f.casos : f.dados.pedidos; }
+function pedidoPorId(f, id) { return f.fonte === 'bpi' ? f.porId.get(id) : f.indices.pedidos.get(id); }
+
+function detalhePedido(f, id) {
+  const p = pedidoPorId(f, id); // Map: O(1) médio
+  if (!p) return null;
+  const ocorrencias = f.gestor.todas().filter((o) => o.pedidoId === id);
+  const integridade = f.historico.verificarPedido(id);
+  const base = { linha: linhaPedido(f, p), ocorrencias, integridade };
+  if (f.fonte === 'bpi') return Object.assign(base, { caso: p });
+  const contrato = f.indices.contratos.get(p.contratoId);
+  const vigente = buscarVersaoVigente(contrato.versoes, p.dataPedido);
+  return Object.assign(base, {
+    pedido: p, contrato, vigente,
+    fornecedor: f.indices.fornecedores.get(p.fornecedorId), produto: f.indices.produtos.get(p.produtoId),
+    comprador: f.indices.compradores.get(p.compradorId), categoria: f.indices.categorias.get(p.categoriaId),
+  });
+}
+
+function filtrarOcorrencias(f, q) {
+  let itens = f.gestor.todas();
+  if (q.categoria) itens = itens.filter((o) => o.categoria === q.categoria);
+  if (q.estado) itens = itens.filter((o) => o.estado === q.estado);
+  if (q.busca) {
+    const b = String(q.busca).toLowerCase();
+    itens = itens.filter((o) => o.pedidoId.toLowerCase().includes(b) || (o.fornecedorId || '').toLowerCase().includes(b) || o.rotulo.toLowerCase().includes(b));
+  }
+  if (q.ordem === 'impacto') itens = f.gestor.porImpacto(itens);
+  const fila = f.gestor.fila();
+  const posicao = new Map(fila.map((id, i) => [id, i + 1]));
+  return itens.map((o) => Object.assign({}, o, { posicaoFila: posicao.get(o.id) || null, historicoEstados: undefined, ultimoEstado: o.historicoEstados[o.historicoEstados.length - 1] || null }));
+}
+
+function csvOcorrencias(f) {
+  const cab = ['id', 'pedido', 'fonte', 'categoria', 'estado', 'nivel', 'valor', 'valor_recuperado', 'evidencia'];
+  const esc = (v) => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+  const linhas = f.gestor.todas().map((o) => [o.id, o.pedidoId, o.fonte, o.rotulo, o.estado, o.nivel, (o.valorCentavos / 100).toFixed(2), (o.valorRecuperadoCentavos / 100).toFixed(2), o.evidencia].map(esc).join(';'));
+  return '﻿' + cab.join(';') + '\n' + linhas.join('\n');
+}
+
+let benchmarkRodando = false;
+
+// ---------- rotas da API ----------
+async function api(req, res, url, usuario) {
+  const metodo = req.method;
+  const rota = url.pathname;
+  const q = Object.fromEntries(url.searchParams);
+  const f = sistema.obter(q.fonte);
+  if ((q.fonte === 'bpi') && !f && rota !== '/api/relatorios') return json(res, 404, { erro: 'Amostra BPI 2019 não importada. Rode npm run importar-bpi.' });
+
+  if (rota === '/api/me' && metodo === 'GET') return json(res, 200, { usuario });
+  if (rota === '/api/resumo' && metodo === 'GET') return json(res, 200, sistema.resumo(q.fonte));
+
+  if (rota === '/api/notificacoes' && metodo === 'GET') {
+    const s = sistema.obter('sintetico');
+    const prox = s.gestor.porImpacto(s.gestor.todas().filter((o) => o.estado === 'pendente')).slice(0, 5);
+    return json(res, 200, { pendentes: s.gestor.tamanhoFila(), emAnalise: s.gestor.todas().filter((o) => o.estado === 'em_analise').length, maioresImpactos: prox, historicoAlterado: s.historico.alterado() || (sistema.obter('bpi') && sistema.obter('bpi').historico.alterado()) });
+  }
+
+  // Números de apoio para as páginas explicativas de cada etapa do fluxo.
+  if (rota === '/api/etapas' && metodo === 'GET') {
+    const resumo = sistema.resumo(q.fonte);
+    if (f.fonte === 'bpi') {
+      const contar = (atv) => f.casos.reduce((n, c) => n + c.eventos.filter((e) => e.atividade === atv).length, 0);
+      const exemplo = f.gestor.todas().find((o) => o.categoria === 'alteracao_preco_posterior') || f.gestor.todas()[0];
+      return json(res, 200, {
+        resumo,
+        pedido: { pedidos: f.n, fornecedores: new Set(f.casos.map((c) => c.fornecedorId)).size, compradores: new Set(f.casos.map((c) => c.compradorId)).size, eventos: f.casos.reduce((n, c) => n + c.eventos.length, 0), contratos: null },
+        faturamento: { faturas: contar('Record Invoice Receipt'), recebimentos: contar('Record Goods Receipt'), pagamentos: contar('Clear Invoice'), reprocessados: 0 },
+        exemplo: exemplo ? detalhePedido(f, exemplo.pedidoId) : null,
+      });
+    }
+    const pedidos = f.dados.pedidos;
+    const exemplo = f.gestor.todas().find((o) => o.categoria === 'preco_divergente') || f.gestor.todas()[0];
+    return json(res, 200, {
+      resumo,
+      pedido: {
+        pedidos: pedidos.length, contratos: f.dados.contratos.length, fornecedores: f.dados.fornecedores.length,
+        compradores: f.dados.compradores.length, categorias: f.dados.categorias.length,
+        contratosComReajuste: f.dados.contratos.filter((c) => c.versoes.length > 1).length,
+        unidades: pedidos.reduce((s, p) => s + p.quantidade, 0),
+      },
+      faturamento: {
+        faturas: pedidos.reduce((s, p) => s + p.faturas.length, 0), recebimentos: pedidos.reduce((s, p) => s + p.recebimentos.length, 0),
+        pagamentos: pedidos.reduce((s, p) => s + p.pagamentos.length, 0), reprocessados: f.auditoria.reprocessados,
+        entregasParciais: pedidos.filter((p) => p.recebimentos.length > 1).length,
+        excecoesAutorizadas: pedidos.filter((p) => p.excecoes.length).length,
+      },
+      exemplo: exemplo ? detalhePedido(f, exemplo.pedidoId) : null,
+    });
+  }
+
+  if (rota === '/api/pedidos' && metodo === 'GET') {
+    let itens = listaPedidos(f);
+    if (q.busca) {
+      const b = String(q.busca).trim();
+      const exato = pedidoPorId(f, b) || pedidoPorId(f, b.toUpperCase());
+      if (exato) itens = [exato];
+      else { const bl = b.toLowerCase(); itens = itens.filter((p) => p.id.toLowerCase().includes(bl) || linhaPedido(f, p).fornecedor.toLowerCase().includes(bl)); }
+    }
+    let linhas = itens.map((p) => linhaPedido(f, p));
+    if (q.status) linhas = linhas.filter((l) => l.status === q.status);
+    if (q.categoria) linhas = linhas.filter((l) => l.categorias.indexOf(q.categoria) !== -1);
+    if (q.ordem === 'divergencia') linhas.sort((a, b) => b.divergenciaCentavos - a.divergenciaCentavos);
+    return json(res, 200, paginar(linhas, q.pagina, q.porPagina));
+  }
+  if (rota.startsWith('/api/pedidos/') && metodo === 'GET') {
+    const d = detalhePedido(f, decodeURIComponent(rota.slice('/api/pedidos/'.length)));
+    return d ? json(res, 200, d) : json(res, 404, { erro: 'Pedido não encontrado.' });
+  }
+
+  if (rota === '/api/ocorrencias' && metodo === 'GET') return json(res, 200, Object.assign(paginar(filtrarOcorrencias(f, q), q.pagina, q.porPagina), { fila: f.gestor.tamanhoFila(), proxima: f.gestor.proximaDaFila() || null }));
+  if (rota === '/api/ocorrencias/proxima' && metodo === 'POST') {
+    const r = f.gestor.proximaParaAnalise(usuario.email);
+    return r.ok ? json(res, 200, r) : json(res, 409, r);
+  }
+  const mEstado = rota.match(/^\/api\/ocorrencias\/(.+)\/estado$/);
+  if (mEstado && metodo === 'POST') {
+    const corpo = await lerCorpo(req);
+    const r = f.gestor.mudarEstado(decodeURIComponent(mEstado[1]), String(corpo.estado), { usuario: usuario.email, nota: String(corpo.nota || '').slice(0, 500), valorRecuperadoCentavos: corpo.valorRecuperadoCentavos });
+    return r.ok ? json(res, 200, r) : json(res, 400, r);
+  }
+  const mOc = rota.match(/^\/api\/ocorrencias\/(.+)$/);
+  if (mOc && metodo === 'GET') {
+    const o = f.gestor.obter(decodeURIComponent(mOc[1]));
+    return o ? json(res, 200, o) : json(res, 404, { erro: 'Ocorrência não encontrada.' });
+  }
+
+  if (rota === '/api/recuperacao' && metodo === 'GET') {
+    const todas = f.gestor.todas();
+    const confirmadas = f.gestor.porImpacto(todas.filter((o) => o.estado === 'confirmada' || o.estado === 'resolvida'));
+    return json(res, 200, { resumo: sistema.resumo(q.fonte), itens: confirmadas.map((o) => Object.assign({}, o, { historicoEstados: undefined })) });
+  }
+
+  if (rota === '/api/historico' && metodo === 'GET') {
+    const total = f.historico.tamanho();
+    const limite = Math.min(100, Math.max(5, Number(q.limite) || 25));
+    const offset = q.offset !== undefined ? Math.max(0, Math.min(total - 1, Number(q.offset) || 0)) : Math.max(0, total - limite);
+    return json(res, 200, { total, offset, limite, ancora: f.historico.ancora(), alterado: f.historico.alterado(), registros: f.historico.pagina(offset, limite) });
+  }
+  if (rota === '/api/historico/verificar' && metodo === 'POST') return json(res, 200, f.historico.verificarTudo());
+  if (rota === '/api/historico/pedido' && metodo === 'GET') return json(res, 200, f.historico.verificarPedido(String(q.id || '')));
+  if (rota === '/api/historico/adulterar' && metodo === 'POST') {
+    const corpo = await lerCorpo(req);
+    const modos = ['simples', 'recalcular_registro', 'reescrever_cadeia'];
+    const modo = modos.indexOf(corpo.modo) !== -1 ? corpo.modo : 'simples';
+    const r = f.historico.simularAlteracao(Math.max(0, Number(corpo.indice) || 0), modo);
+    return r ? json(res, 200, r) : json(res, 400, { erro: 'Registro inexistente.' });
+  }
+  if (rota === '/api/historico/restaurar' && metodo === 'POST') return json(res, 200, { restaurado: f.historico.restaurar() });
+
+  if (rota === '/api/relatorios' && metodo === 'GET') {
+    const s = sistema.obter('sintetico');
+    const b = sistema.obter('bpi');
+    return json(res, 200, {
+      benchmark: lerJson(path.join(RAIZ, 'data', 'resultados', 'benchmark.json'), null),
+      sintetico: { resumo: sistema.resumo('sintetico'), metricas: s.metricas, gabarito: s.gabaritoResumo },
+      bpi: b ? { resumo: sistema.resumo('bpi'), diagnostico: b.diagnostico, meta: b.meta } : null,
+      benchmarkRodando,
+    });
+  }
+  if (rota === '/api/relatorios/benchmark' && metodo === 'POST') {
+    if (benchmarkRodando) return json(res, 409, { erro: 'Benchmark já em execução.' });
+    benchmarkRodando = true;
+    execFile(process.execPath, ['--expose-gc', path.join(RAIZ, 'scripts', 'benchmark.js')], { cwd: RAIZ, timeout: 300000 }, (err) => {
+      benchmarkRodando = false;
+      if (err) return json(res, 500, { erro: 'Falha ao executar o benchmark.' });
+      json(res, 200, lerJson(path.join(RAIZ, 'data', 'resultados', 'benchmark.json'), null));
+    });
+    return undefined;
+  }
+  if (rota === '/api/exportar/ocorrencias.csv' && metodo === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="ocorrencias_${f.fonte}.csv"` });
+    return res.end(csvOcorrencias(f));
+  }
+  if (rota === '/api/base' && metodo === 'POST') {
+    const corpo = await lerCorpo(req);
+    const n = Number(corpo.n);
+    if (TAMANHOS_VALIDOS.indexOf(n) === -1) return json(res, 400, { erro: 'Tamanho inválido. Use 100, 1000, 5000 ou 10000.' });
+    sistema.carregarSintetico(n);
+    return json(res, 200, sistema.resumo('sintetico'));
+  }
+  return json(res, 404, { erro: 'Rota não encontrada.' });
+}
+
+// ---------- servidor ----------
+const servidor = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const token = lerCookies(req)[COOKIE];
+  const usuario = auth.validar(token);
+  const ip = req.socket.remoteAddress || '';
+  try {
+    // Proteção simples contra CSRF: POST só com JSON e mesma origem.
+    if (req.method === 'POST') {
+      const origem = req.headers.origin;
+      if (origem && new URL(origem).host !== req.headers.host) return json(res, 403, { erro: 'Origem não permitida.' });
+      if (!String(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { erro: 'Use application/json.' });
+    }
+    if (url.pathname === '/api/login' && req.method === 'POST') {
+      const c = await lerCorpo(req);
+      const r = auth.entrar(c.email, c.senha, ip);
+      if (!r.ok) return json(res, r.status || 401, { erro: r.erro });
+      return json(res, 200, { usuario: r.usuario }, { 'Set-Cookie': `${COOKIE}=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${r.maxAge}` });
+    }
+    if (url.pathname === '/api/cadastro' && req.method === 'POST') {
+      const c = await lerCorpo(req);
+      const r = auth.cadastrar(c.nome, c.email, c.senha);
+      return r.ok ? json(res, 201, r) : json(res, 400, r);
+    }
+    if (url.pathname === '/api/logout' && req.method === 'POST') {
+      auth.sair(token);
+      return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0` });
+    }
+    if (url.pathname.startsWith('/api/')) {
+      if (!usuario) return json(res, 401, { erro: 'Sessão expirada. Faça login novamente.' });
+      return await api(req, res, url, usuario);
+    }
+    if (url.pathname === '/login' || url.pathname === '/login.html') {
+      if (usuario) { res.writeHead(302, { Location: '/' }); return res.end(); }
+      return servirArquivo(res, 'login.html');
+    }
+    if (url.pathname === '/' || url.pathname === '/index.html') {
+      if (!usuario) { res.writeHead(302, { Location: '/login' }); return res.end(); }
+      return servirArquivo(res, 'index.html');
+    }
+    return servirArquivo(res, decodeURIComponent(url.pathname));
+  } catch (e) {
+    console.error(e);
+    return json(res, 400, { erro: 'Requisição inválida.' });
+  }
+});
+
+servidor.listen(PORTA, () => {
+  console.log(`\nME ValueChain rodando em http://localhost:${PORTA}`);
+  console.log(`Login de demonstração: ${auth.USUARIO_DEMO.email} / ${auth.USUARIO_DEMO.senha}\n`);
+});
