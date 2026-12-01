@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ME ValueChain — Documentação</title>
+<meta name="description" content="ME ValueChain: identificação de perdas financeiras, auditoria e rastreabilidade de compras corporativas B2B. Projeto integrador PDS — Ada Tech.">
+<link rel="icon" href="assets/logo-me.png">
+<style>
+@font-face { font-family: 'Figtree'; src: url('fonts/Figtree.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+:root {
+  --bg: #121218; --bg2: #18171f; --card: #22212a; --borda: #35333f; --texto: #f3f1f7; --texto2: #aeabb7; --texto3: #7c7987;
+  --roxo: #a36eea; --roxo2: #8b5cf6; --roxo-escuro: #4b357b; --verde: #4cc38a; --amarelo: #e6b450; --vermelho: #ef6b6b; --serie2: #2a9d8f;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+body { margin: 0; font-family: 'Figtree', system-ui, sans-serif; background: var(--bg); color: var(--texto); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: #c9a8ff; }
+img { max-width: 100%; display: block; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background: #26252f; border: 1px solid #34323e; padding: 1px 6px; border-radius: 6px; color: #e2d4ff; }
+.envolve { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+/* barra superior */
+.barra { position: sticky; top: 0; z-index: 50; background: rgba(18,18,24,.78); backdrop-filter: blur(12px); border-bottom: 1px solid #23222c; }
+.barra .envolve { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 20px; }
+.marca { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+.marca img { width: 44px; }
+.marca b { font-size: 20px; font-weight: 600; letter-spacing: -.2px; }
+.marca small { display: block; font-size: 11.5px; color: var(--texto2); margin-top: -4px; }
+.barra nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.barra nav a { color: var(--texto2); text-decoration: none; font-size: 14.5px; padding: 6px 11px; border-radius: 8px; transition: .15s; }
+.barra nav a:hover, .barra nav a.ativo { color: #fff; background: rgba(163,110,234,.14); }
+
+/* hero */
+.hero { position: relative; padding: 70px 0 40px; overflow: hidden; }
+.hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(900px 500px at 80% 30%, rgba(104,74,170,.28), transparent 65%); pointer-events: none; }
+.hero .envolve { display: grid; grid-template-columns: 1.15fr .85fr; gap: 30px; align-items: center; position: relative; }
+.selo-topo { display: inline-flex; gap: 8px; align-items: center; font-size: 13.5px; color: #d9c6ff; background: rgba(163,110,234,.12); border: 1px solid rgba(163,110,234,.3); padding: 5px 12px; border-radius: 999px; }
+.hero h1 { font-size: clamp(38px, 5.4vw, 64px); line-height: 1.05; margin: 18px 0 14px; letter-spacing: -1.2px; font-weight: 700; }
+.hero h1 span { background: linear-gradient(90deg, #b48cff, #e7d9ff 60%, #9b6cf0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lead { font-size: 20px; color: var(--texto2); margin: 0 0 26px; max-width: 560px; }
+.botoes { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; border-radius: 12px; text-decoration: none; font-weight: 500; font-size: 15.5px; border: 1px solid #45425a; color: #fff; background: #23222c; transition: .2s; cursor: pointer; font-family: inherit; }
+.btn:hover { border-color: var(--roxo); transform: translateY(-2px); }
+.btn.primario { background: linear-gradient(135deg, #8d5fe6, #6a41c4); border-color: #9b74ee; box-shadow: 0 10px 30px rgba(139,92,246,.3); }
+.robo-hero { position: relative; display: grid; place-items: center; }
+.robo-hero img { width: min(380px, 85%); filter: drop-shadow(0 30px 50px rgba(0,0,0,.55)); animation: flutuar 6s ease-in-out infinite; position: relative; z-index: 2; }
+.robo-hero .halo { position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(163,110,234,.35), transparent 65%); animation: pulsar 4s ease-in-out infinite; }
+.robo-hero .balao { position: absolute; z-index: 3; top: 6%; left: -2%; background: #2a2836; border: 1px solid #4a4560; padding: 10px 14px; border-radius: 14px 14px 14px 4px; font-size: 14.5px; box-shadow: 0 10px 30px rgba(0,0,0,.4); animation: aparecer 1s .6s both; }
+@keyframes flutuar { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
+@keyframes pulsar { 0%,100% { transform: scale(.92); opacity: .7 } 50% { transform: scale(1.05); opacity: 1 } }
+@keyframes aparecer { from { opacity: 0; transform: translateY(10px) scale(.95) } to { opacity: 1; transform: none } }
+
+/* fluxo animado */
+.fluxo { position: relative; margin: 46px 0 0; padding: 34px 20px 26px; border-radius: 22px; border: 1px solid #2b2c36; background: linear-gradient(90deg, #1d1c26, #231f2e 60%, #2c2335); overflow: hidden; }
+.fluxo svg.linha { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 130px; }
+.fluxo svg.linha path { stroke-dasharray: 10 14; animation: correr 1.4s linear infinite; }
+@keyframes correr { to { stroke-dashoffset: -24; } }
+.nos { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.no { text-align: center; }
+.no .caixa { width: 76px; height: 76px; margin: 0 auto; border-radius: 18px; display: grid; place-items: center; background: linear-gradient(160deg, #47445a, #2f2d3a); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: .4s; }
+.no .caixa img { width: 36px; }
+.no b { display: block; margin-top: 12px; font-weight: 600; }
+.no small { color: var(--texto2); font-size: 13.5px; display: block; max-width: 220px; margin: 2px auto 0; line-height: 1.4; }
+.no.aceso .caixa { background: linear-gradient(160deg, #7b56cc, #553a9e); border-color: #b996f5; box-shadow: 0 0 0 5px rgba(163,110,234,.15), 0 0 40px rgba(163,110,234,.6); transform: translateY(-4px); }
+
+/* seções */
+section.bloco { padding: 84px 0 20px; }
+.rotulo-secao { display: inline-flex; align-items: center; gap: 10px; color: #c9a8ff; font-size: 14px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
+.rotulo-secao::before { content: ''; width: 34px; height: 3px; border-radius: 3px; background: var(--roxo); }
+h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.12; margin: 12px 0 14px; letter-spacing: -.6px; font-weight: 700; }
+h3 { font-size: 21px; margin: 0 0 8px; font-weight: 600; }
+.intro { font-size: 18.5px; color: var(--texto2); max-width: 780px; margin: 0 0 34px; }
+.grade { display: grid; gap: 18px; }
+.g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+.cartao { background: linear-gradient(135deg, #25242d, #1f1e27); border: 1px solid var(--borda); border-radius: 18px; padding: 24px; transition: .25s; position: relative; }
+.cartao:hover { border-color: #6a55a0; transform: translateY(-3px); box-shadow: 0 16px 40px rgba(0,0,0,.3); }
+.cartao p { margin: 0; color: var(--texto2); font-size: 15.5px; }
+.icone { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(160deg, #46425a, #36333f); margin-bottom: 16px; font-size: 24px; }
+.icone img { width: 28px; }
+.destaque { border-color: #8a6db5; background: linear-gradient(135deg, rgba(87,63,140,.35), #1f2028 70%); }
+
+/* dor */
+.dor { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; }
+.dor p { font-size: 17px; color: #d6d2df; }
+.nota { background: #1d1c25; border: 1px solid #312f3c; border-left: 3px solid var(--roxo); border-radius: 12px; padding: 14px 16px; font-size: 14.5px; color: var(--texto2); margin-top: 18px; }
+.exemplo { border-radius: 20px; border: 1px solid #4a4560; background: #1f1e27; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+.exemplo .cab { padding: 16px 20px; background: linear-gradient(90deg, #3a2c58, #2a2238); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+.exemplo table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.exemplo td, .exemplo th { padding: 11px 20px; border-bottom: 1px solid #2b2a35; text-align: right; }
+.exemplo th { color: var(--texto2); font-weight: 500; font-size: 13.5px; }
+.exemplo td:first-child, .exemplo th:first-child { text-align: left; }
+.exemplo .ruim { color: #ffa3a3; font-weight: 600; }
+.exemplo .total { padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; background: rgba(239,107,107,.07); }
+.exemplo .total b { font-size: 30px; color: #ffb3b3; font-variant-numeric: tabular-nums; }
+.pilulas { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 20px 18px; }
+.pilula { font-size: 13px; padding: 4px 11px; border-radius: 999px; background: rgba(163,110,234,.12); border: 1px solid rgba(163,110,234,.3); color: #dcc8ff; }
+
+/* galeria de telas */
+.tela { display: grid; grid-template-columns: 1.25fr .75fr; gap: 34px; align-items: center; margin-bottom: 60px; }
+.tela:nth-child(even) { grid-template-columns: .75fr 1.25fr; }
+.tela:nth-child(even) .moldura { order: 2; }
+.moldura { border-radius: 16px; overflow: hidden; border: 1px solid #3a3747; box-shadow: 0 30px 70px rgba(0,0,0,.5), 0 0 0 6px rgba(163,110,234,.06); transition: transform .5s; background: #000; }
+.moldura:hover { transform: perspective(1200px) rotateY(-2deg) translateY(-4px); }
+.moldura .janela { display: flex; gap: 6px; padding: 9px 12px; background: #1c1b23; border-bottom: 1px solid #2c2a36; }
+.moldura .janela i { width: 10px; height: 10px; border-radius: 50%; background: #3c394a; }
+.tela .num { font-size: 14px; color: #c9a8ff; font-weight: 600; }
+.tela ul { padding-left: 18px; margin: 10px 0 0; color: var(--texto2); }
+.tela li { margin-bottom: 6px; }
+.tela li b { color: #e6e2ef; font-weight: 600; }
+
+/* camadas */
+.camadas { display: flex; flex-direction: column; gap: 10px; }
+.camada { display: grid; grid-template-columns: 54px 1fr auto; gap: 16px; align-items: center; padding: 16px 20px; border-radius: 14px; background: linear-gradient(90deg, rgba(75,53,123,.55), rgba(36,35,45,.9)); border: 1px solid #3d3752; transition: .3s; }
+.camada:hover { transform: translateX(8px); border-color: var(--roxo); }
+.camada .n { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; background: rgba(163,110,234,.2); color: #e2d4ff; font-size: 18px; }
+.camada b { font-weight: 600; font-size: 16.5px; } .camada span { color: var(--texto2); font-size: 14.5px; display: block; }
+.camada code { white-space: nowrap; }
+
+.estrutura .bigo { position: absolute; top: 20px; right: 20px; font-family: ui-monospace, monospace; font-size: 13px; color: #d7c3ff; background: rgba(163,110,234,.12); padding: 3px 9px; border-radius: 8px; }
+.estrutura .onde { margin-top: 12px; font-size: 13.5px; color: var(--texto3); }
+.etiqueta-zero { display: inline-block; margin-left: 6px; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: rgba(76,195,138,.14); color: #9ae6c0; border: 1px solid rgba(76,195,138,.3); vertical-align: middle; }
+
+/* demo da corrente */
+.corrente { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 10px; }
+.elo { position: relative; padding: 16px; border-radius: 16px; background: #23222c; border: 1.5px solid #4a4560; font-size: 13.5px; transition: .35s; }
+.elo::after { content: ''; position: absolute; right: -23px; top: 50%; width: 22px; height: 2px; background: linear-gradient(90deg, var(--roxo), #6a41c4); }
+.elo:last-child::after { display: none; }
+.elo.quebrado { border-color: var(--vermelho); box-shadow: 0 0 0 4px rgba(239,107,107,.12), 0 0 30px rgba(239,107,107,.25); animation: tremer .4s; }
+.elo.quebrado::after { background: var(--vermelho); }
+.elo.ok { border-color: rgba(76,195,138,.6); }
+@keyframes tremer { 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+.elo b { font-size: 14.5px; display: block; margin-bottom: 8px; }
+.elo label { color: var(--texto3); font-size: 12px; display: block; margin-top: 6px; }
+.elo input { width: 100%; background: #1a1920; border: 1px solid #3a3747; color: #fff; border-radius: 8px; padding: 7px 9px; font-family: inherit; font-size: 14px; }
+.elo input:focus { outline: none; border-color: var(--roxo); }
+.hash { font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; color: var(--texto3); line-height: 1.4; }
+.hash.atual { color: #cdb4ff; }
+.resultado-demo { margin-top: 18px; padding: 14px 18px; border-radius: 12px; font-size: 15px; border: 1px solid; }
+.resultado-demo.ok { background: rgba(76,195,138,.08); border-color: rgba(76,195,138,.35); color: #b9f0d3; }
+.resultado-demo.erro { background: rgba(239,107,107,.08); border-color: rgba(239,107,107,.4); color: #ffc4c4; }
+
+/* resultados */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+.kpi { padding: 22px; border-radius: 18px; border: 1px solid var(--borda); background: linear-gradient(135deg, #27262f, #201f27); }
+.kpi .v { font-size: 36px; font-weight: 700; letter-spacing: -.6px; font-variant-numeric: tabular-nums; }
+.kpi .r { color: var(--texto2); font-size: 14px; }
+.tabela { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.tabela-wrap { overflow-x: auto; border: 1px solid #2f2d3a; border-radius: 16px; background: #1c1b23; }
+.tabela th { text-align: left; color: var(--texto2); font-weight: 500; padding: 13px 16px; background: #201f28; border-bottom: 1px solid #2f2d3a; white-space: nowrap; font-size: 13.5px; }
+.tabela td { padding: 13px 16px; border-bottom: 1px solid #26252f; vertical-align: top; }
+.tabela tr:last-child td { border-bottom: 0; }
+.tabela tbody tr:hover { background: rgba(163,110,234,.05); }
+.tabela .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.barras { display: flex; flex-direction: column; gap: 10px; }
+.barra-l { display: grid; grid-template-columns: 170px 1fr 90px; gap: 12px; align-items: center; font-size: 14px; }
+.barra-l .t { height: 14px; }
+.barra-l .t i { display: block; height: 100%; width: 0; border-radius: 0 4px 4px 0; background: var(--roxo); transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+.barra-l .t i.s2 { background: var(--serie2); }
+.barra-l .vv { text-align: right; color: var(--texto2); font-variant-numeric: tabular-nums; }
+.legenda { display: flex; gap: 18px; font-size: 13.5px; color: var(--texto2); margin-bottom: 14px; }
+.legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* checklist */
+.status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; border: 1px solid; }
+.status.ok { color: #9ae6c0; background: rgba(76,195,138,.1); border-color: rgba(76,195,138,.3); }
+.status.grupo { color: #f5d48f; background: rgba(230,180,80,.1); border-color: rgba(230,180,80,.3); }
+.status.andamento { color: #a9c8ff; background: rgba(110,168,254,.1); border-color: rgba(110,168,254,.3); }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.tabs button { font-family: inherit; font-size: 14.5px; padding: 9px 16px; border-radius: 10px; border: 1px solid var(--borda); background: #1f1e27; color: var(--texto2); cursor: pointer; transition: .15s; }
+.tabs button.ativo { background: linear-gradient(90deg, #4b357b, #3a2c58); color: #fff; border-color: #6a55a0; }
+.contagem { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; color: var(--texto2); font-size: 14.5px; }
+.onde-codigo { font-size: 12.5px; color: var(--texto3); display: block; margin-top: 4px; }
+
+/* passos de execução */
+.terminal { background: #0d0d12; border: 1px solid #2c2a36; border-radius: 16px; overflow: hidden; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+.terminal .topo { padding: 10px 14px; background: #1a1920; display: flex; gap: 6px; }
+.terminal .topo i { width: 11px; height: 11px; border-radius: 50%; background: #3c394a; }
+.terminal pre { margin: 0; padding: 18px 20px; color: #d6d2df; overflow-x: auto; line-height: 1.75; }
+.terminal .c { color: #7c7987; } .terminal .p { color: #a36eea; }
+
+footer { margin-top: 90px; padding: 40px 0 60px; border-top: 1px solid #23222c; color: var(--texto3); font-size: 14px; }
+footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+
+/* revelar ao rolar */
+.revelar { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s ease; }
+.revelar.visivel { opacity: 1; transform: none; }
+
+@media (max-width: 960px) {
+  .hero .envolve, .dor, .tela, .tela:nth-child(even) { grid-template-columns: 1fr; }
+  .tela:nth-child(even) .moldura { order: 0; }
+  .g3, .g4, .kpis { grid-template-columns: repeat(2, 1fr); }
+  .corrente { grid-template-columns: repeat(2, 1fr); }
+  .elo:nth-child(2)::after { display: none; }
+  .barra nav { display: none; }
+}
+@media (max-width: 600px) {
+  .g2, .g3, .g4, .kpis, .corrente, .nos { grid-template-columns: 1fr; }
+  .elo::after { display: none; }
+  .barra-l { grid-template-columns: 110px 1fr 70px; }
+  .camada { grid-template-columns: 44px 1fr; } .camada code { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .revelar { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <div class="envolve">
+    <a class="marca" href="#topo"><img src="assets/logo-me.png" alt=""><span><b>ValueChain</b><small>Documentação</small></span></a>
+    <nav aria-label="Seções">
+      <a href="#dor">A dor</a><a href="#como">Como funciona</a><a href="#telas">Plataforma</a><a href="#dentro">Por dentro</a><a href="#corrente">Histórico</a><a href="#resultados">Resultados</a><a href="#checklist">Checklist</a><a href="#executar">Executar</a>
+    </nav>
+  </div>
+</header>
+
+<main id="topo">
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="envolve">
+    <div>
+      <span class="selo-topo">Projeto integrador · Fundamentos de JavaScript · Ada Tech</span>
+      <h1>Cada compra conferida.<br><span>Nenhum centavo esquecido.</span></h1>
+      <p class="lead">O <b>ME ValueChain</b> compara o que foi <b>negociado</b> com o que foi <b>entregue, cobrado e pago</b>, aponta onde a empresa está pagando a mais e guarda um histórico que denuncia qualquer alteração no passado.</p>
+      <div class="botoes">
+        <a class="btn primario" href="#telas">Conhecer a plataforma →</a>
+        <a class="btn" href="#checklist">Checklist da tarefa</a>
+        <a class="btn" href="https://github.com/vaz-123ale/me-valuechain">Código no GitHub</a>
+      </div>
+    </div>
+    <div class="robo-hero">
+      <div class="halo"></div>
+      <div class="balao">Oi! Eu confiro suas compras 👋</div>
+      <img src="assets/robo.png" alt="Robô assistente do ME ValueChain acenando">
+    </div>
+  </div>
+  <div class="envolve">
+    <div class="fluxo revelar" aria-label="Fluxo da negociação ao valor recuperado">
+      <svg class="linha" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#7c4dff" stop-opacity="0"/><stop offset=".2" stop-color="#9b6cf0"/><stop offset=".8" stop-color="#b085ff"/><stop offset="1" stop-color="#7c4dff" stop-opacity="0"/></linearGradient></defs>
+        <path d="M0 78 C 120 82, 150 72, 125 72 S 300 60, 375 66 S 560 58, 625 62 S 820 66, 875 64 S 960 60, 1000 58" fill="none" stroke="url(#lg)" stroke-width="2.5"/>
+      </svg>
+      <div class="nos">
+        <div class="no" data-no="0"><div class="caixa"><img src="assets/icons/fluxo_pedido.png" alt=""></div><b>Pedido</b><small>O que foi combinado: preço, desconto, frete</small></div>
+        <div class="no" data-no="1"><div class="caixa"><img src="assets/icons/fluxo_faturamento.png" alt=""></div><b>Faturamento</b><small>O que foi entregue, cobrado e pago</small></div>
+        <div class="no" data-no="2"><div class="caixa"><img src="assets/icons/fluxo_validacao.png" alt=""></div><b>Validação</b><small>Um analista decide: é erro ou tem explicação?</small></div>
+        <div class="no" data-no="3"><div class="caixa"><img src="assets/icons/fluxo_recuperacao.png" alt=""></div><b>Recuperação</b><small>O dinheiro cobrado a mais volta</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A DOR ================= -->
+<section class="bloco" id="dor">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">A dor</span>
+    <h2 class="revelar">O valor negociado se perde<br>entre o contrato e o pagamento</h2>
+    <div class="dor">
+      <div class="revelar">
+        <p>Empresas que compram de outras empresas (B2B) negociam condições: <b>preço, desconto, frete, prazos, reajustes</b>. Mesmo em processos digitalizados, como os que o Mercado Eletrônico conecta entre compradores e fornecedores, nem sempre o que é <b>faturado</b> respeita o que foi <b>negociado</b>.</p>
+        <p>A diferença pode vir de erros de integração, falhas humanas, tabela de preço desatualizada ou regra comercial aplicada errado. Cada erro é pequeno, mas são <b>milhares de notas por mês</b>, e conferir tudo à mão é inviável. Esse fenômeno é conhecido como <b><i>Contract Value Leakage</i></b>, ou vazamento de valor contratual.</p>
+        <p><b>Quem sente a dor:</b> equipes de compras, financeiro, controladoria e auditoria da empresa compradora, que precisam provar o que foi combinado, achar a divergência e cobrar o fornecedor com evidência.</p>
+        <div class="nota">O ME ValueChain ataca uma parte <b>mensurável</b> do problema: divergências entre as condições comerciais vigentes e o que foi cobrado e pago. Ele <b>não acusa ninguém de fraude</b>: toda divergência nasce como <i>suspeita</i> e só vira <i>erro confirmado</i> depois da análise humana.</div>
+      </div>
+      <div class="exemplo revelar">
+        <div class="cab"><span>Exemplo de uma operação (fictícia)</span><span style="font-size:13px;color:#cdb4ff">mesmo caso dos testes</span></div>
+        <table>
+          <thead><tr><th></th><th>Negociado</th><th>Faturado</th></tr></thead>
+          <tbody>
+            <tr><td>Quantidade</td><td>1.000</td><td>1.000</td></tr>
+            <tr><td>Preço unitário</td><td>R$ 100,00</td><td class="ruim">R$ 105,00</td></tr>
+            <tr><td>Desconto</td><td>5%</td><td class="ruim">0%</td></tr>
+            <tr><td>Frete</td><td>grátis</td><td class="ruim">R$ 2.500,00</td></tr>
+            <tr><td><b>Total</b></td><td><b>R$ 95.000,00</b></td><td class="ruim">R$ 107.500,00</td></tr>
+          </tbody>
+        </table>
+        <div class="total"><span>Cobrado a mais</span><b data-contar="12500" data-prefixo="R$ " data-sufixo=",00">R$ 0,00</b></div>
+        <div class="pilulas"><span class="pilula">R$ 5.000 de preço</span><span class="pilula">R$ 5.000 de desconto não aplicado</span><span class="pilula">R$ 2.500 de frete indevido</span></div>
+      </div>
+    </div>
+
+    <div class="grade g4" style="margin-top:34px">
+      <div class="cartao revelar"><div class="icone">💲</div><h3>Preço e reajuste</h3><p>Preço acima do contrato, ou de uma versão do contrato que ainda não valia na data do pedido.</p></div>
+      <div class="cartao revelar"><div class="icone">🏷️</div><h3>Desconto e frete</h3><p>Desconto esquecido na nota; frete cobrado quando o combinado era frete grátis.</p></div>
+      <div class="cartao revelar"><div class="icone">📦</div><h3>Quantidade</h3><p>Nota cobrando mais unidades do que o almoxarifado registrou como recebidas.</p></div>
+      <div class="cartao revelar"><div class="icone">🔁</div><h3>Duplicidade</h3><p>A mesma entrega faturada duas vezes, ou a mesma nota paga duas vezes.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMO FUNCIONA ================= -->
+<section class="bloco" id="como">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">Como funciona</span>
+    <h2 class="revelar">Do combinado ao dinheiro de volta,<br>em quatro etapas</h2>
+    <p class="intro revelar">O sistema faz a conferência pesada sozinho e deixa para as pessoas apenas o que exige julgamento: decidir se uma divergência é erro de fato.</p>
+    <div class="grade g4">
+      <div class="cartao revelar"><div class="icone"><img src="assets/icons/fluxo_pedido.png" alt=""></div><h3>1. Pedido</h3><p>Guarda contratos e suas <b>versões</b> (ex.: reajuste autorizado em julho), pedidos, fornecedores e compradores. Encontra a versão válida na data de cada pedido.</p></div>
+      <div class="cartao revelar"><div class="icone"><img src="assets/icons/fluxo_faturamento.png" alt=""></div><h3>2. Faturamento</h3><p>Compara <b>combinado × recebido × cobrado × pago</b>, em centavos inteiros. Ignora o que tem explicação: nota reenviada pelo sistema, entrega em partes, frete autorizado.</p></div>
+      <div class="cartao revelar destaque"><div class="icone"><img src="assets/icons/fluxo_validacao.png" alt=""></div><h3>3. Validação</h3><p>Cada divergência vira uma <b>suspeita</b> numa fila. O analista pega a próxima, lê a evidência e <b>confirma</b> ou <b>descarta</b>. Tudo fica registrado.</p></div>
+      <div class="cartao revelar"><div class="icone"><img src="assets/icons/fluxo_recuperacao.png" alt=""></div><h3>4. Recuperação</h3><p>Erro confirmado vira cobrança ao fornecedor. A plataforma separa valor <b>apontado</b>, <b>confirmado</b> e <b>recuperado</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TELAS ================= -->
+<section class="bloco" id="telas">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">A plataforma</span>
+    <h2 class="revelar">Tudo o que tem na plataforma</h2>
+    <p class="intro revelar">Uma aplicação web completa, com login, seis áreas de trabalho, páginas explicativas para cada etapa e um tour guiado. Todos os números exibidos vêm dos dados efetivamente processados.</p>
+
+    <div class="galeria">
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/login.jpg" alt="Tela de login" loading="lazy"></div>
+        <div><span class="num">Acesso</span><h3>Login e cadastro</h3><p style="color:var(--texto2)">Entrada protegida: ninguém vê os dados sem estar logado.</p>
+          <ul><li><b>Entrar</b> com e-mail e senha, ou <b>criar conta</b>;</li><li>botão que <b>preenche o acesso de demonstração</b> com um clique;</li><li>senhas guardadas com <b>scrypt + sal</b>, sessão em cookie protegido e bloqueio após 5 tentativas erradas.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/inicio.jpg" alt="Tela inicial" loading="lazy"></div>
+        <div><span class="num">Início</span><h3>A central de inteligência</h3><p style="color:var(--texto2)">Boas-vindas com o assistente robô e os atalhos principais.</p>
+          <ul><li>3 cards: <b>Investigar divergências</b>, <b>Consultar evidências</b>, <b>Acompanhar recuperação</b>;</li><li>o <b>fluxo da negociação ao valor recuperado</b>: cada ícone abre uma página explicando a etapa com dados reais;</li><li><b>“Ver como funciona”</b> abre um tour guiado de 19 passos pelas telas.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/tour.jpg" alt="Tour guiado destacando uma área" loading="lazy"></div>
+        <div><span class="num">Tour guiado</span><h3>Aprende a usar em 2 minutos</h3><p style="color:var(--texto2)">O tour navega pelas telas de verdade, destaca cada área e explica em linguagem simples.</p>
+          <ul><li>abre sozinho na <b>primeira visita</b>;</li><li>navegação por botões ou <b>setas do teclado</b>, com barra de progresso;</li><li>pode ser revisto pelo menu do avatar.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/etapa.jpg" alt="Página explicativa da etapa Faturamento" loading="lazy"></div>
+        <div><span class="num">Etapas do fluxo</span><h3>Uma página para cada etapa</h3><p style="color:var(--texto2)">Pedido, Faturamento, Validação e Recuperação, cada uma com:</p>
+          <ul><li><b>o que acontece</b> na etapa e a pergunta que ela responde;</li><li>números atuais da base e <b>um exemplo real</b> de combinado × cobrado;</li><li>os cuidados para <b>não acusar errado</b> e as estruturas de dados por trás.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/pedido.jpg" alt="Detalhe de um pedido" loading="lazy"></div>
+        <div><span class="num">Pedidos</span><h3>Combinado × cobrado, pedido a pedido</h3><p style="color:var(--texto2)">Todas as compras conferidas, com busca e filtros.</p>
+          <ul><li>busca pelo <b>número exato</b> do pedido (instantânea, via Map) ou pelo fornecedor;</li><li>filtros por situação e tipo de problema; ordenação por <b>maior diferença</b>;</li><li>ao clicar: contrato × notas (o que não bate fica <b>em vermelho</b>), recebimentos, pagamentos, ocorrências e a <b>verificação da corrente</b> daquele pedido.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/investigacoes.jpg" alt="Tela de investigações" loading="lazy"></div>
+        <div><span class="num">Investigações</span><h3>A fila de trabalho do analista</h3><p style="color:var(--texto2)">Onde as suspeitas viram decisões.</p>
+          <ul><li><b>“Analisar próxima da fila”</b>: ordem de chegada (FIFO);</li><li>visão <b>“Maior impacto”</b> para priorizar sem mexer na fila;</li><li>gráficos por tipo de problema e por situação;</li><li>ações: <b>confirmar erro, descartar, devolver à fila</b>, com nota; exporta tudo em <b>CSV</b>.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/recuperacao.jpg" alt="Tela de recuperação de valor" loading="lazy"></div>
+        <div><span class="num">Recuperação</span><h3>Quanto dinheiro voltou</h3><p style="color:var(--texto2)">Três números que nunca se misturam.</p>
+          <ul><li><b>apontado</b> pelo sistema → <b>confirmado</b> pelo analista → <b>recuperado</b> do fornecedor;</li><li>taxa de recuperação;</li><li>lista de erros confirmados com o botão <b>“Registrar recuperação”</b>.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/historico.jpg" alt="Histórico verificável" loading="lazy"></div>
+        <div><span class="num">Histórico Verificável</span><h3>A prova de que ninguém mexeu</h3><p style="color:var(--texto2)">Registro encadeado por hashes SHA-256, inspirado em blockchain.</p>
+          <ul><li>verifica a corrente inteira (mais de 51 mil registros) e mostra o tempo;</li><li><b>simula 3 tipos de adulteração</b> e mostra onde quebrou; botão <b>Restaurar</b>;</li><li>verificação <b>recursiva</b> de um pedido; visual dos blocos encadeados.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/relatorios.jpg" alt="Relatórios" loading="lazy"></div>
+        <div><span class="num">Relatórios</span><h3>O sistema funciona? Os números dizem</h3><p style="color:var(--texto2)">Validação e desempenho medidos de verdade.</p>
+          <ul><li><b>precisão, recall e F1</b> contra o gabarito, por tipo de problema;</li><li>tempo e memória com <b>100, 1.000, 5.000 e 10.000</b> pedidos; botão para medir de novo;</li><li>comparações <b>Array × Map</b> e <b>fila própria × Array.shift</b>;</li><li>diagnóstico da base real BPI 2019.</li></ul></div>
+      </div>
+    </div>
+    <div class="nota revelar">Em todas as telas há um seletor para alternar entre a base <b>sintética</b> (com gabarito, para provar que o sistema acerta) e a base <b>real</b> (BPI Challenge 2019, processo de compras de uma multinacional).</div>
+  </div>
+</section>
+
+<!-- ================= POR DENTRO ================= -->
+<section class="bloco" id="dentro">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">Por dentro</span>
+    <h2 class="revelar">Seis camadas, JavaScript puro</h2>
+    <p class="intro revelar">Sem frameworks nem bibliotecas externas: Node.js (módulos <code>http</code> e <code>crypto</code>) no servidor e HTML, CSS e JavaScript puros na interface, para que cada estrutura de dados estudada apareça de verdade no código.</p>
+    <div class="camadas">
+      <div class="camada revelar"><span class="n">1</span><div><b>Dados</b><span>Gerador sintético com semente fixa e gabarito separado; importador em streaming do BPI 2019</span></div><code>src/dados/</code></div>
+      <div class="camada revelar"><span class="n">2</span><div><b>Organização e busca</b><span>Índices em Map; busca binária recursiva da versão do contrato</span></div><code>src/indice/</code></div>
+      <div class="camada revelar"><span class="n">3</span><div><b>Inteligência financeira</b><span>Regras de auditoria em centavos; regras observáveis na base real</span></div><code>src/auditoria/</code></div>
+      <div class="camada revelar"><span class="n">4</span><div><b>Gestão de ocorrências</b><span>Fila FIFO própria e máquina de estados (pendente → resolvida)</span></div><code>src/ocorrencias/</code></div>
+      <div class="camada revelar"><span class="n">5</span><div><b>Integridade e rastreabilidade</b><span>Lista ligada encadeada por SHA-256, com âncora</span></div><code>src/historico/</code></div>
+      <div class="camada revelar"><span class="n">6</span><div><b>Interface e visualização</b><span>Servidor HTTP, API, login e a aplicação web</span></div><code>server.js · public/</code></div>
+    </div>
+
+    <h3 class="revelar" style="margin-top:48px;font-size:24px">As estruturas de dados e onde cada uma trabalha</h3>
+    <div class="grade g3" style="margin-top:16px">
+      <div class="cartao estrutura revelar"><span class="bigo">O(n)</span><h3>Array</h3><p>Coleções de pedidos, notas e eventos; <code>map</code>, <code>filter</code> e <code>reduce</code> nos relatórios.</p><div class="onde">percorrer, filtrar, agregar</div></div>
+      <div class="cartao estrutura revelar"><span class="bigo">—</span><h3>Objeto</h3><p>Cada pedido, contrato, versão, nota, ocorrência e registro do histórico.</p><div class="onde">representar entidades</div></div>
+      <div class="cartao estrutura revelar"><span class="bigo">O(1)</span><h3>Map</h3><p>Índices de contratos, fornecedores e pedidos; sessões e usuários do login.</p><div class="onde">achar por id sem percorrer a lista</div></div>
+      <div class="cartao estrutura revelar"><span class="bigo">O(1)</span><h3>Set</h3><p>Reconhece nota reenviada (mesmo número) e pagamento em dobro da mesma nota.</p><div class="onde">controle de unicidade</div></div>
+      <div class="cartao estrutura destaque revelar"><span class="bigo">O(1)</span><h3>Fila <span class="etiqueta-zero">feita do zero</span></h3><p>Ocorrências aguardando análise, por ordem de chegada. Funções e objetos, <b>sem classes</b>.</p><div class="onde">src/estruturas/fila.js</div></div>
+      <div class="cartao estrutura destaque revelar"><span class="bigo">O(1) add</span><h3>Lista ligada <span class="etiqueta-zero">feita do zero</span></h3><p>Base do histórico verificável: cada registro aponta para o próximo e guarda o hash do anterior.</p><div class="onde">src/estruturas/lista-ligada.js</div></div>
+    </div>
+    <div class="grade g3" style="margin-top:18px">
+      <div class="cartao revelar"><div class="icone">🔁</div><h3>Recursão</h3><p>Busca binária da versão do contrato, verificação da corrente de cada pedido e serialização canônica para o hash.</p></div>
+      <div class="cartao revelar"><div class="icone">✅</div><h3>Testes</h3><p><code>console.assert</code> em silêncio: fila, lista ligada, histórico, auditoria (o exemplo de R$ 12.500), gerador e regras da base real.</p></div>
+      <div class="cartao revelar"><div class="icone">📈</div><h3>Big O medido</h3><p>Teoria no README e prática nos Relatórios: Array × Map e fila × <code>shift</code> com 100 a 10.000 pedidos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DEMO DA CORRENTE ================= -->
+<section class="bloco" id="corrente">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">Experimente</span>
+    <h2 class="revelar">Mexa no passado e veja a corrente quebrar</h2>
+    <p class="intro revelar">Demonstração ao vivo com SHA-256 real, calculado no seu navegador, a mesma lógica do Histórico Verificável. Cada bloco guarda o hash do anterior. <b>Altere o preço negociado no bloco 1</b> e clique em verificar.</p>
+    <div class="corrente revelar" id="demoCorrente"></div>
+    <div class="botoes" style="margin-top:18px">
+      <button class="btn primario" id="btnVerificar">Verificar corrente</button>
+      <button class="btn" id="btnFraude">Simular fraude (reduzir o preço em 10%)</button>
+      <button class="btn" id="btnRestaurar">Restaurar original</button>
+    </div>
+    <div id="resultadoDemo"></div>
+    <div class="nota revelar">Isto é um <b>registro encadeado por hashes inspirado em blockchain</b>, não uma blockchain descentralizada. Quem controla todo o armazenamento poderia recalcular a corrente inteira; por isso a plataforma guarda também uma <b>âncora</b> (o hash final) e deixa essa limitação documentada.</div>
+  </div>
+</section>
+
+<!-- ================= RESULTADOS ================= -->
+<section class="bloco" id="resultados">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">Resultados</span>
+    <h2 class="revelar">Medidos, não prometidos</h2>
+    <p class="intro revelar">Números gerados pela execução real do sistema (<code>npm run benchmark</code> e <code>npm run docs</code>). Na base sintética inserimos 950 erros com semente fixa e guardamos o gabarito à parte, sem que o auditor tivesse acesso a ele.</p>
+    <div class="kpis revelar" id="kpis"></div>
+    <div class="tabela-wrap revelar" id="tabelaBench"></div>
+    <div class="grade g2" style="margin-top:20px">
+      <div class="cartao revelar"><h3>Busca de contrato: Array × Map</h3><p style="margin-bottom:14px">Uma consulta por pedido (tempo total, ms).</p><div class="legenda"><span><i style="background:var(--serie2)"></i>Array (percorre a lista)</span><span><i style="background:var(--roxo)"></i>Map (índice)</span></div><div class="barras" id="barrasBusca"></div></div>
+      <div class="cartao revelar"><h3>Fila própria × Array.shift</h3><p style="margin-bottom:14px" id="descFila">Enfileirar e retirar itens (tempo total, ms).</p><div class="barras" id="barrasFila"></div><p style="margin-top:14px;font-size:14px" id="notaFila"></p></div>
+    </div>
+    <div id="blocoBpi" style="margin-top:20px"></div>
+    <div class="nota revelar">Precisão e recall de 100% foram obtidos em <b>cenário controlado</b>, em que as regras conhecem os tipos de erro simulados. Isso <b>não</b> representa a precisão esperada em operações reais. Valores da base real foram anonimizados pelos organizadores e indicam exposição, não prejuízo.</div>
+  </div>
+</section>
+
+<!-- ================= CHECKLIST ================= -->
+<section class="bloco" id="checklist">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">Checklist</span>
+    <h2 class="revelar">O que a tarefa pediu<br>e como a plataforma atende</h2>
+    <p class="intro revelar">Requisitos do enunciado oficial (Projeto integrador, Atividade Principal 2, pp. 1–4) e do escopo ampliado definido pelo grupo, com a evidência de cada um no código.</p>
+    <div class="contagem revelar" id="contagem"></div>
+    <div class="tabs revelar" role="tablist" id="tabs"></div>
+    <div class="tabela-wrap revelar"><table class="tabela" id="tabelaChecklist"><thead><tr><th style="width:28%">Requisito</th><th>Como atendemos</th><th style="width:150px">Situação</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ================= EXECUTAR ================= -->
+<section class="bloco" id="executar">
+  <div class="envolve">
+    <span class="rotulo-secao revelar">Executar</span>
+    <h2 class="revelar">Rode em um minuto</h2>
+    <div class="grade g2">
+      <div class="terminal revelar"><div class="topo"><i></i><i></i><i></i></div><pre><span class="c"># Node.js 18+ — sem npm install</span>
+<span class="p">$</span> git clone https://github.com/vaz-123ale/me-valuechain
+<span class="p">$</span> cd me-valuechain
+<span class="p">$</span> npm start         <span class="c"># http://localhost:3000</span>
+<span class="p">$</span> npm test          <span class="c"># testes (silenciosos)</span>
+<span class="p">$</span> npm run benchmark <span class="c"># 100 a 10.000 pedidos</span>
+<span class="p">$</span> npm run relatorio <span class="c"># relatório no terminal</span></pre></div>
+      <div class="cartao revelar"><div class="icone">🔑</div><h3>Acesso de demonstração</h3><p>E-mail <code>auditor@valuechain.local</code><br>Senha <code>ValueChain@2026</code><br><br>Ou clique em “clique para preencher” na tela de login. Na primeira visita, o tour guiado abre sozinho.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="envolve">
+    <div><b style="color:#fff">ME ValueChain</b> · Projeto integrador PDS · Fundamentos de JavaScript · Ada Tech<br>Proposta acadêmica contextualizada no ecossistema do Mercado Eletrônico; não é produto oficial da empresa.</div>
+    <a class="btn" href="https://github.com/vaz-123ale/me-valuechain">Ver código no GitHub</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const fmt = (n, d) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  function el(tag, attrs, html) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (html !== undefined) e.innerHTML = html; return e; }
+
+  // ---------- revelar ao rolar + contadores ----------
+  const obs = new IntersectionObserver((entradas) => entradas.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('visivel');
+    e.target.querySelectorAll('[data-contar]').forEach(contar);
+    e.target.querySelectorAll('.barra-l .t i').forEach((i) => { i.style.width = i.dataset.w; });
+    obs.unobserve(e.target);
+  }), { threshold: 0.15 });
+  function observar() { document.querySelectorAll('.revelar:not(.visivel)').forEach((e) => obs.observe(e)); }
+  function contar(e) {
+    if (e.dataset.feito) return; e.dataset.feito = 1;
+    const alvo = Number(e.dataset.contar), dec = Number(e.dataset.dec || 0), t0 = performance.now(), dur = 1400;
+    (function passo(t) {
+      const p = Math.min(1, (t - t0) / dur), v = alvo * (1 - Math.pow(1 - p, 3));
+      e.textContent = (e.dataset.prefixo || '') + fmt(v, dec) + (e.dataset.sufixo || '');
+      if (p < 1) requestAnimationFrame(passo);
+    })(t0);
+  }
+
+  // ---------- fluxo: acende as etapas em sequência ----------
+  const nos = document.querySelectorAll('.no');
+  let atual = 0;
+  setInterval(() => { nos.forEach((n, i) => n.classList.toggle('aceso', i === atual)); atual = (atual + 1) % nos.length; }, 1500);
+
+  // ---------- menu ativo ----------
+  const links = document.querySelectorAll('.barra nav a');
+  const secoes = Array.from(links).map((a) => document.querySelector(a.getAttribute('href')));
+  addEventListener('scroll', () => {
+    let ativo = -1; secoes.forEach((s, i) => { if (s && s.getBoundingClientRect().top < 140) ativo = i; });
+    links.forEach((a, i) => a.classList.toggle('ativo', i === ativo));
+  }, { passive: true });
+
+  // ---------- demo da corrente com SHA-256 real ----------
+  const ORIGINAL = [
+    { tipo: 'Negociação aprovada', campo: 'Preço negociado (R$)', valor: '100.00' },
+    { tipo: 'Pedido registrado', campo: 'Quantidade', valor: '1000' },
+    { tipo: 'Faturamento', campo: 'Total da nota (R$)', valor: '107500.00' },
+    { tipo: 'Pagamento', campo: 'Valor pago (R$)', valor: '107500.00' },
+  ];
+  let blocos = ORIGINAL.map((b) => Object.assign({}, b));
+  async function sha256(texto) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  async function selar() { // calcula os hashes "originais", como na gravação
+    let anterior = '0'.repeat(64);
+    for (const b of blocos) { b.anterior = anterior; b.hash = await sha256(b.tipo + '|' + b.valor + '|' + anterior); anterior = b.hash; }
+  }
+  function desenhar(estados) {
+    const raiz = $('#demoCorrente'); raiz.innerHTML = '';
+    blocos.forEach((b, i) => {
+      const d = el('div', { className: 'elo' + (estados ? (estados[i] ? ' ok' : ' quebrado') : '') });
+      d.innerHTML = `<b>#${i + 1} · ${b.tipo}</b><label for="v${i}">${b.campo}</label><input id="v${i}" value="${b.valor}" inputmode="decimal">
+        <label>hash do anterior</label><div class="hash">${b.anterior.slice(0, 24)}…</div><label>hash gravado</label><div class="hash atual">${b.hash.slice(0, 24)}…</div>`;
+      d.querySelector('input').addEventListener('input', (e) => { b.valor = e.target.value; });
+      raiz.appendChild(d);
+    });
+  }
+  async function verificar() {
+    const estados = []; let primeiro = -1; let esperado = '0'.repeat(64);
+    for (let i = 0; i < blocos.length; i++) {
+      const b = blocos[i];
+      const recalculado = await sha256(b.tipo + '|' + b.valor + '|' + b.anterior);
+      const ok = recalculado === b.hash && b.anterior === esperado;
+      estados.push(ok); if (!ok && primeiro < 0) primeiro = i;
+      esperado = b.hash;
+    }
+    desenhar(estados);
+    const r = $('#resultadoDemo');
+    r.className = 'resultado-demo ' + (primeiro < 0 ? 'ok' : 'erro');
+    r.innerHTML = primeiro < 0
+      ? '✅ <b>Corrente íntegra.</b> Todos os hashes recalculados conferem com os gravados.'
+      : `⛔ <b>Alteração detectada no bloco #${primeiro + 1}.</b> O conteúdo atual gera um hash diferente do gravado: alguém mexeu no passado.`;
+  }
+  $('#btnVerificar').addEventListener('click', verificar);
+  $('#btnFraude').addEventListener('click', () => { blocos[0].valor = (Number(ORIGINAL[0].valor) * 0.9).toFixed(2); verificar(); });
+  $('#btnRestaurar').addEventListener('click', async () => { blocos = ORIGINAL.map((b) => Object.assign({}, b)); await selar(); desenhar(); verificar(); });
+  if (window.crypto && crypto.subtle) selar().then(() => desenhar());
+  else $('#demoCorrente').innerHTML = '<p>Abra esta página por HTTPS para usar a demonstração de SHA-256.</p>';
+
+  // ---------- resultados reais ----------
+  function barras(alvo, itens) {
+    const max = Math.max.apply(null, itens.map((i) => i.v)) || 1;
+    alvo.innerHTML = itens.map((i) => `<div class="barra-l" title="${i.n}: ${fmt(i.v, 2)} ms"><span>${i.n}</span><span class="t"><i class="${i.c || ''}" data-w="${Math.max(0.5, i.v / max * 100)}%"></i></span><span class="vv">${fmt(i.v, 2)} ms</span></div>`).join('');
+  }
+  fetch('dados/resultados.json').then((r) => r.json()).then((d) => {
+    const b = d.benchmark, m = d.sintetico.metricas, rs = d.sintetico.resumo;
+    const maior = b.resultados[b.resultados.length - 1];
+    $('#kpis').innerHTML = [
+      ['Precisão', m.precisao * 100, 1, '%', `${fmt(m.vp)} acertos · ${fmt(m.fp)} alarmes falsos`],
+      ['Recall', m.recall * 100, 1, '%', `${fmt(m.fn)} erros não encontrados`],
+      ['Auditoria de 10 mil pedidos', maior.auditoriaMs, 1, ' ms', `mediana de ${b.repeticoes} execuções`],
+      ['Registros no histórico', maior.registrosHistorico, 0, '', 'verificados em ' + fmt(maior.verificacaoMs, 0) + ' ms'],
+    ].map((k) => `<div class="kpi"><div class="r">${k[0]}</div><div class="v" data-contar="${k[1]}" data-dec="${k[2]}" data-sufixo="${k[3]}">0</div><div class="r">${k[4]}</div></div>`).join('');
+    $('#tabelaBench').innerHTML = `<table class="tabela"><thead><tr><th class="n">Pedidos</th><th class="n">Geração</th><th class="n">Auditoria</th><th class="n">Histórico</th><th class="n">Verificação</th><th class="n">Memória</th><th class="n">Ocorrências</th><th class="n">Acertos / erros inseridos</th><th>Adulteração detectada</th></tr></thead><tbody>${b.resultados.map((r) => `<tr><td class="n">${fmt(r.n)}</td><td class="n">${fmt(r.geracaoMs, 1)} ms</td><td class="n">${fmt(r.auditoriaMs, 1)} ms</td><td class="n">${fmt(r.historicoMs, 1)} ms</td><td class="n">${fmt(r.verificacaoMs, 1)} ms</td><td class="n">${fmt(r.memoriaMB, 1)} MB</td><td class="n">${fmt(r.ocorrencias)}</td><td class="n">${fmt(r.vp)} / ${fmt(r.vp + r.fn)}</td><td>${r.adulteracaoDetectada ? '<span class="status ok">✓ 3 de 3 tipos</span>' : '<span class="status grupo">não</span>'}</td></tr>`).join('')}</tbody></table>
+      <p style="padding:0 16px 14px;color:var(--texto3);font-size:13px;margin:10px 0 0">Ambiente: Node ${b.ambiente.node} · ${b.ambiente.cpu} · ${b.ambiente.memoriaGB} GB · executado em ${new Date(b.executadoEm).toLocaleString('pt-BR')}. Divergência sinalizada na base de 10 mil: ${brl(rs.sinalizadoCentavos)} (${fmt(rs.sinalizadoCentavos / rs.volumeNegociadoCentavos * 100, 2)}% do negociado, valores simulados).</p>`;
+    barras($('#barrasBusca'), [].concat.apply([], b.resultados.map((r) => [{ n: fmt(r.n) + ' · Array', v: r.buscaArrayMs, c: 's2' }, { n: fmt(r.n) + ' · Map', v: r.buscaMapMs }])));
+    barras($('#barrasFila'), [{ n: 'Fila própria', v: maior.filaMs }, { n: 'Array.shift', v: maior.arrayShiftMs, c: 's2' }]);
+    $('#descFila').textContent = `Enfileirar e depois retirar ${fmt(maior.filaItens)} itens (tempo total, ms).`;
+    $('#notaFila').textContent = `A fila ligada foi cerca de ${fmt(maior.arrayShiftMs / maior.filaMs, 0)}× mais rápida neste volume: Array.shift reorganiza o array inteiro a cada retirada.`;
+    if (d.bpi && d.bpi.diagnostico) {
+      const g = d.bpi.diagnostico;
+      $('#blocoBpi').innerHTML = `<div class="cartao"><h3>Base real — BPI Challenge 2019</h3><p>${fmt(g.casos)} itens de pedido · ${fmt(g.eventos)} eventos · ${fmt(g.fornecedores)} fornecedores. Amostra reproduzível de ${fmt(g.amostra.tamanho)} casos (semente ${g.amostra.semente}). <b>${fmt(g.casosComOcorrencia)}</b> casos (${fmt(g.casosComOcorrencia / g.casos * 100, 1)}%) com ao menos uma inconsistência observável no log.</p></div>`;
+    }
+    window.__bpiOk = !!(d.bpi && d.bpi.diagnostico);
+    montarChecklist();
+    observar();
+  }).catch(() => { montarChecklist(); observar(); });
+
+  // ---------- checklist ----------
+  const OK = 'ok', GRUPO = 'grupo';
+  function grupos() {
+    const bpi = window.__bpiOk ? OK : 'andamento';
+    return [
+      { nome: 'Requisitos obrigatórios', itens: [
+        ['Pelo menos 3 estruturas diferentes (p. 2)', 'Usamos <b>6</b>: array, objeto, Map, Set, fila e lista ligada.', 'src/indice · src/auditoria · src/estruturas', OK],
+        ['Uma estrutura feita do zero, sem classes (p. 2)', '<b>Duas</b>: fila FIFO e lista ligada, com funções e objetos (closures), sem <code>class</code>.', 'src/estruturas/fila.js · lista-ligada.js', OK],
+        ['Uma função recursiva (p. 2)', '<b>Três</b>: busca binária da versão do contrato, verificação da corrente por pedido e JSON canônico.', 'contratos.js · historico.js · json-canonico.js', OK],
+        ['Testes com console.assert para a estrutura do zero (p. 2)', 'Fila: vazia, inserção, remoção, ordem FIFO, tamanho, espiar, remoção no meio e 100 mil itens. Também lista ligada, histórico e auditoria.', 'tests/*.test.js · npm test', OK],
+        ['README (p. 2)', 'README completo com todas as seções pedidas e mais: fontes, arquitetura, limitações e execução.', 'README.md', OK],
+        ['Boas práticas (p. 2)', 'Nomes claros em português, funções pequenas, um arquivo por responsabilidade, comentários explicando o porquê.', 'src/', OK],
+      ]},
+      { nome: 'Itens do README', itens: [
+        ['Descrição do sistema', 'O que faz, para quem e como executar.', 'README §1–2', OK],
+        ['Estruturas usadas', 'Onde cada uma está e por que foi escolhida.', 'README §5', OK],
+        ['Alternativas consideradas', 'Array × Map, shift × fila ligada, histórico simples × encadeado, comparação par a par × Set.', 'README §6', OK],
+        ['Complexidade (Big O)', 'Tabela de custos + medições reais de 100 a 10.000 pedidos.', 'README §7', OK],
+        ['Registro de uso de IA', 'Seção presente no README, a ser preenchida pelo grupo com o que foi usado, aceito e rejeitado.', 'README §11', GRUPO],
+        ['Recursão (justificativa, se não houver)', 'Não se aplica: o sistema tem três funções recursivas.', 'README §5.1', OK],
+      ]},
+      { nome: 'Entrega final', itens: [
+        ['Usa pelo menos 3 estruturas', 'Seis estruturas em uso.', '', OK],
+        ['Uma estrutura do zero, sem classes', 'Fila e lista ligada.', '', OK],
+        ['Função recursiva ou justificativa', 'Três funções recursivas.', '', OK],
+        ['Testes com console.assert rodam em silêncio', '<code>npm test</code> não imprime nada quando tudo passa; só conta falhas.', 'tests/executar.js', OK],
+        ['README com descrição, estruturas, alternativas, complexidade e IA', 'Todas as seções presentes; registro de IA a completar pelo grupo.', 'README.md', GRUPO],
+        ['Todos os integrantes com commits', 'Depende do grupo: cada integrante deve commitar a sua parte. O README sugere a divisão por arquivo.', 'README §12', GRUPO],
+        ['Link do repositório enviado ao instrutor', 'Repositório público pronto para envio.', 'github.com/vaz-123ale/me-valuechain', GRUPO],
+        ['Apresentação e defesa oral', 'Tour guiado, páginas de etapa e esta documentação servem de roteiro.', 'Início → “Ver como funciona”', GRUPO],
+      ]},
+      { nome: 'Extras', itens: [
+        ['Lista duplamente ligada ou árvore binária', 'Não implementado: o escopo priorizou dados reais, auditoria e histórico.', '', GRUPO],
+        ['Estrutura reescrita com class', 'Não implementado (opcional).', '', GRUPO],
+        ['Revisão da solução com IA e comparação', 'Opcional; a critério do grupo.', '', GRUPO],
+      ]},
+      { nome: 'Escopo ampliado', itens: [
+        ['Analisar até 10 mil registros', 'Base sintética de 10.000 pedidos e amostra real de 10.000 casos.', 'gerador.js · bpi-importador.js', OK],
+        ['Detectar preço, desconto, frete, duplicidades, reajuste, quantidade e alterações posteriores', '7 regras na base sintética + 7 regras observáveis na base real.', 'src/auditoria/', OK],
+        ['Diferenciar conforme, suspeita e erro confirmado', 'Toda divergência nasce suspeita; só o analista confirma ou descarta.', 'src/ocorrencias/', OK],
+        ['Dados reais: BPI Challenge 2019', 'Importação em streaming do XES (728 MB), amostra reproduzível com semente e diagnóstico da base completa.', 'npm run importar-bpi', bpi],
+        ['Dados sintéticos com semente fixa e gabarito independente', 'Semente 20261201; gabarito em arquivo separado, nunca lido pelo auditor.', 'npm run gerar', OK],
+        ['Dados reais, sintéticos e derivados separados', 'data/real · data/sintetico · data/resultados; rótulos distintos na interface.', 'data/', OK],
+        ['Seis camadas de arquitetura', 'Dados, indexação, auditoria, ocorrências, integridade e interface.', 'src/ · server.js · public/', OK],
+        ['Histórico com lista ligada e SHA-256', 'Corrente com âncora; detecta 3 tipos de alteração retroativa; limitações documentadas.', 'src/historico/', OK],
+        ['Testes com 100, 1.000, 5.000 e 10.000 registros', 'Tempo, memória, precisão, recall, F1, falsos positivos/negativos, valores e Array × Map.', 'npm run benchmark', OK],
+        ['Interface fiel à referência, com dados reais', 'Tela inicial reproduzida da imagem; todos os indicadores vêm da API.', 'public/', OK],
+        ['Páginas: início, investigações, pedidos, histórico, recuperação, relatórios', 'Todas funcionais + páginas de etapa, tour guiado e login.', 'public/js/app.js', OK],
+        ['JavaScript puro e Node.js, sem frameworks', 'Zero dependências externas.', 'package.json', OK],
+      ]},
+    ];
+  }
+  function montarChecklist() {
+    const gs = grupos();
+    const rotulo = { ok: '✓ Atendido', grupo: '◷ Com o grupo', andamento: '⟳ Em processamento' };
+    let total = 0, ok = 0; gs.forEach((g) => g.itens.forEach((i) => { total++; if (i[3] === OK) ok++; }));
+    $('#contagem').innerHTML = `<span class="status ok">✓ ${ok} atendidos</span><span class="status grupo">◷ ${total - ok} dependem do grupo ou são opcionais</span><span>de ${total} itens</span>`;
+    const tabs = $('#tabs'); tabs.innerHTML = '';
+    function mostrar(idx) {
+      tabs.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('ativo', i === idx); b.setAttribute('aria-selected', i === idx); });
+      $('#tabelaChecklist tbody').innerHTML = gs[idx].itens.map((i) => `<tr><td><b>${i[0]}</b></td><td>${i[1]}${i[2] ? `<span class="onde-codigo">${i[2]}</span>` : ''}</td><td><span class="status ${i[3]}">${rotulo[i[3]]}</span></td></tr>`).join('');
+    }
+    gs.forEach((g, i) => { const b = el('button', { type: 'button', role: 'tab' }, `${g.nome} (${g.itens.length})`); b.addEventListener('click', () => mostrar(i)); tabs.appendChild(b); });
+    mostrar(0);
+  }
+  observar();
+})();
+</script>
+</body>
+</html>
