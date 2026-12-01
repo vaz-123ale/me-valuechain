@@ -9,6 +9,7 @@ const { buscarVersaoVigente } = require('./src/indice/contratos');
 
 const PORTA = Number(process.env.PORT || 3000);
 const PUBLICO = path.join(RAIZ, 'public');
+const DOCS = path.join(RAIZ, 'docs');
 const COOKIE = 'vc_sessao';
 const TAMANHOS_VALIDOS = [100, 1000, 5000, 10000];
 
@@ -19,7 +20,7 @@ sistema.carregarSintetico(10000);
 console.log('Carregando amostra real BPI 2019...');
 console.log(sistema.carregarBpi() ? '  amostra BPI carregada.' : '  amostra BPI ausente (rode: npm run importar-bpi).');
 
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.json': 'application/json', '.ico': 'image/x-icon' };
 
 // ---------- utilidades HTTP ----------
 function lerCookies(req) {
@@ -45,9 +46,10 @@ function lerCorpo(req) {
   });
 }
 
-function servirArquivo(res, arquivo) {
-  const caminho = path.normalize(path.join(PUBLICO, arquivo));
-  if (!caminho.startsWith(PUBLICO + path.sep)) { res.writeHead(403); return res.end(); }
+function servirArquivo(res, arquivo, base) {
+  const raizArquivos = base || PUBLICO;
+  const caminho = path.normalize(path.join(raizArquivos, arquivo));
+  if (!caminho.startsWith(raizArquivos + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(caminho, (err, conteudo) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não encontrado'); }
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(caminho)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
@@ -344,6 +346,12 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/' || url.pathname === '/index.html') {
       if (!usuario) { res.writeHead(302, { Location: '/login' }); return res.end(); }
       return servirArquivo(res, 'index.html');
+    }
+    // Documentação visual (pública, igual à do GitHub Pages): /docs/
+    if (url.pathname === '/docs') { res.writeHead(301, { Location: '/docs/' }); return res.end(); }
+    if (url.pathname.startsWith('/docs/')) {
+      const rel = decodeURIComponent(url.pathname.slice('/docs'.length));
+      return servirArquivo(res, rel === '/' ? 'index.html' : rel, DOCS);
     }
     return servirArquivo(res, decodeURIComponent(url.pathname));
   } catch (e) {

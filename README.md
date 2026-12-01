@@ -42,6 +42,8 @@ npm run importar-bpi      # importa o BPI Challenge 2019 (ver seção 3.1)
 npm run docs              # atualiza os números da documentação visual (docs/)
 ```
 
+**Documentação visual:** em http://localhost:3000/docs/ (também acessível pelo ícone “Documentação” na tela de login e no menu do avatar), ou online no GitHub Pages.
+
 **Login de demonstração:** `auditor@valuechain.local` / `ValueChain@2026` — ou crie uma conta na tela de login.
 
 Páginas: **Início** (réplica da tela de referência), **Investigações** (fila e análise), **Pedidos** (negociado × faturado), **Histórico Verificável** (cadeia de hashes e demonstração de adulteração), **Recuperação de valor** (card "Acompanhar recuperação") e **Relatórios** (gabarito, desempenho, diagnóstico da base real). Em cada página é possível alternar entre a base **sintética** e a **real (BPI 2019)**.

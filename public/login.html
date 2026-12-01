@@ -9,6 +9,16 @@
 </head>
 <body>
   <div class="login-pagina">
+    <nav class="login-atalhos" aria-label="Sobre o projeto">
+      <a class="atalho" href="/docs/" target="_blank" rel="noopener" title="Documentação do projeto: a dor, como funciona, telas, resultados e checklist">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+        <span>Documentação</span>
+      </a>
+      <a class="atalho" href="https://github.com/vaz-123ale/me-valuechain" target="_blank" rel="noopener" title="Código-fonte no GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49v-1.7c-2.78.62-3.37-1.38-3.37-1.38-.46-1.19-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9v2.81c0 .27.18.6.69.49A10.1 10.1 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </nav>
     <section class="login-esq">
       <a class="marca" href="/login" aria-label="ME ValueChain">
         <img src="/assets/logo-me.png" alt="">
@@ -28,6 +38,7 @@
         <div class="erro-form" id="erroEntrar" role="alert"></div>
         <button class="btn primario" type="submit">Entrar</button>
         <div class="login-troca">Ainda não tem conta? <button type="button" id="irCadastro">Criar conta</button></div>
+        <a class="login-doc" href="/docs/" target="_blank" rel="noopener">📄 <span>Conheça o projeto antes de entrar: <b>ver a documentação</b></span> <span aria-hidden="true">↗</span></a>
         <button type="button" class="login-demo" id="preencherDemo">Acesso de demonstração — <b>clique para preencher</b><br><code>auditor@valuechain.local</code> · senha <code>ValueChain@2026</code></button>
       </form>
 
