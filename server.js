@@ -95,13 +95,21 @@ function detalhePedido(f, id) {
 
 function filtrarOcorrencias(f, q) {
   let itens = f.gestor.todas();
+  const min = q.valorMin !== undefined && q.valorMin !== '' ? Math.round(Number(q.valorMin) * 100) : undefined;
+  const max = q.valorMax !== undefined && q.valorMax !== '' ? Math.round(Number(q.valorMax) * 100) : undefined;
+  const usaFaixa = Number.isFinite(min) || Number.isFinite(max);
+  if (usaFaixa) {
+    // Faixa de valor pela árvore binária; volta em ordem crescente de valor.
+    const naFaixa = f.gestor.porFaixa(Number.isFinite(min) ? min : undefined, Number.isFinite(max) ? max : undefined);
+    itens = q.ordem === 'impacto' ? naFaixa.slice().reverse() : naFaixa.slice().sort((a, b) => a.ordem - b.ordem);
+  }
   if (q.categoria) itens = itens.filter((o) => o.categoria === q.categoria);
   if (q.estado) itens = itens.filter((o) => o.estado === q.estado);
   if (q.busca) {
     const b = String(q.busca).toLowerCase();
     itens = itens.filter((o) => o.pedidoId.toLowerCase().includes(b) || (o.fornecedorId || '').toLowerCase().includes(b) || o.rotulo.toLowerCase().includes(b));
   }
-  if (q.ordem === 'impacto') itens = f.gestor.porImpacto(itens);
+  if (q.ordem === 'impacto' && !usaFaixa) itens = f.gestor.porImpacto(itens);
   const fila = f.gestor.fila();
   const posicao = new Map(fila.map((id, i) => [id, i + 1]));
   return itens.map((o) => Object.assign({}, o, { posicaoFila: posicao.get(o.id) || null, historicoEstados: undefined, ultimoEstado: o.historicoEstados[o.historicoEstados.length - 1] || null }));
@@ -129,7 +137,7 @@ async function api(req, res, url, usuario) {
 
   if (rota === '/api/notificacoes' && metodo === 'GET') {
     const s = sistema.obter('sintetico');
-    const prox = s.gestor.porImpacto(s.gestor.todas().filter((o) => o.estado === 'pendente')).slice(0, 5);
+    const prox = s.gestor.maioresPendentes(5);
     return json(res, 200, { pendentes: s.gestor.tamanhoFila(), emAnalise: s.gestor.todas().filter((o) => o.estado === 'em_analise').length, maioresImpactos: prox, historicoAlterado: s.historico.alterado() || (sistema.obter('bpi') && sistema.obter('bpi').historico.alterado()) });
   }
 
@@ -185,7 +193,7 @@ async function api(req, res, url, usuario) {
     return d ? json(res, 200, d) : json(res, 404, { erro: 'Pedido não encontrado.' });
   }
 
-  if (rota === '/api/ocorrencias' && metodo === 'GET') return json(res, 200, Object.assign(paginar(filtrarOcorrencias(f, q), q.pagina, q.porPagina), { fila: f.gestor.tamanhoFila(), proxima: f.gestor.proximaDaFila() || null }));
+  if (rota === '/api/ocorrencias' && metodo === 'GET') return json(res, 200, Object.assign(paginar(filtrarOcorrencias(f, q), q.pagina, q.porPagina), { fila: f.gestor.tamanhoFila(), proxima: f.gestor.proximaDaFila() || null, alturaArvore: f.gestor.alturaArvore() }));
   if (rota === '/api/ocorrencias/proxima' && metodo === 'POST') {
     const r = f.gestor.proximaParaAnalise(usuario.email);
     return r.ok ? json(res, 200, r) : json(res, 409, r);
