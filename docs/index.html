@@ -601,7 +601,8 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
     $('#notaFila').textContent = `A fila ligada foi cerca de ${fmt(maior.arrayShiftMs / maior.filaMs, 0)}× mais rápida neste volume: Array.shift reorganiza o array inteiro a cada retirada.`;
     if (d.bpi && d.bpi.diagnostico) {
       const g = d.bpi.diagnostico;
-      $('#blocoBpi').innerHTML = `<div class="cartao"><h3>Base real — BPI Challenge 2019</h3><p>${fmt(g.casos)} itens de pedido · ${fmt(g.eventos)} eventos · ${fmt(g.fornecedores)} fornecedores. Amostra reproduzível de ${fmt(g.amostra.tamanho)} casos (semente ${g.amostra.semente}). <b>${fmt(g.casosComOcorrencia)}</b> casos (${fmt(g.casosComOcorrencia / g.casos * 100, 1)}%) com ao menos uma inconsistência observável no log.</p></div>`;
+      $('#blocoBpi').innerHTML = `<div class="cartao"><h3>Base real: BPI Challenge 2019</h3><p style="margin-bottom:16px">Processo de compras real de uma multinacional (4TU.ResearchData): <b>${fmt(g.casos)}</b> itens de pedido, <b>${fmt(g.eventos)}</b> eventos, ${fmt(g.fornecedores)} fornecedores, importados em streaming em ${fmt(g.duracaoImportacaoMs / 1000, 1)} s. Amostra reproduzível de ${fmt(g.amostra.tamanho)} casos (semente ${g.amostra.semente}). <b>${fmt(g.casosComOcorrencia)}</b> casos (${fmt(g.casosComOcorrencia / g.casos * 100, 1)}%) têm ao menos uma inconsistência observável. A regra “fatura antes do recebimento” deu <b>zero</b>: nos itens que exigem recebimento antes da fatura, o controle do ERP funcionou.</p>
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/bpi.jpg" alt="Diagnóstico exploratório da base BPI 2019" loading="lazy"></div></div>`;
     }
     window.__bpiOk = !!(d.bpi && d.bpi.diagnostico);
     montarChecklist();
