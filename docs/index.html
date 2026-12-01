@@ -388,8 +388,8 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       <div class="cartao estrutura destaque revelar"><span class="bigo">O(1) nas pontas</span><h3>Lista duplamente ligada <span class="etiqueta-zero">extra</span></h3><p>Livro-razão de cada nó da blockchain: anda para trás e para frente entre os blocos.</p><div class="onde">src/estruturas/lista-duplamente-ligada.js</div></div>
     </div>
     <div class="grade g3" style="margin-top:18px">
-      <div class="cartao revelar"><div class="icone">🔁</div><h3>Recursão</h3><p>Busca binária da versão do contrato, verificação da corrente de cada pedido, serialização canônica para o hash e árvore de Merkle da blockchain.</p></div>
-      <div class="cartao revelar"><div class="icone">✅</div><h3>Testes</h3><p><code>console.assert</code> em silêncio: fila, lista ligada, histórico, auditoria (o exemplo de R$ 12.500), gerador e regras da base real.</p></div>
+      <div class="cartao revelar"><div class="icone">🔁</div><h3>Recursão</h3><p>Busca binária da versão do contrato, verificação da corrente de cada pedido, serialização canônica para o hash, árvore de Merkle da blockchain e inserção, faixa e percursos da árvore binária.</p></div>
+      <div class="cartao revelar"><div class="icone">✅</div><h3>Testes</h3><p><code>console.assert</code> em silêncio: fila (nas versões com funções e com <code>class</code>), listas, árvore binária, histórico, blockchain, auditoria (o exemplo de R$ 12.500), gerador e regras da base real.</p></div>
       <div class="cartao revelar"><div class="icone">📈</div><h3>Big O medido</h3><p>Teoria no README e prática nos Relatórios: Array × Map e fila × <code>shift</code> com 100 a 10.000 pedidos.</p></div>
     </div>
   </div>
@@ -597,7 +597,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
     $('#tabelaBench').innerHTML = `<table class="tabela"><thead><tr><th class="n">Pedidos</th><th class="n">Geração</th><th class="n">Auditoria</th><th class="n">Histórico</th><th class="n">Verificação</th><th class="n">Blockchain</th><th class="n">Memória</th><th class="n">Ocorrências</th><th class="n">Acertos / erros inseridos</th><th>Corrente detecta</th><th>Rede detecta</th></tr></thead><tbody>${b.resultados.map((r) => `<tr><td class="n">${fmt(r.n)}</td><td class="n">${fmt(r.geracaoMs, 1)} ms</td><td class="n">${fmt(r.auditoriaMs, 1)} ms</td><td class="n">${fmt(r.historicoMs, 1)} ms</td><td class="n">${fmt(r.verificacaoMs, 1)} ms</td><td class="n">${r.blockchainMs !== undefined ? fmt(r.blockchainMs, 0) + ' ms · ' + r.blocos + ' blocos' : '—'}</td><td class="n">${fmt(r.memoriaMB, 1)} MB</td><td class="n">${fmt(r.ocorrencias)}</td><td class="n">${fmt(r.vp)} / ${fmt(r.vp + r.fn)}</td><td>${r.adulteracaoDetectada ? '<span class="status ok">✓ 3 de 3 tipos</span>' : '<span class="status grupo">não</span>'}</td><td>${r.blockchainDetectou === undefined ? '—' : (r.blockchainDetectou && r.blocoFraudulentoRecusado ? '<span class="status ok">✓ nó isolado · fraude recusada</span>' : '<span class="status grupo">não</span>')}</td></tr>`).join('')}</tbody></table>
       <p style="padding:0 16px 14px;color:var(--texto3);font-size:13px;margin:10px 0 0">Ambiente: Node ${b.ambiente.node} · ${b.ambiente.cpu} · ${b.ambiente.memoriaGB} GB · executado em ${new Date(b.executadoEm).toLocaleString('pt-BR')}. Divergência sinalizada na base de 10 mil: ${brl(rs.sinalizadoCentavos)} (${fmt(rs.sinalizadoCentavos / rs.volumeNegociadoCentavos * 100, 2)}% do negociado, valores simulados).</p>`;
     barras($('#barrasBusca'), [].concat.apply([], b.resultados.map((r) => [{ n: fmt(r.n) + ' · Array', v: r.buscaArrayMs, c: 's2' }, { n: fmt(r.n) + ' · Map', v: r.buscaMapMs }])));
-    barras($('#barrasFila'), [{ n: 'Fila própria', v: maior.filaMs }, { n: 'Array.shift', v: maior.arrayShiftMs, c: 's2' }]);
+    barras($('#barrasFila'), [{ n: 'Fila com funções', v: maior.filaMs }].concat(maior.filaClasseMs !== undefined ? [{ n: 'Fila com class', v: maior.filaClasseMs }] : [], [{ n: 'Array.shift', v: maior.arrayShiftMs, c: 's2' }]));
     $('#descFila').textContent = `Enfileirar e depois retirar ${fmt(maior.filaItens)} itens (tempo total, ms).`;
     if (maior.arvoreFaixaMs !== undefined) {
       const box = el('div', { className: 'cartao' }, `<h3>Busca por faixa: árvore binária × filter</h3><p style="margin-bottom:14px">Tempo médio por consulta (ms), um valor por pedido. Na maior base a árvore foi ~${fmt(maior.arrayFaixaMs / maior.arvoreFaixaMs, 0)}× mais rápida.</p><div class="barras" id="barrasArvore"></div>`);
@@ -607,7 +607,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       const mx = Math.max.apply(null, itensA.map((i) => i.v));
       $('#barrasArvore').innerHTML = itensA.map((i) => `<div class="barra-l"><span>${i.n}</span><span class="t"><i class="${i.c || ''}" style="width:${Math.max(0.5, i.v / mx * 100)}%"></i></span><span class="vv">${fmt(i.v, 4)} ms</span></div>`).join('');
     }
-    $('#notaFila').textContent = `A fila ligada foi cerca de ${fmt(maior.arrayShiftMs / maior.filaMs, 0)}× mais rápida neste volume: Array.shift reorganiza o array inteiro a cada retirada.`;
+    $('#notaFila').textContent = `A fila ligada foi cerca de ${fmt(maior.arrayShiftMs / maior.filaMs, 0)}× mais rápida neste volume: Array.shift reorganiza o array inteiro a cada retirada.` + (maior.filaClasseMs !== undefined ? ` A versão com class ficou ~${fmt(maior.filaClasseMs / maior.filaMs, 1)}× mais lenta que a com funções, ambas O(1).` : '');
     if (d.bpi && d.bpi.diagnostico) {
       const g = d.bpi.diagnostico;
       $('#blocoBpi').innerHTML = `<div class="cartao"><h3>Base real: BPI Challenge 2019</h3><p style="margin-bottom:16px">Processo de compras real de uma multinacional (4TU.ResearchData): <b>${fmt(g.casos)}</b> itens de pedido, <b>${fmt(g.eventos)}</b> eventos, ${fmt(g.fornecedores)} fornecedores, importados em streaming em ${fmt(g.duracaoImportacaoMs / 1000, 1)} s. Amostra reproduzível de ${fmt(g.amostra.tamanho)} casos (semente ${g.amostra.semente}). <b>${fmt(g.casosComOcorrencia)}</b> casos (${fmt(g.casosComOcorrencia / g.casos * 100, 1)}%) têm ao menos uma inconsistência observável. A regra “fatura antes do recebimento” deu <b>zero</b>: nos itens que exigem recebimento antes da fatura, o controle do ERP funcionou.</p>
@@ -637,7 +637,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Alternativas consideradas', 'Array × Map, shift × fila ligada, histórico simples × encadeado, comparação par a par × Set.', 'README §6', OK],
         ['Complexidade (Big O)', 'Tabela de custos + medições reais de 100 a 10.000 pedidos.', 'README §7', OK],
         ['Registro de uso de IA', 'Seção presente no README, a ser preenchida pelo grupo com o que foi usado, aceito e rejeitado.', 'README §11', GRUPO],
-        ['Recursão (justificativa, se não houver)', 'Não se aplica: o sistema tem três funções recursivas.', 'README §5.1', OK],
+        ['Recursão (justificativa, se não houver)', 'Não se aplica: o sistema tem várias funções recursivas.', 'README §5.2', OK],
       ]},
       { nome: 'Entrega final', itens: [
         ['Usa pelo menos 3 estruturas', 'Oito estruturas em uso.', '', OK],
@@ -651,7 +651,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       ]},
       { nome: 'Extras', itens: [
         ['Lista duplamente ligada ou árvore binária (com inserção e percurso)', 'Fizemos <b>as duas</b>, do zero. A <b>lista duplamente ligada</b> é o livro-razão de cada nó da blockchain (percurso nos dois sentidos). A <b>árvore binária de busca</b> indexa as ocorrências por valor: inserção e percursos recursivos, busca por faixa ~9× mais rápida que <code>filter</code> com 10 mil valores.', 'lista-duplamente-ligada.js · arvore-binaria.js · tests/', OK],
-        ['Estrutura reescrita com class', 'Não implementado (opcional).', '', GRUPO],
+        ['Estrutura reescrita com class', 'A <b>fila</b> foi reescrita com <code>class</code> e campos privados. A mesma bateria de testes roda contra as duas versões. Medido: a versão com <code>class</code> foi ~1,8× mais lenta (campos privados), ambas O(1). Comparação no README §5.1.', 'src/estruturas/fila-classe.js · tests/fila.test.js', OK],
         ['Revisão da solução com IA e comparação', 'Opcional; a critério do grupo.', '', GRUPO],
       ]},
       { nome: 'Escopo ampliado', itens: [
