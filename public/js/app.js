@@ -1,0 +1,1128 @@
+// CAMADA 6 — Interface. JavaScript puro, sem frameworks.
+// Todos os números exibidos vêm da API (dados efetivamente processados).
+(function () {
+  'use strict';
+
+  // ---------------------------------------------------------------- utilidades
+  const $ = (sel, raiz) => (raiz || document).querySelector(sel);
+  const $$ = (sel, raiz) => Array.from((raiz || document).querySelectorAll(sel));
+  const vista = $('#vista');
+  const estado = {
+    fonte: localStorage.getItem('vc_fonte') === 'bpi' ? 'bpi' : 'sintetico',
+    usuario: null,
+    resumo: {},
+  };
+
+  function esc(v) {
+    return String(v === undefined || v === null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  async function api(caminho, opcoes) {
+    const op = Object.assign({ credentials: 'same-origin', headers: {} }, opcoes || {});
+    if (op.corpo !== undefined) { op.method = op.method || 'POST'; op.headers['Content-Type'] = 'application/json'; op.body = JSON.stringify(op.corpo); }
+    const r = await fetch(caminho, op);
+    if (r.status === 401) { location.href = '/login'; throw new Error('Sessão expirada.'); }
+    const dados = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(dados.erro || 'Erro ' + r.status);
+    return dados;
+  }
+  const comFonte = (caminho, fonte) => caminho + (caminho.indexOf('?') === -1 ? '?' : '&') + 'fonte=' + (fonte || estado.fonte);
+
+  const fmtN = (n, d) => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: d === undefined ? 0 : d, minimumFractionDigits: d === undefined ? 0 : d });
+  const fmtPct = (x, d) => (x * 100).toLocaleString('pt-BR', { maximumFractionDigits: d === undefined ? 1 : d, minimumFractionDigits: d === undefined ? 1 : d }) + '%';
+  function fmtDinheiro(centavos, fonte) {
+    const f = fonte || estado.fonte;
+    const v = (centavos || 0) / 100;
+    if (f === 'bpi') return v.toLocaleString('pt-BR', { style: 'currency', currency: 'EUR' }) + '*';
+    return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+  function fmtCompacto(centavos, fonte) {
+    const v = (centavos || 0) / 100;
+    const simb = (fonte || estado.fonte) === 'bpi' ? '€' : 'R$';
+    const ast = (fonte || estado.fonte) === 'bpi' ? '*' : '';
+    if (Math.abs(v) >= 1e9) return simb + ' ' + fmtN(v / 1e9, 2) + ' bi' + ast;
+    if (Math.abs(v) >= 1e6) return simb + ' ' + fmtN(v / 1e6, 2) + ' mi' + ast;
+    if (Math.abs(v) >= 1e3) return simb + ' ' + fmtN(v / 1e3, 1) + ' mil' + ast;
+    return fmtDinheiro(centavos, fonte);
+  }
+  const fmtData = (iso) => (iso ? new Date(iso.length === 10 ? iso + 'T12:00:00Z' : iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—');
+  const fmtDataHora = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR') : '—');
+
+  const ROTULO_ESTADO = { pendente: 'Pendente', em_analise: 'Em análise', confirmada: 'Erro confirmado', descartada: 'Descartada', resolvida: 'Resolvida' };
+  const ROTULO_STATUS = { conforme: 'Conforme', suspeita: 'Inconsistência suspeita' };
+  const ACAO_ESTADO = { em_analise: 'Analisar', confirmada: 'Confirmar erro', descartada: 'Descartar', resolvida: 'Registrar recuperação', pendente: 'Devolver à fila' };
+  const TRANSICOES = { pendente: ['em_analise', 'descartada'], em_analise: ['confirmada', 'descartada', 'pendente'], confirmada: ['resolvida', 'em_analise'], descartada: ['em_analise'], resolvida: [] };
+
+  const ROTULO_EVENTO = { negociacao_aprovada: 'Negociação aprovada', pedido_registrado: 'Pedido registrado', recebimento: 'Recebimento', faturamento: 'Faturamento', pagamento: 'Pagamento', ocorrencia_em_analise: 'Ocorrência em análise', ocorrencia_confirmada: 'Erro confirmado', ocorrencia_descartada: 'Ocorrência descartada', ocorrencia_resolvida: 'Valor recuperado', ocorrencia_pendente: 'Ocorrência devolvida à fila' };
+  const rotuloEvento = (t) => ROTULO_EVENTO[t] || t;
+  const selo = (classe, texto) => `<span class="selo ${esc(classe)}">${esc(texto)}</span>`;
+  const seloEstado = (e) => selo(e, ROTULO_ESTADO[e] || e);
+
+  function toast(msg, tipo) {
+    const t = document.createElement('div');
+    t.className = 'toast ' + (tipo || '');
+    t.setAttribute('role', 'status');
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3800);
+  }
+
+  function carregando() { vista.innerHTML = '<div class="carregando"><div class="giro"></div></div>'; }
+  function falha(err) { vista.innerHTML = `<div class="alerta erro" style="margin-top:0">${esc(err.message)}</div>`; }
+
+  // Tooltip das barras.
+  const dica = $('#dica');
+  document.addEventListener('mousemove', (e) => {
+    const alvo = e.target.closest('[data-dica]');
+    if (!alvo) { dica.hidden = true; return; }
+    dica.hidden = false;
+    dica.textContent = alvo.getAttribute('data-dica');
+    dica.style.left = Math.min(window.innerWidth - 290, e.clientX + 14) + 'px';
+    dica.style.top = e.clientY + 14 + 'px';
+  });
+
+  // Barras horizontais (uma série, um tom). itens: [{nome, valor, texto, dica}]
+  function graficoBarras(itens, opcoes) {
+    if (!itens.length) return '<div class="vazio">Sem dados.</div>';
+    const max = Math.max.apply(null, itens.map((i) => i.valor)) || 1;
+    const classe = opcoes && opcoes.serie2 ? 's2' : '';
+    return '<div class="barras" role="list">' + itens.map((i) => `
+      <div class="barra-linha" role="listitem" data-dica="${esc(i.dica || i.nome + ': ' + i.texto)}">
+        <span class="nome">${esc(i.nome)}</span>
+        <span class="barra-trilho"><i class="${i.classe || classe}" style="width:${Math.max(0.4, (i.valor / max) * 100)}%"></i></span>
+        <span class="valor">${esc(i.texto)}</span>
+      </div>`).join('') + '</div>';
+  }
+
+  function seletorFonte() {
+    const bpiOk = estado.resumo.disponivelBpi !== false;
+    return `<div class="segmentado" role="group" aria-label="Fonte de dados">
+      <button data-fonte="sintetico" class="${estado.fonte === 'sintetico' ? 'ativo' : ''}">Sintético · com gabarito</button>
+      <button data-fonte="bpi" class="${estado.fonte === 'bpi' ? 'ativo' : ''}" ${bpiOk ? '' : 'disabled title="Rode npm run importar-bpi"'}>Real · BPI 2019</button>
+    </div>`;
+  }
+  function ligarSeletorFonte(aoMudar) {
+    $$('[data-fonte]').forEach((b) => b.addEventListener('click', () => {
+      if (b.disabled || b.dataset.fonte === estado.fonte) return;
+      estado.fonte = b.dataset.fonte;
+      localStorage.setItem('vc_fonte', estado.fonte);
+      aoMudar();
+    }));
+  }
+
+  function notaFonte() {
+    return estado.fonte === 'bpi'
+      ? '<p class="nota-fonte">* Fonte real: amostra reproduzível de 10.000 casos do BPI Challenge 2019 (4TU.ResearchData). Valores em EUR <b>anonimizados</b> pelos organizadores: indicam exposição, não prejuízo real. Ocorrências são inconsistências observáveis no log, sempre sujeitas a análise.</p>'
+      : '<p class="nota-fonte">Fonte sintética: registros fictícios gerados com semente fixa, com divergências inseridas e gabarito independente. Valores em reais são hipóteses de simulação.</p>';
+  }
+
+  function cabecalho(titulo, descricao, acoesHtml) {
+    return `<div class="pagina-cab"><div><div class="linha"></div><h1>${esc(titulo)}</h1><p>${esc(descricao)}</p></div><div class="acoes">${acoesHtml || ''}</div></div>`;
+  }
+
+  function kpi(rotulo, valor, sub, destaque) {
+    return `<div class="kpi ${destaque ? 'destaque' : ''}"><div class="rot">${esc(rotulo)}</div><div class="val">${esc(valor)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>`;
+  }
+
+  function paginacao(d, aoIr) {
+    const id = 'pg' + Math.random().toString(36).slice(2, 7);
+    setTimeout(() => {
+      const raiz = document.getElementById(id);
+      if (!raiz) return;
+      $$('[data-pg]', raiz).forEach((b) => b.addEventListener('click', () => aoIr(Number(b.dataset.pg))));
+    });
+    return `<div class="paginacao" id="${id}"><span>${fmtN(d.total)} registro(s) · página ${d.pagina} de ${d.paginas}</span>
+      <span class="acoes"><button class="btn pequeno" data-pg="1" ${d.pagina <= 1 ? 'disabled' : ''}>« Primeira</button>
+      <button class="btn pequeno" data-pg="${d.pagina - 1}" ${d.pagina <= 1 ? 'disabled' : ''}>‹ Anterior</button>
+      <button class="btn pequeno" data-pg="${d.pagina + 1}" ${d.pagina >= d.paginas ? 'disabled' : ''}>Próxima ›</button>
+      <button class="btn pequeno" data-pg="${d.paginas}" ${d.pagina >= d.paginas ? 'disabled' : ''}>Última »</button></span></div>`;
+  }
+
+  function debounce(fn, ms) { let t; return function () { const a = arguments; clearTimeout(t); t = setTimeout(() => fn.apply(null, a), ms); }; }
+
+  // ---------------------------------------------------------------- gaveta / modal
+  function abrirGaveta(html) {
+    fecharGaveta();
+    const fundo = document.createElement('div');
+    fundo.className = 'gaveta-fundo';
+    const g = document.createElement('aside');
+    g.className = 'gaveta';
+    g.setAttribute('role', 'dialog');
+    g.setAttribute('aria-modal', 'true');
+    g.innerHTML = '<button class="btn pequeno fechar" aria-label="Fechar">✕ Fechar</button>' + html;
+    fundo.addEventListener('click', fecharGaveta);
+    $('.fechar', g).addEventListener('click', fecharGaveta);
+    document.body.append(fundo, g);
+    return g;
+  }
+  function fecharGaveta() { $$('.gaveta, .gaveta-fundo').forEach((e) => e.remove()); }
+
+  function abrirModal(html) {
+    const f = document.createElement('div');
+    f.className = 'modal-fundo';
+    f.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><button class="btn pequeno fechar" aria-label="Fechar">✕</button>${html}</div>`;
+    f.addEventListener('click', (e) => { if (e.target === f || e.target.closest('.fechar')) f.remove(); });
+    document.body.appendChild(f);
+    return f;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !tour.ativo) { fecharGaveta(); $$('.modal-fundo').forEach((m) => m.remove()); fecharMenus(); }
+  });
+
+  // ---------------------------------------------------------------- topo (sino e avatar)
+  function fecharMenus() { $('#menuNotificacoes').hidden = true; $('#menuUsuario').hidden = true; }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.menu-suspenso') && !e.target.closest('#btnSino') && !e.target.closest('#btnAvatar')) fecharMenus();
+  });
+
+  async function atualizarSino() {
+    try {
+      const n = await api('/api/notificacoes');
+      $('#pontoSino').hidden = n.pendentes === 0 && !n.historicoAlterado;
+      return n;
+    } catch (e) { return null; }
+  }
+
+  $('#btnSino').addEventListener('click', async () => {
+    const m = $('#menuNotificacoes');
+    if (!m.hidden) { m.hidden = true; return; }
+    $('#menuUsuario').hidden = true;
+    m.hidden = false;
+    m.innerHTML = '<div class="carregando" style="padding:20px"><div class="giro"></div></div>';
+    const n = await atualizarSino();
+    if (!n) { m.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; return; }
+    m.innerHTML = `<h4>Notificações</h4>
+      ${n.historicoAlterado ? '<a class="item" href="#/historico"><b style="color:#ffb0b0">Alteração simulada ativa no histórico</b><small>Restaure a cadeia na página Histórico Verificável.</small></a>' : ''}
+      <a class="item" href="#/investigacoes"><b>${fmtN(n.pendentes)} ocorrência(s) pendente(s) na fila</b><small>${fmtN(n.emAnalise)} em análise · base sintética</small></a>
+      ${n.maioresImpactos.map((o) => `<a class="item" href="#/investigacoes?id=${encodeURIComponent(o.id)}">${esc(o.rotulo)} · ${esc(o.pedidoId)}<small>${fmtDinheiro(o.valorCentavos, 'sintetico')} — maior impacto pendente</small></a>`).join('')}`;
+  });
+
+  $('#btnAvatar').addEventListener('click', () => {
+    const m = $('#menuUsuario');
+    if (!m.hidden) { m.hidden = true; return; }
+    $('#menuNotificacoes').hidden = true;
+    const u = estado.usuario || {};
+    m.innerHTML = `<h4>${esc(u.nome)}</h4><div class="item" style="cursor:default"><small>${esc(u.email)}</small></div>
+      <button class="item" id="btnTourMenu">Tour guiado: como usar a plataforma</button>
+      <a class="item" href="#/relatorios">Relatórios e desempenho</a>
+      <button class="item" id="btnSair">Sair</button>`;
+    m.hidden = false;
+    $('#btnTourMenu').addEventListener('click', iniciarTour);
+    $('#btnSair').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' });
+      location.href = '/login';
+    });
+  });
+
+  $('#btnMenu').addEventListener('click', () => $('#sidebar').classList.toggle('aberta'));
+
+  // ---------------------------------------------------------------- INÍCIO
+  const SETA = '<svg class="card-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+
+  function paginaInicio() {
+    vista.innerHTML = `
+      <svg class="inicio-onda" viewBox="0 0 1399 470" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="ondaTraco" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity="0"/><stop offset=".35" stop-color="#9b6cf0" stop-opacity=".85"/><stop offset="1" stop-color="#7c4dff" stop-opacity=".55"/></linearGradient>
+          <linearGradient id="ondaFundo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b45c2" stop-opacity=".30"/><stop offset="1" stop-color="#2a2140" stop-opacity="0"/></linearGradient>
+          <filter id="ondaBrilho" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+        </defs>
+        <path d="M 715 412 C 900 392, 1010 330, 1110 262 S 1300 150, 1399 132 L 1399 470 L 715 470 Z" fill="url(#ondaFundo)"/>
+        <path d="M 715 412 C 900 392, 1010 330, 1110 262 S 1300 150, 1399 132" fill="none" stroke="url(#ondaTraco)" stroke-width="6" filter="url(#ondaBrilho)" opacity=".6"/>
+        <path d="M 715 412 C 900 392, 1010 330, 1110 262 S 1300 150, 1399 132" fill="none" stroke="url(#ondaTraco)" stroke-width="1.6"/>
+      </svg>
+      <svg class="robo-tracos" viewBox="0 0 48 58" aria-hidden="true"><g stroke="#cdc6dc" stroke-width="2.6" stroke-linecap="round"><path d="M29 6 L37 22"/><path d="M6 24 L24 34"/><path d="M3 51 L20 50"/></g></svg>
+      <img class="robo" src="/assets/robo.png" alt="Assistente robô do ME ValueChain acenando">
+
+      <section class="hero">
+        <h1><span class="ola">Olá! <span class="mao" aria-hidden="true">👋</span></span><span class="boas">Bem-vindo ao ME ValueChain</span></h1>
+        <p>A central de inteligência que protege o valor das suas negociações.</p>
+      </section>
+
+      <section class="cards" aria-label="Atalhos">
+        <a class="card-acao destaque" href="#/investigacoes">
+          <span class="card-icone"><img src="/assets/icons/menu_investigacoes.png" alt=""></span>
+          <span class="card-texto"><strong>Investigar divergências</strong><span>Encontre perdas e inconsistências <br>nas negociações</span></span>${SETA}
+        </a>
+        <a class="card-acao" href="#/historico">
+          <span class="card-icone"><img src="/assets/icons/menu_historico.png" alt=""></span>
+          <span class="card-texto"><strong>Consultar evidências</strong><span>Acesse o histórico verificável <br>da operação</span></span>${SETA}
+        </a>
+        <a class="card-acao" href="#/recuperacao">
+          <span class="card-icone"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#e8dcff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l2.5 2.5"/></svg></span>
+          <span class="card-texto"><strong>Acompanhar recuperação</strong><span>Veja os valores contestados <br>e recuperados</span></span>${SETA}
+        </a>
+      </section>
+
+      <section class="banner" aria-label="Fluxo da negociação ao valor recuperado">
+        <div class="banner-texto">
+          <div class="linha"></div>
+          <h2>Da negociação ao<br>valor recuperado</h2>
+          <p>Rastreie, valide e recupere valor em toda a cadeia de compras.</p>
+          <button class="btn-contorno" id="btnComoFunciona">Ver como funciona <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="fluxo-area">
+          <svg class="fluxo-svg" viewBox="0 0 1331 320" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="fluxoTraco" x1="0" x2="1"><stop offset="0" stop-color="#7c4dff" stop-opacity="0"/><stop offset=".12" stop-color="#8b5cf6" stop-opacity=".8"/><stop offset=".7" stop-color="#b085ff"/><stop offset="1" stop-color="#7c4dff" stop-opacity=".1"/></linearGradient>
+              <filter id="fluxoBrilho" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+            </defs>
+            <g fill="none" stroke="#8f86a6" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="3 6">
+              <path d="M 560 98 C 650 70, 760 72, 860 120"/>
+              <path d="M 1010 92 C 1080 40, 1200 30, 1331 110"/>
+              <path d="M 650 300 C 730 270, 820 250, 900 236"/>
+            </g>
+            <path d="M 423 182 C 470 186, 505 180, 543 172 C 620 156, 660 150, 750 150 C 840 150, 880 140, 959 134 C 1060 126, 1110 150, 1186 140 C 1250 132, 1290 112, 1331 100" fill="none" stroke="url(#fluxoTraco)" stroke-width="7" filter="url(#fluxoBrilho)" opacity=".75"/>
+            <path d="M 423 182 C 470 186, 505 180, 543 172 C 620 156, 660 150, 750 150 C 840 150, 880 140, 959 134 C 1060 126, 1110 150, 1186 140 C 1250 132, 1290 112, 1331 100" fill="none" stroke="url(#fluxoTraco)" stroke-width="2"/>
+          </svg>
+          <a class="no-fluxo" href="#/etapa/pedido" style="left:40.8%;top:169px"><span class="caixa" style="width:76px;height:76px"><img src="/assets/icons/fluxo_pedido.png" alt=""></span><span class="rotulo">Pedido</span></a>
+          <a class="no-fluxo" href="#/etapa/faturamento" style="left:56.35%;top:148px"><span class="caixa" style="width:80px;height:80px"><img src="/assets/icons/fluxo_faturamento.png" alt=""></span><span class="rotulo">Faturamento</span></a>
+          <a class="no-fluxo ativo" href="#/etapa/validacao" style="left:72.05%;top:132px"><span class="caixa" style="width:92px;height:92px;border-radius:20px"><img src="/assets/icons/fluxo_validacao.png" alt=""></span><span class="rotulo" style="margin-top:23px">Validação</span></a>
+          <a class="no-fluxo" href="#/etapa/recuperacao" style="left:89.1%;top:132px"><span class="caixa" style="width:88px;height:88px;border-radius:18px"><img src="/assets/icons/fluxo_recuperacao.png" alt=""></span><span class="rotulo">Recuperação<br>de valor</span></a>
+        </div>
+      </section>`;
+    $('#btnComoFunciona').addEventListener('click', iniciarTour);
+  }
+
+  // ---------------------------------------------------------------- TOUR GUIADO
+  // Passa pelas telas reais, destaca cada área e explica como usar.
+  // Cada passo: rota (opcional), alvo (seletor CSS, opcional), titulo, texto, antes() opcional.
+  let pedidoExemploTour = null;
+  async function pedidoSuspeitoTour() {
+    if (pedidoExemploTour) return pedidoExemploTour;
+    try {
+      const d = await api(comFonte('/api/pedidos?status=suspeita&porPagina=5', 'sintetico'));
+      pedidoExemploTour = d.itens[0] ? d.itens[0].id : null;
+    } catch (e) { pedidoExemploTour = null; }
+    return pedidoExemploTour;
+  }
+
+  const PASSOS_TOUR = [
+    { rota: 'inicio', titulo: 'Bem-vindo ao tour 👋', texto: 'Em 2 minutos você vai entender <b>para que serve</b> a plataforma e <b>como usar</b> cada tela. Use <b>Próximo</b> (ou a seta → do teclado) para avançar. Pode sair quando quiser.' },
+    { rota: 'inicio', alvo: '.hero', titulo: 'Para que serve', texto: 'Uma empresa negocia preço, desconto e frete com o fornecedor. Depois chegam notas fiscais que <b>nem sempre batem</b> com o combinado. O ME ValueChain <b>confere todas as compras sozinho</b> e aponta onde a empresa pode estar pagando a mais.' },
+    { rota: 'inicio', alvo: '.fluxo-area', titulo: 'O caminho de toda compra', texto: '<b>Pedido</b> (o combinado) → <b>Faturamento</b> (o cobrado) → <b>Validação</b> (um analista decide se é erro) → <b>Recuperação</b> (o dinheiro volta). Clicando em cada ícone você abre uma página explicando a etapa.' },
+    { rota: 'inicio', alvo: '.nav', titulo: 'O menu', texto: 'Estas são as telas de trabalho. Vamos passar pelas principais, na ordem em que um analista usaria.' },
+    { rota: 'pedidos', alvo: '.grade-kpi', titulo: '1. Pedidos: tudo o que foi comprado', texto: 'O sistema já conferiu todas as compras. Aqui você vê quantas estão <b>conformes</b> (tudo certo) e quantas têm <b>suspeita</b> de cobrança errada.' },
+    { rota: 'pedidos', alvo: '.filtros', titulo: 'Encontrar uma compra', texto: 'Digite o número do pedido (ex.: <b>P000033</b>) ou o nome do fornecedor. Também dá para filtrar só as compras com suspeita ou ordenar pela <b>maior diferença</b>.' },
+    { rota: 'pedidos', alvo: '.gaveta .tabela-wrap', titulo: 'Combinado × cobrado', antes: async () => { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); }, texto: 'Ao <b>clicar numa linha</b> da tabela, abre este painel. A primeira linha é o que diz o <b>contrato</b>; as de baixo são as <b>notas fiscais</b>. O que está <b style="color:#ffa3a3">em vermelho</b> não bate com o combinado.' },
+    { rota: 'pedidos', alvo: '.gaveta .evidencia', titulo: 'A explicação do problema', antes: async () => { if (!$('.gaveta')) { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); } }, texto: 'O sistema explica <b>em português</b> o que encontrou e quanto custou. Isso ainda é uma <b>suspeita</b>: quem decide se é erro é uma pessoa, na tela de Investigações.' },
+    { rota: 'investigacoes', alvo: '.grade-kpi', titulo: '2. Investigações: a fila de trabalho', texto: 'Cada problema encontrado entra numa <b>fila</b>, por ordem de chegada. Aqui você vê quantos existem, quantos esperam análise e quanto dinheiro está em jogo.' },
+    { rota: 'investigacoes', alvo: '#btnProxima', titulo: 'Como trabalhar a fila', texto: 'O analista clica em <b>“Analisar próxima da fila”</b>. Abre o caso com a evidência e três opções:<br>• <b>Confirmar erro</b>: o fornecedor cobrou errado;<br>• <b>Descartar</b>: havia explicação válida;<br>• <b>Devolver à fila</b>.' },
+    { rota: 'investigacoes', alvo: '[data-ordem="impacto"]', titulo: 'Priorizar o que vale mais', texto: 'Quer começar pelos casos mais caros? Clique em <b>“Maior impacto”</b>. A tabela é reordenada pelo valor, sem bagunçar a fila.' },
+    { rota: 'investigacoes', alvo: '#tabelaOc', titulo: 'Todos os casos', texto: 'Também dá para clicar em <b>qualquer linha</b> para analisar um caso específico. A coluna <b>Situação</b> mostra em que pé ele está: pendente, em análise, erro confirmado, descartado ou resolvido.' },
+    { rota: 'recuperacao', alvo: '.grade-kpi', titulo: '3. Recuperação: o dinheiro de volta', texto: 'Depois de confirmar um erro, a empresa cobra o fornecedor. Aqui ficam separados: o valor <b>apontado</b>, o <b>confirmado</b> e o <b>recuperado</b>, para ninguém confundir suspeita com perda.' },
+    { rota: 'recuperacao', alvo: '.painel:last-of-type', titulo: 'Registrar quanto voltou', texto: 'Os erros confirmados aparecem nesta lista. Clique em <b>“Registrar recuperação”</b> e informe quanto o fornecedor devolveu.' },
+    { rota: 'historico', alvo: '.grade-kpi', titulo: '4. Histórico Verificável: prova de que ninguém mexeu', texto: 'Toda compra, nota, pagamento e decisão do analista fica gravada numa corrente em que <b>cada registro depende do anterior</b>. Se alguém alterar algo do passado, a corrente “quebra”.' },
+    { rota: 'historico', alvo: '#btnAdulterar', titulo: 'Teste você mesmo', texto: 'Clique em <b>“Simular alteração”</b>: o sistema adultera um registro de propósito e mostra em vermelho onde foi. Depois clique em <b>“Restaurar”</b>. É a melhor demonstração para uma apresentação.' },
+    { rota: 'relatorios', alvo: '.grade-kpi', titulo: '5. Relatórios: o sistema funciona?', texto: 'Na base simulada nós escondemos erros de propósito e guardamos o gabarito. Aqui você vê <b>quantos o sistema achou</b> (precisão e recall) e quão rápido ele roda com 100, 1.000, 5.000 e 10.000 compras.' },
+    { rota: 'relatorios', alvo: '.pagina-cab .acoes', titulo: 'Testar com outros tamanhos', texto: 'Troque o tamanho da base (100 a 10.000 compras) ou clique em <b>“Executar benchmark”</b> para medir de novo. Em todas as telas também dá para alternar entre a base <b>simulada</b> e a <b>real (BPI 2019)</b>.' },
+    { rota: 'inicio', titulo: 'Pronto! 🎉', fim: true, texto: 'Resumo do uso no dia a dia:<br><b>1.</b> Abra <b>Investigações</b> e analise a próxima da fila;<br><b>2.</b> confirme ou descarte;<br><b>3.</b> registre o valor recuperado.<br><br>Você pode rever este tour quando quiser em <b>“Ver como funciona”</b> ou no menu do seu avatar.' },
+  ];
+
+  const tour = { ativo: false, i: 0, el: null };
+
+  function esperarElemento(seletor, limiteMs) {
+    return new Promise((resolve) => {
+      const inicio = Date.now();
+      (function checar() {
+        const el = $(seletor);
+        if (el && el.getBoundingClientRect().width > 0) return resolve(el);
+        if (Date.now() - inicio > limiteMs) return resolve(null);
+        setTimeout(checar, 80);
+      })();
+    });
+  }
+
+  function montarTour() {
+    if ($('#tourCamada')) return;
+    const camada = document.createElement('div');
+    camada.id = 'tourCamada';
+    camada.innerHTML = `<div class="tour-bloqueio"></div><div class="tour-foco" hidden></div>
+      <div class="tour-cartao" role="dialog" aria-modal="true" aria-labelledby="tourTitulo">
+        <div class="tour-progresso"><i></i></div>
+        <div class="tour-topo"><span class="tour-contador"></span><button class="tour-sair" aria-label="Sair do tour">Sair ✕</button></div>
+        <h3 id="tourTitulo"></h3><div class="tour-texto"></div>
+        <div class="tour-botoes"><button class="btn" data-tour="voltar">‹ Anterior</button><button class="btn primario" data-tour="avancar">Próximo ›</button></div>
+      </div>`;
+    document.body.appendChild(camada);
+    $('.tour-sair', camada).addEventListener('click', encerrarTour);
+    $('[data-tour="voltar"]', camada).addEventListener('click', () => irPasso(tour.i - 1));
+    $('[data-tour="avancar"]', camada).addEventListener('click', () => {
+      if (PASSOS_TOUR[tour.i].fim) { encerrarTour(); location.hash = '#/investigacoes'; } else irPasso(tour.i + 1);
+    });
+  }
+
+  function posicionarTour() {
+    if (!tour.ativo) return;
+    const foco = $('.tour-foco'), cartao = $('.tour-cartao');
+    if (!foco || !cartao) return;
+    const vw = window.innerWidth, vh = window.innerHeight, m = 10;
+    const cw = cartao.offsetWidth, ch = cartao.offsetHeight;
+    const el = tour.el;
+    if (!el || !document.body.contains(el)) {
+      foco.hidden = true;
+      cartao.style.left = Math.max(12, (vw - cw) / 2) + 'px';
+      cartao.style.top = Math.max(12, (vh - ch) / 2) + 'px';
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const top = Math.max(4, r.top - m), left = Math.max(4, r.left - m);
+    const w = Math.min(vw - left - 4, r.width + m * 2), h = Math.min(vh - top - 4, r.height + m * 2);
+    foco.hidden = false;
+    Object.assign(foco.style, { top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
+    // Cartão: abaixo, acima, ao lado ou dentro do destaque (nessa ordem).
+    let ct, cl;
+    if (top + h + 14 + ch < vh) { ct = top + h + 14; cl = left; }
+    else if (top - 14 - ch > 0) { ct = top - 14 - ch; cl = left; }
+    else if (left + w + 14 + cw < vw) { ct = top; cl = left + w + 14; }
+    else if (left - 14 - cw > 0) { ct = top; cl = left - 14 - cw; }
+    else { ct = vh - ch - 16; cl = vw - cw - 16; }
+    cartao.style.left = Math.min(Math.max(12, cl), vw - cw - 12) + 'px';
+    cartao.style.top = Math.min(Math.max(12, ct), vh - ch - 12) + 'px';
+  }
+
+  async function irPasso(i) {
+    if (i < 0 || i >= PASSOS_TOUR.length) return;
+    tour.i = i;
+    const p = PASSOS_TOUR[i];
+    const cartao = $('.tour-cartao');
+    cartao.classList.add('carregando-passo');
+    const rotaAtual = (location.hash.replace(/^#\/?/, '') || 'inicio').split('?')[0];
+    if (p.rota && rotaAtual !== p.rota) {
+      location.hash = '#/' + p.rota;
+      await new Promise((r) => setTimeout(r, 120));
+    } else if (!p.alvo || p.alvo.indexOf('.gaveta') !== 0) {
+      fecharGaveta();
+    }
+    if (p.rota && p.rota !== 'inicio') await esperarElemento('.pagina-cab', 4000);
+    if (p.antes) await p.antes();
+    if (tour.i !== i) return; // usuário avançou enquanto carregava
+    tour.el = p.alvo ? await esperarElemento(p.alvo, 4000) : null;
+    if (tour.el) {
+      tour.el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise((r) => setTimeout(r, 60));
+    } else {
+      window.scrollTo(0, 0);
+    }
+    $('.tour-contador').textContent = `Passo ${i + 1} de ${PASSOS_TOUR.length}`;
+    $('#tourTitulo').textContent = p.titulo;
+    $('.tour-texto').innerHTML = p.texto; // textos fixos do próprio código
+    $('.tour-progresso i').style.width = ((i + 1) / PASSOS_TOUR.length) * 100 + '%';
+    $('[data-tour="voltar"]').disabled = i === 0;
+    $('[data-tour="avancar"]').textContent = p.fim ? 'Ir para Investigações' : i === 0 ? 'Começar ›' : 'Próximo ›';
+    cartao.classList.remove('carregando-passo');
+    posicionarTour();
+    $('[data-tour="avancar"]').focus({ preventScroll: true });
+  }
+
+  function iniciarTour() {
+    localStorage.setItem('vc_tour_visto', '1');
+    fecharMenus();
+    fecharGaveta();
+    $$('.modal-fundo').forEach((m) => m.remove());
+    montarTour();
+    tour.ativo = true;
+    document.body.classList.add('tour-ligado');
+    irPasso(0);
+  }
+
+  function encerrarTour() {
+    tour.ativo = false;
+    tour.el = null;
+    document.body.classList.remove('tour-ligado');
+    fecharGaveta();
+    const c = $('#tourCamada');
+    if (c) c.remove();
+  }
+
+  window.addEventListener('resize', posicionarTour);
+  window.addEventListener('scroll', posicionarTour, true);
+  document.addEventListener('keydown', (e) => {
+    if (!tour.ativo) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); $('[data-tour="avancar"]').click(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); irPasso(tour.i - 1); }
+    if (e.key === 'Escape') encerrarTour();
+  }, true);
+
+  // ---------------------------------------------------------------- INVESTIGAÇÕES
+  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1 };
+
+  async function paginaInvestigacoes(params) {
+    carregando();
+    try {
+      const resumo = await api(comFonte('/api/resumo'));
+      estado.resumo = resumo;
+      const cats = Object.keys(resumo.porCategoria).map((k) => Object.assign({ chave: k }, resumo.porCategoria[k])).sort((a, b) => b.qtd - a.qtd);
+      vista.innerHTML = cabecalho('Investigações', 'Divergências entre o negociado e o faturado, organizadas numa fila FIFO para análise. Nenhuma divergência é tratada automaticamente como fraude ou prejuízo comprovado.',
+        seletorFonte() + `<a class="btn" href="${comFonte('/api/exportar/ocorrencias.csv')}">Exportar CSV</a><button class="btn primario" id="btnProxima">Analisar próxima da fila</button>`) + `
+        <div class="grade-kpi">
+          ${kpi('Pedidos auditados', fmtN(resumo.pedidos), fmtN(resumo.conformes) + ' conformes · ' + fmtN(resumo.suspeitos) + ' com suspeita')}
+          ${kpi('Ocorrências', fmtN(resumo.ocorrencias), fmtN(resumo.filaPendentes) + ' pendentes na fila FIFO', true)}
+          ${kpi(estado.fonte === 'bpi' ? 'Exposição sinalizada' : 'Divergência sinalizada', fmtCompacto(resumo.sinalizadoCentavos), resumo.volumeNegociadoCentavos ? fmtPct(resumo.sinalizadoCentavos / resumo.volumeNegociadoCentavos, 2) + ' do volume ' + (estado.fonte === 'bpi' ? 'dos itens' : 'negociado') : '')}
+          ${kpi('Erros confirmados', fmtN(resumo.porEstado.confirmada + resumo.porEstado.resolvida), fmtCompacto(resumo.confirmadoCentavos) + ' após análise humana')}
+        </div>
+        <div class="duas-col" style="margin-bottom:22px">
+          <div class="painel"><h3>Ocorrências por tipo</h3><p class="desc">Quantidade de ocorrências por regra de auditoria. Passe o mouse para ver o valor.</p>
+            ${graficoBarras(cats.map((c) => ({ nome: c.rotulo, valor: c.qtd, texto: fmtN(c.qtd), dica: `${c.rotulo}: ${fmtN(c.qtd)} ocorrência(s) · ${fmtDinheiro(c.valorCentavos)}` })))}
+          </div>
+          <div class="painel"><h3>Situação da análise</h3><p class="desc">Ciclo: pendente → em análise → confirmada/descartada → resolvida.</p>
+            ${graficoBarras(Object.keys(ROTULO_ESTADO).map((e) => ({ nome: ROTULO_ESTADO[e], valor: resumo.porEstado[e], texto: fmtN(resumo.porEstado[e]) })))}
+            <div id="proximaFila" style="margin-top:18px"></div>
+          </div>
+        </div>
+        <div class="painel">
+          <h3>Ocorrências</h3><p class="desc">Ordem da fila (FIFO) ou visão priorizada por impacto financeiro — a priorização não altera a fila.</p>
+          <div class="filtros">
+            <input class="campo" id="fBusca" type="search" placeholder="Buscar pedido, fornecedor ou tipo" value="${esc(filtrosOc.busca)}" style="flex:1;min-width:220px">
+            <select class="campo" id="fCategoria"><option value="">Todos os tipos</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosOc.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
+            <select class="campo" id="fEstado"><option value="">Todas as situações</option>${Object.keys(ROTULO_ESTADO).map((e) => `<option value="${e}" ${filtrosOc.estado === e ? 'selected' : ''}>${ROTULO_ESTADO[e]}</option>`).join('')}</select>
+            <div class="segmentado"><button data-ordem="fila" class="${filtrosOc.ordem === 'fila' ? 'ativo' : ''}">Ordem da fila</button><button data-ordem="impacto" class="${filtrosOc.ordem === 'impacto' ? 'ativo' : ''}">Maior impacto</button></div>
+          </div>
+          <div id="tabelaOc"></div>
+        </div>
+        ${notaFonte()}`;
+
+      ligarSeletorFonte(() => { filtrosOc.pagina = 1; filtrosOc.categoria = ''; paginaInvestigacoes(); });
+      $('#btnProxima').addEventListener('click', async () => {
+        try {
+          const r = await api(comFonte('/api/ocorrencias/proxima'), { corpo: {} });
+          toast('Ocorrência ' + r.ocorrencia.pedidoId + ' retirada da fila e colocada em análise.', 'ok');
+          atualizarSino();
+          await paginaInvestigacoes();
+          detalheOcorrencia(r.ocorrencia.id);
+        } catch (e) { toast(e.message, 'erro'); }
+      });
+      $('#fBusca').addEventListener('input', debounce((e) => { filtrosOc.busca = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); }, 250));
+      $('#fCategoria').addEventListener('change', (e) => { filtrosOc.categoria = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
+      $('#fEstado').addEventListener('change', (e) => { filtrosOc.estado = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
+      $$('[data-ordem]').forEach((b) => b.addEventListener('click', () => {
+        filtrosOc.ordem = b.dataset.ordem; filtrosOc.pagina = 1;
+        $$('[data-ordem]').forEach((x) => x.classList.toggle('ativo', x === b));
+        tabelaOcorrencias();
+      }));
+      await tabelaOcorrencias();
+      if (params && params.get('id')) detalheOcorrencia(params.get('id'));
+    } catch (e) { falha(e); }
+  }
+
+  async function tabelaOcorrencias() {
+    const alvo = $('#tabelaOc');
+    if (!alvo) return;
+    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: 15 });
+    const d = await api(comFonte('/api/ocorrencias?' + qs));
+    const prox = $('#proximaFila');
+    if (prox) {
+      prox.innerHTML = d.proxima
+        ? `<div class="alerta info" style="margin:0">Próxima da fila (FIFO): <b>${esc(d.proxima.rotulo)}</b> no pedido <b>${esc(d.proxima.pedidoId)}</b> · ${fmtDinheiro(d.proxima.valorCentavos)}</div>`
+        : '<div class="alerta ok" style="margin:0">Fila vazia: todas as ocorrências já foram encaminhadas.</div>';
+    }
+    if (!d.itens.length) { alvo.innerHTML = '<div class="vazio">Nenhuma ocorrência com esses filtros.</div>'; return; }
+    alvo.innerHTML = `<div class="tabela-wrap"><table>
+      <thead><tr><th>Fila</th><th>Pedido</th><th>Tipo</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Valor'}</th><th>Situação</th><th>Evidência</th></tr></thead>
+      <tbody>${d.itens.map((o) => `<tr class="clicavel" data-oc="${esc(o.id)}" tabindex="0">
+        <td class="num">${o.posicaoFila ? '#' + fmtN(o.posicaoFila) : '—'}</td>
+        <td class="mono">${esc(o.pedidoId)}</td>
+        <td>${selo('cat', o.rotulo)}</td>
+        <td class="num">${fmtDinheiro(o.valorCentavos)}</td>
+        <td>${seloEstado(o.estado)}</td>
+        <td style="max-width:420px;color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.evidencia)}</td>
+      </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosOc.pagina = p; tabelaOcorrencias(); });
+    $$('[data-oc]', alvo).forEach((tr) => {
+      tr.addEventListener('click', () => detalheOcorrencia(tr.dataset.oc));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') detalheOcorrencia(tr.dataset.oc); });
+    });
+  }
+
+  async function detalheOcorrencia(id, aoAtualizar) {
+    let o;
+    try { o = await api(comFonte('/api/ocorrencias/' + encodeURIComponent(id))); } catch (e) { toast(e.message, 'erro'); return; }
+    const acoes = TRANSICOES[o.estado];
+    const g = abrirGaveta(`
+      <div style="color:var(--texto-2);font-size:14px">Ocorrência</div>
+      <h2>${esc(o.rotulo)}</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px">${seloEstado(o.estado)} ${selo(o.nivel, o.nivel === 'erro_confirmado' ? 'Erro confirmado' : o.nivel === 'descartada' ? 'Descartada' : 'Inconsistência suspeita')}</div>
+      <dl class="lista-def">
+        <dt>Pedido</dt><dd><a href="#" data-ver-pedido="${esc(o.pedidoId)}" class="mono">${esc(o.pedidoId)}</a></dd>
+        <dt>Fornecedor</dt><dd class="mono">${esc(o.fornecedorId)}</dd>
+        <dt>${estado.fonte === 'bpi' ? 'Exposição (anonimizada)' : 'Valor da divergência'}</dt><dd><b>${fmtDinheiro(o.valorCentavos)}</b></dd>
+        <dt>Valor recuperado</dt><dd>${fmtDinheiro(o.valorRecuperadoCentavos)}</dd>
+        <dt>Fonte</dt><dd>${o.fonte === 'bpi' ? 'Real — BPI Challenge 2019' : 'Sintética (com gabarito)'}</dd>
+      </dl>
+      <h4>Evidência</h4><div class="evidencia">${esc(o.evidencia)}</div>
+      ${acoes.length ? `<h4>Ação do analista</h4>
+        <textarea class="campo" id="notaOc" rows="3" placeholder="Nota da análise (opcional, fica registrada no histórico verificável)" style="width:100%;height:auto;padding:10px 12px"></textarea>
+        <div id="campoRecuperado" ${acoes.indexOf('resolvida') === -1 ? 'hidden' : ''} style="margin-top:10px"><label class="rotulo-campo" for="valorRec">Valor recuperado (simulado)</label><input class="campo" id="valorRec" type="number" min="0" step="0.01" value="${(o.valorCentavos / 100).toFixed(2)}"></div>
+        <div class="acoes" style="margin-top:12px">${acoes.map((a) => `<button class="btn ${a === 'confirmada' ? 'perigo' : a === 'resolvida' ? 'sucesso' : a === 'em_analise' ? 'primario' : ''}" data-acao="${a}">${ACAO_ESTADO[a]}</button>`).join('')}</div>` : '<div class="alerta ok" style="margin-top:18px">Ocorrência resolvida. Nenhuma ação pendente.</div>'}
+      <h4>Trilha de estados</h4>
+      ${o.historicoEstados.length ? `<ul class="linha-tempo">${o.historicoEstados.map((h) => `<li><b>${esc(ROTULO_ESTADO[h.de])} → ${esc(ROTULO_ESTADO[h.para])}</b><br><span style="color:var(--texto-2)">${esc(fmtDataHora(h.data))} · ${esc(h.usuario)}${h.nota ? ' · “' + esc(h.nota) + '”' : ''}</span></li>`).join('')}</ul>` : '<div class="vazio" style="padding:10px;text-align:left">Ainda não analisada.</div>'}
+    `);
+    $$('[data-acao]', g).forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      const corpo = { estado: b.dataset.acao, nota: $('#notaOc', g).value };
+      if (b.dataset.acao === 'resolvida') corpo.valorRecuperadoCentavos = Math.round(Number($('#valorRec', g).value) * 100);
+      try {
+        await api(comFonte('/api/ocorrencias/' + encodeURIComponent(o.id) + '/estado'), { corpo });
+        toast('Situação atualizada e registrada no histórico verificável.', 'ok');
+        atualizarSino();
+        fecharGaveta();
+        if (aoAtualizar) aoAtualizar(); else rotear();
+      } catch (e) { toast(e.message, 'erro'); b.disabled = false; }
+    }));
+    const lp = $('[data-ver-pedido]', g);
+    lp.addEventListener('click', (e) => { e.preventDefault(); detalhePedido(o.pedidoId); });
+  }
+
+  // ---------------------------------------------------------------- PEDIDOS
+  const filtrosPed = { busca: '', status: '', categoria: '', ordem: '', pagina: 1 };
+
+  async function paginaPedidos(params) {
+    if (params && params.get('ordem')) filtrosPed.ordem = params.get('ordem');
+    carregando();
+    try {
+      const resumo = await api(comFonte('/api/resumo'));
+      estado.resumo = resumo;
+      const cats = Object.keys(resumo.porCategoria).map((k) => ({ chave: k, rotulo: resumo.porCategoria[k].rotulo }));
+      vista.innerHTML = cabecalho('Pedidos', estado.fonte === 'bpi' ? 'Itens de pedido do log real BPI 2019, com seus eventos de compra, recebimento, faturamento e compensação.' : 'Pedidos de compra com o comparativo entre condições negociadas e valores faturados.', seletorFonte()) + `
+        <div class="grade-kpi">
+          ${kpi(estado.fonte === 'bpi' ? 'Itens de pedido' : 'Pedidos', fmtN(resumo.pedidos), estado.fonte === 'bpi' ? 'amostra reproduzível (semente 2019)' : 'base sintética · semente fixa')}
+          ${kpi('Conformes', fmtN(resumo.conformes), fmtPct(resumo.conformes / resumo.pedidos) + ' da base')}
+          ${kpi('Com inconsistência suspeita', fmtN(resumo.suspeitos), fmtPct(resumo.suspeitos / resumo.pedidos) + ' da base', true)}
+          ${estado.fonte === 'bpi'
+            ? kpi('Valor dos itens', fmtCompacto(resumo.volumeNegociadoCentavos), 'EUR anonimizado')
+            : kpi('Negociado × faturado', fmtCompacto(resumo.volumeNegociadoCentavos), 'faturado: ' + fmtCompacto(resumo.volumeFaturadoCentavos))}
+        </div>
+        <div class="painel">
+          <div class="filtros">
+            <input class="campo" id="pBusca" type="search" placeholder="ID exato (busca via Map) ou parte do fornecedor" value="${esc(filtrosPed.busca)}" style="flex:1;min-width:240px">
+            <select class="campo" id="pStatus"><option value="">Todas as situações</option><option value="conforme" ${filtrosPed.status === 'conforme' ? 'selected' : ''}>Conforme</option><option value="suspeita" ${filtrosPed.status === 'suspeita' ? 'selected' : ''}>Inconsistência suspeita</option></select>
+            <select class="campo" id="pCategoria"><option value="">Qualquer tipo</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosPed.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
+            <select class="campo" id="pOrdem"><option value="">Ordem de registro</option><option value="divergencia" ${filtrosPed.ordem === 'divergencia' ? 'selected' : ''}>Maior divergência</option></select>
+          </div>
+          <div id="tabelaPed"></div>
+        </div>${notaFonte()}`;
+      ligarSeletorFonte(() => { filtrosPed.pagina = 1; filtrosPed.categoria = ''; paginaPedidos(); });
+      $('#pBusca').addEventListener('input', debounce((e) => { filtrosPed.busca = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); }, 250));
+      $('#pStatus').addEventListener('change', (e) => { filtrosPed.status = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); });
+      $('#pCategoria').addEventListener('change', (e) => { filtrosPed.categoria = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); });
+      $('#pOrdem').addEventListener('change', (e) => { filtrosPed.ordem = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); });
+      await tabelaPedidos();
+      if (params && params.get('id')) detalhePedido(params.get('id'));
+    } catch (e) { falha(e); }
+  }
+
+  async function tabelaPedidos() {
+    const alvo = $('#tabelaPed');
+    if (!alvo) return;
+    const qs = new URLSearchParams({ busca: filtrosPed.busca, status: filtrosPed.status, categoria: filtrosPed.categoria, ordem: filtrosPed.ordem, pagina: filtrosPed.pagina, porPagina: 15 });
+    const d = await api(comFonte('/api/pedidos?' + qs));
+    if (!d.itens.length) { alvo.innerHTML = '<div class="vazio">Nenhum pedido encontrado.</div>'; return; }
+    const bpi = estado.fonte === 'bpi';
+    alvo.innerHTML = `<div class="tabela-wrap"><table>
+      <thead><tr><th>Pedido</th><th>Data</th><th>Fornecedor</th><th>${bpi ? 'Área de gasto' : 'Categoria'}</th>${bpi ? '<th class="num">Eventos</th><th class="num">Valor do item</th>' : '<th class="num">Qtd.</th><th class="num">Negociado</th><th class="num">Faturado</th>'}<th class="num">${bpi ? 'Exposição' : 'Divergência'}</th><th>Situação</th></tr></thead>
+      <tbody>${d.itens.map((p) => `<tr class="clicavel" data-ped="${esc(p.id)}" tabindex="0">
+        <td class="mono">${esc(p.id)}</td><td>${fmtData(p.data)}</td><td>${esc(p.fornecedor)}</td><td>${esc(p.categoria)}</td>
+        ${bpi ? `<td class="num">${fmtN(p.eventos)}</td><td class="num">${fmtDinheiro(p.esperadoCentavos)}</td>` : `<td class="num">${fmtN(p.quantidade)}</td><td class="num">${fmtDinheiro(p.esperadoCentavos)}</td><td class="num">${fmtDinheiro(p.faturadoCentavos)}</td>`}
+        <td class="num" style="color:${p.divergenciaCentavos > 0 ? '#f0c977' : 'var(--texto-3)'}">${p.divergenciaCentavos > 0 ? fmtDinheiro(p.divergenciaCentavos) : '—'}</td>
+        <td>${selo(p.status, ROTULO_STATUS[p.status])}</td></tr>`).join('')}</tbody></table></div>` + paginacao(d, (pg) => { filtrosPed.pagina = pg; tabelaPedidos(); });
+    $$('[data-ped]', alvo).forEach((tr) => {
+      tr.addEventListener('click', () => detalhePedido(tr.dataset.ped));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') detalhePedido(tr.dataset.ped); });
+    });
+  }
+
+  function blocoIntegridade(integ) {
+    return integ.valido
+      ? `<div class="alerta ok">Cadeia do pedido íntegra: ${fmtN(integ.verificados)} registro(s) conferidos pela verificação recursiva (SHA-256).</div>`
+      : `<div class="alerta erro"><b>Alteração detectada.</b> ${esc(integ.mensagem)}</div>`;
+  }
+
+  function linhaTempoEventos(eventos, integ) {
+    return `<ul class="linha-tempo">${eventos.map((e) => `<li class="${!integ.valido && integ.indice === e.indice ? 'falha' : ''}"><b>${esc(rotuloEvento(e.tipo))}</b> · ${esc(fmtData(e.data))} <span class="mono" style="color:var(--texto-3)">#${e.indice}</span><br><span class="hash mono">${esc(e.hash.slice(0, 32))}…</span></li>`).join('')}</ul>`;
+  }
+
+  async function detalhePedido(id) {
+    let d;
+    try { d = await api(comFonte('/api/pedidos/' + encodeURIComponent(id))); } catch (e) { toast(e.message, 'erro'); return; }
+    const l = d.linha;
+    let corpo;
+    if (d.caso) {
+      const c = d.caso;
+      corpo = `<dl class="lista-def">
+        <dt>Documento / item</dt><dd class="mono">${esc(c.documento)} / ${esc(c.item)}</dd>
+        <dt>Fornecedor</dt><dd>${esc(c.fornecedorNome)} <span class="mono" style="color:var(--texto-3)">${esc(c.fornecedorId)}</span></dd>
+        <dt>Empresa compradora</dt><dd class="mono">${esc(c.compradorId)}</dd>
+        <dt>Área / subárea</dt><dd>${esc(c.areaGasto)} / ${esc(c.subAreaGasto)}</dd>
+        <dt>Tipo de documento</dt><dd>${esc(c.tipoDocumento)}</dd>
+        <dt>Categoria do item</dt><dd>${esc(c.categoriaItem)}</dd>
+        <dt>Valor do item</dt><dd>${fmtDinheiro(c.valorCentavos)} <span style="color:var(--texto-3)">(anonimizado)</span></dd>
+      </dl>
+      <h4>Eventos do processo (${fmtN(c.eventos.length)})</h4>
+      <div class="tabela-wrap"><table><thead><tr><th>Data</th><th>Atividade</th><th>Usuário</th><th class="num">Valor acumulado*</th></tr></thead>
+      <tbody>${c.eventos.map((e) => `<tr><td>${esc(fmtDataHora(e.data))}</td><td>${esc(e.atividade)}</td><td class="mono">${esc(e.usuario)}</td><td class="num">${fmtDinheiro(e.valorCentavos)}</td></tr>`).join('')}</tbody></table></div>`;
+    } else {
+      const p = d.pedido, v = d.vigente;
+      corpo = `<dl class="lista-def">
+        <dt>Fornecedor</dt><dd>${esc(d.fornecedor.nome)} · ${esc(d.fornecedor.uf)}</dd>
+        <dt>Comprador</dt><dd>${esc(d.comprador.nome)}</dd>
+        <dt>Produto</dt><dd>${esc(d.produto.nome)}</dd>
+        <dt>Contrato / versão</dt><dd class="mono">${esc(d.contrato.id)} v${v.versao} <span style="color:var(--texto-3)">(vigente desde ${fmtData(v.inicio)}; ${d.contrato.versoes.length} versão(ões))</span></dd>
+        <dt>Data do pedido</dt><dd>${fmtData(p.dataPedido)}</dd>
+        <dt>Quantidade pedida</dt><dd>${fmtN(p.quantidade)} un.</dd>
+      </dl>
+      <h4>Negociado × faturado</h4>
+      <div class="tabela-wrap"><table><thead><tr><th>Documento</th><th class="num">Qtd.</th><th class="num">Preço unit.</th><th class="num">Desconto</th><th class="num">Frete</th><th class="num">Total</th></tr></thead><tbody>
+        <tr style="background:rgba(163,110,234,.06)"><td><b>Contrato (v${v.versao})</b></td><td class="num">${fmtN(p.quantidade)}</td><td class="num">${fmtDinheiro(v.precoUnit)}</td><td class="num">${v.descontoPct}%</td><td class="num">${fmtDinheiro(v.freteCentavos)}</td><td class="num"><b>${fmtDinheiro(l.esperadoCentavos)}</b></td></tr>
+        ${p.faturas.map((f) => `<tr><td class="mono">${esc(f.id)}${f.reprocessado ? ' <span class="selo descartada">reprocessado (ignorado)</span>' : ''}</td><td class="num" style="${f.quantidade > p.quantidade ? 'color:#ffa3a3' : ''}">${fmtN(f.quantidade)}</td><td class="num" style="${f.precoUnit > v.precoUnit ? 'color:#ffa3a3' : ''}">${fmtDinheiro(f.precoUnit)}</td><td class="num" style="${f.descontoPct < v.descontoPct ? 'color:#ffa3a3' : ''}">${f.descontoPct}%</td><td class="num">${fmtDinheiro(f.freteCentavos)}</td><td class="num">${fmtDinheiro(f.total)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <h4>Recebimentos e pagamentos</h4>
+      <div class="tabela-wrap"><table><thead><tr><th>Registro</th><th>Data</th><th>Referência</th><th class="num">Qtd. / valor</th></tr></thead><tbody>
+        ${p.recebimentos.map((r) => `<tr><td class="mono">${esc(r.id)} · recebimento</td><td>${fmtData(r.data)}</td><td>—</td><td class="num">${fmtN(r.quantidade)} un.</td></tr>`).join('')}
+        ${p.pagamentos.map((g) => `<tr><td class="mono">${esc(g.id)} · pagamento</td><td>${fmtData(g.data)}</td><td class="mono">${esc(g.faturaId)}</td><td class="num">${fmtDinheiro(g.valor)}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${p.excecoes.length ? `<div class="alerta info" style="margin-top:12px">Exceção autorizada: ${p.excecoes.map((e) => esc(e.tipo.replace('_', ' ')) + ' de ' + fmtDinheiro(e.valorCentavos) + ' (' + esc(e.autorizacao) + ')').join('; ')}.</div>` : ''}`;
+    }
+    const g = abrirGaveta(`
+      <div style="color:var(--texto-2);font-size:14px">${d.caso ? 'Item de pedido · BPI 2019' : 'Pedido de compra · sintético'}</div>
+      <h2 class="mono" style="font-size:24px">${esc(l.id)}</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px">${selo(l.status, ROTULO_STATUS[l.status])}${l.divergenciaCentavos ? selo('cat', (d.caso ? 'Exposição ' : 'Divergência ') + fmtDinheiro(l.divergenciaCentavos)) : ''}</div>
+      ${corpo}
+      <h4>Ocorrências (${d.ocorrencias.length})</h4>
+      ${d.ocorrencias.length ? d.ocorrencias.map((o) => `<div class="evidencia" style="margin-bottom:10px;cursor:pointer" data-oc="${esc(o.id)}"><b>${esc(o.rotulo)}</b> · ${fmtDinheiro(o.valorCentavos)} · ${seloEstado(o.estado)}<br>${esc(o.evidencia)}</div>`).join('') : '<div class="alerta ok">Nenhuma divergência encontrada: operação conforme.</div>'}
+      <h4>Histórico verificável do pedido</h4>
+      ${blocoIntegridade(d.integridade)}
+      ${linhaTempoEventos(d.integridade.eventos, d.integridade)}
+    `);
+    $$('[data-oc]', g).forEach((el) => el.addEventListener('click', () => detalheOcorrencia(el.dataset.oc)));
+  }
+
+  // ---------------------------------------------------------------- HISTÓRICO
+  let ultimaVerificacao = null;
+  const pagHist = { offset: null };
+
+  async function paginaHistorico() {
+    carregando();
+    try {
+      const resumo = await api(comFonte('/api/resumo'));
+      estado.resumo = resumo;
+      vista.innerHTML = cabecalho('Histórico Verificável', 'Registro encadeado por hashes SHA-256 sobre uma lista ligada. Cada evento guarda o hash do anterior: uma alteração retroativa quebra a cadeia.', seletorFonte()) + `
+        <div class="grade-kpi" id="kpiHist"></div>
+        <div class="duas-col" style="margin-bottom:22px">
+          <div class="painel">
+            <h3>Verificação da cadeia</h3><p class="desc">Recalcula todos os hashes (percurso iterativo, O(k)) e confere os vínculos e a âncora.</p>
+            <div id="resultadoVerif"></div>
+            <div class="acoes"><button class="btn primario" id="btnVerificar">Verificar cadeia completa</button></div>
+          </div>
+          <div class="painel">
+            <h3>Demonstração de alteração retroativa</h3><p class="desc">Altera um valor do registro escolhido, apenas em memória, para mostrar a detecção. Use “Restaurar” em seguida.</p>
+            <div class="filtros">
+              <input class="campo" id="idxAdult" type="number" min="0" value="1" style="min-width:110px;width:120px" aria-label="Índice do registro">
+              <select class="campo" id="modoAdult">
+                <option value="simples">Alterar o conteúdo</option>
+                <option value="recalcular_registro">Alterar e recalcular o hash do registro</option>
+                <option value="reescrever_cadeia">Reescrever toda a cadeia seguinte</option>
+              </select>
+            </div>
+            <div class="acoes"><button class="btn perigo" id="btnAdulterar">Simular alteração</button><button class="btn" id="btnRestaurar">Restaurar</button></div>
+          </div>
+        </div>
+        <div class="painel">
+          <h3>Verificar um pedido</h3><p class="desc">Verificação <b>recursiva</b> da cadeia curta de eventos de um pedido (caso-base: fim da lista de eventos).</p>
+          <div class="filtros"><input class="campo" id="pedHist" placeholder="${estado.fonte === 'bpi' ? 'ex.: 4507000466_00010' : 'ex.: P000001'}" style="min-width:260px"><button class="btn" id="btnVerPed">Verificar pedido</button></div>
+          <div id="resPed"></div>
+        </div>
+        <div class="painel">
+          <h3>Registros encadeados</h3><p class="desc">Cada bloco aponta para o hash do anterior. Ordem de ingestão dos eventos.</p>
+          <div id="cadeia"></div>
+        </div>${notaFonte()}`;
+      ligarSeletorFonte(() => { pagHist.offset = null; ultimaVerificacao = null; paginaHistorico(); });
+      $('#btnVerificar').addEventListener('click', verificarCadeia);
+      $('#btnAdulterar').addEventListener('click', async () => {
+        try {
+          const r = await api(comFonte('/api/historico/adulterar'), { corpo: { indice: Number($('#idxAdult').value), modo: $('#modoAdult').value } });
+          toast(`Registro #${r.indice} (${rotuloEvento(r.tipo)}) alterado em memória${r.campo ? ': campo ' + r.campo + ' reduzido em 10%' : ''}. Verifique a cadeia.`, 'erro');
+          pagHist.offset = Math.max(0, r.indice - 2);
+          atualizarSino();
+          await verificarCadeia();
+        } catch (e) { toast(e.message, 'erro'); }
+      });
+      $('#btnRestaurar').addEventListener('click', async () => {
+        const r = await api(comFonte('/api/historico/restaurar'), { corpo: {} });
+        toast(r.restaurado ? 'Registro original restaurado.' : 'Não havia alteração ativa.', 'ok');
+        atualizarSino();
+        await verificarCadeia();
+      });
+      $('#btnVerPed').addEventListener('click', async () => {
+        const id = $('#pedHist').value.trim();
+        if (!id) return;
+        const r = await api(comFonte('/api/historico/pedido?id=' + encodeURIComponent(id)));
+        $('#resPed').innerHTML = r.eventos.length ? blocoIntegridade(r) + linhaTempoEventos(r.eventos, r) : '<div class="alerta aviso">Nenhum evento encontrado para esse pedido.</div>';
+      });
+      await desenharCadeia();
+      renderVerificacao();
+    } catch (e) { falha(e); }
+  }
+
+  async function verificarCadeia() {
+    const b = $('#btnVerificar');
+    if (b) b.disabled = true;
+    try {
+      ultimaVerificacao = await api(comFonte('/api/historico/verificar'), { corpo: {} });
+      renderVerificacao();
+      await desenharCadeia();
+    } finally { if (b) b.disabled = false; }
+  }
+
+  function renderVerificacao() {
+    const alvo = $('#resultadoVerif');
+    if (!alvo) return;
+    const v = ultimaVerificacao;
+    if (!v) { alvo.innerHTML = '<div class="alerta info">Clique em verificar para recalcular a cadeia agora.</div>'; return; }
+    alvo.innerHTML = v.valido
+      ? `<div class="alerta ok"><b>Cadeia íntegra.</b> ${fmtN(v.verificados)} registros verificados em ${fmtN(v.duracaoMs, 1)} ms. Âncora confere.</div>`
+      : `<div class="alerta erro"><b>Inconsistência detectada</b> em ${fmtN(v.verificados)} registros (${fmtN(v.duracaoMs, 1)} ms):<ul style="margin:8px 0 0;padding-left:18px">${v.falhas.slice(0, 5).map((f) => `<li>${esc(f.mensagem)}</li>`).join('')}</ul></div>`;
+  }
+
+  async function desenharCadeia() {
+    const qs = pagHist.offset === null ? '?limite=12' : '?limite=12&offset=' + pagHist.offset;
+    const d = await api(comFonte('/api/historico' + qs));
+    pagHist.offset = d.offset;
+    const falhos = new Set((ultimaVerificacao && !ultimaVerificacao.valido) ? ultimaVerificacao.falhas.map((f) => f.indice) : []);
+    $('#kpiHist').innerHTML =
+      kpi('Registros na cadeia', fmtN(d.total), 'lista ligada · SHA-256') +
+      kpi('Âncora (hash final)', d.ancora ? d.ancora.hash.slice(0, 12) + '…' : '—', d.ancora ? 'registro #' + fmtN(d.ancora.indice) : '', true) +
+      kpi('Situação', d.alterado ? 'Alteração simulada' : 'Sem alteração ativa', d.alterado ? 'restaure após a demonstração' : 'dados originais');
+    $('#cadeia').innerHTML = `<div class="bloco-cadeia">${d.registros.map((r) => `
+      <div class="bloco ${falhos.has(r.indice) ? 'falha' : ''}">
+        <b>#${fmtN(r.indice)} · ${esc(rotuloEvento(r.tipo))}</b><br>
+        <span style="color:var(--texto-2)">${esc(r.pedidoId)} · ${esc(fmtData(r.data))}</span>
+        <div class="h">ant.: ${esc(r.hashAnterior.slice(0, 20))}…</div>
+        <div class="h" style="color:#cdb4ff">hash: ${esc(r.hash.slice(0, 20))}…</div>
+      </div>`).join('')}</div>
+      <div class="paginacao"><span>Registros ${fmtN(d.offset)}–${fmtN(d.offset + d.registros.length - 1)} de ${fmtN(d.total)}</span>
+      <span class="acoes"><button class="btn pequeno" data-h="0">« Início</button><button class="btn pequeno" data-h="${Math.max(0, d.offset - 12)}">‹ Anteriores</button><button class="btn pequeno" data-h="${Math.min(d.total - 1, d.offset + 12)}">Próximos ›</button><button class="btn pequeno" data-h="${Math.max(0, d.total - 12)}">Fim »</button></span></div>`;
+    $$('[data-h]').forEach((b) => b.addEventListener('click', () => { pagHist.offset = Number(b.dataset.h); desenharCadeia(); }));
+  }
+
+  // ---------------------------------------------------------------- RECUPERAÇÃO
+  async function paginaRecuperacao() {
+    carregando();
+    try {
+      const d = await api(comFonte('/api/recuperacao'));
+      const r = d.resumo;
+      estado.resumo = r;
+      const etapas = [
+        { nome: 'Sinalizado (suspeitas ativas)', valor: r.sinalizadoCentavos },
+        { nome: 'Confirmado pelo analista', valor: r.confirmadoCentavos },
+        { nome: 'Recuperado (simulado)', valor: r.recuperadoCentavos },
+      ];
+      vista.innerHTML = cabecalho('Recuperação de valor', 'Acompanhe separadamente o que foi sinalizado, o que foi confirmado e o que foi efetivamente recuperado. Ações comerciais são simuladas.', seletorFonte()) + `
+        <div class="grade-kpi">
+          ${kpi('Valor sinalizado', fmtCompacto(r.sinalizadoCentavos), fmtN(r.ocorrencias - r.porEstado.descartada) + ' ocorrência(s) não descartadas')}
+          ${kpi('Erros confirmados', fmtCompacto(r.confirmadoCentavos), fmtN(r.porEstado.confirmada + r.porEstado.resolvida) + ' ocorrência(s)', true)}
+          ${kpi('Valor recuperado', fmtCompacto(r.recuperadoCentavos), fmtN(r.porEstado.resolvida) + ' resolvida(s)')}
+          ${kpi('Taxa de recuperação', r.confirmadoCentavos ? fmtPct(r.recuperadoCentavos / r.confirmadoCentavos) : '—', 'recuperado ÷ confirmado')}
+        </div>
+        <div class="painel"><h3>Do sinalizado ao recuperado</h3><p class="desc">Cada etapa depende de decisão humana registrada no histórico verificável.</p>
+          ${graficoBarras(etapas.map((e) => ({ nome: e.nome, valor: e.valor, texto: fmtDinheiro(e.valor) })))}
+        </div>
+        <div class="painel"><h3>Erros confirmados e resolvidos</h3><p class="desc">Ordenados por impacto financeiro. Para confirmar novos erros, analise ocorrências em Investigações.</p>
+          ${d.itens.length ? `<div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Tipo</th><th class="num">Valor</th><th class="num">Recuperado</th><th>Situação</th><th></th></tr></thead><tbody>
+            ${d.itens.map((o) => `<tr><td class="mono">${esc(o.pedidoId)}</td><td>${selo('cat', o.rotulo)}</td><td class="num">${fmtDinheiro(o.valorCentavos)}</td><td class="num">${fmtDinheiro(o.valorRecuperadoCentavos)}</td><td>${seloEstado(o.estado)}</td><td><button class="btn pequeno" data-oc="${esc(o.id)}">${o.estado === 'confirmada' ? 'Registrar recuperação' : 'Detalhes'}</button></td></tr>`).join('')}
+          </tbody></table></div>` : '<div class="alerta info">Nenhum erro confirmado ainda. <a href="#/investigacoes">Analise a fila de ocorrências</a> para confirmar ou descartar suspeitas.</div>'}
+        </div>${notaFonte()}`;
+      ligarSeletorFonte(paginaRecuperacao);
+      $$('[data-oc]').forEach((b) => b.addEventListener('click', () => detalheOcorrencia(b.dataset.oc, paginaRecuperacao)));
+    } catch (e) { falha(e); }
+  }
+
+  // ---------------------------------------------------------------- RELATÓRIOS
+  async function paginaRelatorios() {
+    carregando();
+    try {
+      const d = await api('/api/relatorios');
+      const s = d.sintetico, m = s.metricas, rs = s.resumo;
+      const b = d.benchmark;
+      const nomes = {};
+      Object.keys(rs.porCategoria).forEach((k) => { nomes[k] = rs.porCategoria[k].rotulo; });
+      let html = cabecalho('Relatórios', 'Indicadores calculados a partir dos dados processados, validação contra o gabarito e medições reais de desempenho.',
+        `<div class="segmentado" role="group" aria-label="Tamanho da base sintética">${[100, 1000, 5000, 10000].map((n) => `<button data-n="${n}" class="${rs.pedidos === n ? 'ativo' : ''}">${fmtN(n)}</button>`).join('')}</div>
+         <a class="btn" href="/api/exportar/ocorrencias.csv?fonte=sintetico">Exportar CSV</a>
+         <button class="btn primario" id="btnBench" ${d.benchmarkRodando ? 'disabled' : ''}>Executar benchmark</button>`);
+
+      html += `<div class="grade-kpi">
+        ${kpi('Precisão', fmtPct(m.precisao, 2), fmtN(m.vp) + ' VP · ' + fmtN(m.fp) + ' FP', true)}
+        ${kpi('Recall (sensibilidade)', fmtPct(m.recall, 2), fmtN(m.fn) + ' falso(s) negativo(s)')}
+        ${kpi('F1-score', fmtN(m.f1, 4), 'base sintética de ' + fmtN(rs.pedidos) + ' pedidos')}
+        ${kpi('Erro monetário absoluto', fmtDinheiro(m.erroMonetarioAbsolutoCentavos, 'sintetico'), 'detectado ' + fmtCompacto(m.valorDetectadoVPCentavos, 'sintetico') + ' · gabarito ' + fmtCompacto(m.valorGabaritoCentavos, 'sintetico'))}
+      </div>
+      <div class="painel"><h3>Validação por tipo de divergência</h3><p class="desc">Comparação dos pares (pedido, tipo) detectados com o gabarito independente (semente ${esc(s.gabarito.semente)}). Exceções legítimas inseridas — entregas parciais, eventos reprocessados, fretes autorizados e arredondamentos — não devem ser sinalizadas.</p>
+        <div class="tabela-wrap"><table><thead><tr><th>Tipo</th><th class="num">VP</th><th class="num">FP</th><th class="num">FN</th><th class="num">Precisão</th><th class="num">Recall</th><th class="num">Valor detectado</th></tr></thead><tbody>
+        ${Object.keys(m.porCategoria).map((k) => { const c = m.porCategoria[k]; const p = c.vp + c.fp ? c.vp / (c.vp + c.fp) : 1; const rc = c.vp + c.fn ? c.vp / (c.vp + c.fn) : 1; return `<tr><td>${esc(nomes[k] || k)}</td><td class="num">${fmtN(c.vp)}</td><td class="num">${fmtN(c.fp)}</td><td class="num">${fmtN(c.fn)}</td><td class="num">${fmtPct(p)}</td><td class="num">${fmtPct(rc)}</td><td class="num">${rs.porCategoria[k] ? fmtDinheiro(rs.porCategoria[k].valorCentavos, 'sintetico') : '—'}</td></tr>`; }).join('')}
+        </tbody></table></div>
+        <p class="nota-fonte">Também foram ignorados ${fmtN(rs.reprocessadosIgnorados)} evento(s) de fatura reprocessados (mesmo identificador), controlados com Set. Resultado obtido em cenário controlado, em que as regras do auditor conhecem os tipos de erro simulados; não representa a precisão esperada em operações reais.</p>
+      </div>`;
+
+      if (b) {
+        const max = b.resultados[b.resultados.length - 1];
+        html += `<div class="painel"><h3>Desempenho por volume</h3><p class="desc">Executado em ${esc(fmtDataHora(b.executadoEm))} · Node ${esc(b.ambiente.node)} · ${esc(b.ambiente.cpu)} · mediana de ${b.repeticoes} repetições.</p>
+          <div class="tabela-wrap"><table><thead><tr><th class="num">Pedidos</th><th class="num">Geração</th><th class="num">Índices (Map)</th><th class="num">Auditoria</th><th class="num">Histórico (hash)</th><th class="num">Verificação</th><th class="num">Memória (heap)</th><th class="num">Ocorrências</th><th class="num">F1</th><th>Alteração detectada</th></tr></thead><tbody>
+          ${b.resultados.map((r) => `<tr><td class="num">${fmtN(r.n)}</td><td class="num">${fmtN(r.geracaoMs, 1)} ms</td><td class="num">${fmtN(r.indiceMs, 2)} ms</td><td class="num">${fmtN(r.auditoriaMs, 1)} ms</td><td class="num">${fmtN(r.historicoMs, 1)} ms</td><td class="num">${fmtN(r.verificacaoMs, 1)} ms</td><td class="num">${fmtN(r.memoriaMB, 1)} MB</td><td class="num">${fmtN(r.ocorrencias)}</td><td class="num">${fmtN(r.f1, 4)}</td><td>${r.adulteracaoDetectada ? selo('valido', 'sim') : selo('invalido', 'não')}</td></tr>`).join('')}
+          </tbody></table></div></div>
+          <div class="duas-col" style="margin-bottom:22px">
+            <div class="painel"><h3>Busca: Array × Map</h3><p class="desc">${fmtN(max.consultas)} consultas de contrato por id em cada base. Tempo total (ms).</p>
+              <div class="legenda"><span><i style="background:var(--serie-2)"></i>Array (sequencial, O(m))</span><span><i style="background:var(--roxo)"></i>Map (hash, O(1) médio)</span></div>
+              <div class="barras">${b.resultados.map((r) => { const mx = Math.max.apply(null, b.resultados.map((x) => x.buscaArrayMs)); return `
+                <div class="barra-linha" data-dica="${fmtN(r.n)} pedidos — Array: ${fmtN(r.buscaArrayMs, 2)} ms · Map: ${fmtN(r.buscaMapMs, 2)} ms"><span class="nome">${fmtN(r.n)} pedidos · Array</span><span class="barra-trilho"><i class="s2" style="width:${Math.max(0.4, r.buscaArrayMs / mx * 100)}%"></i></span><span class="valor">${fmtN(r.buscaArrayMs, 2)} ms</span></div>
+                <div class="barra-linha" data-dica="${fmtN(r.n)} pedidos — Map: ${fmtN(r.buscaMapMs, 2)} ms"><span class="nome">${fmtN(r.n)} pedidos · Map</span><span class="barra-trilho"><i style="width:${Math.max(0.4, r.buscaMapMs / mx * 100)}%"></i></span><span class="valor">${fmtN(r.buscaMapMs, 2)} ms</span></div>`; }).join('')}</div>
+              <p class="nota-fonte">Busca de ${fmtN(max.contratos)} contratos. O Map inclui ${fmtN(max.indiceMs, 2)} ms de construção do índice na maior base.</p>
+            </div>
+            <div class="painel"><h3>Fila própria × Array.shift</h3><p class="desc">Enfileirar e depois retirar ${fmtN(max.filaItens)} itens (10 × o tamanho da maior base).</p>
+              ${graficoBarras([{ nome: 'Fila ligada (O(1))', valor: max.filaMs, texto: fmtN(max.filaMs, 2) + ' ms' }, { nome: 'Array + shift (O(n))', valor: max.arrayShiftMs, texto: fmtN(max.arrayShiftMs, 2) + ' ms', classe: 's2' }])}
+              <p class="nota-fonte">Em volumes pequenos as diferenças ficam perto do ruído de medição; os números exibidos são as medições obtidas, sem ajuste.</p>
+            </div>
+          </div>`;
+      } else {
+        html += '<div class="alerta info">Nenhum benchmark registrado ainda. Clique em “Executar benchmark” (100, 1.000, 5.000 e 10.000 pedidos).</div>';
+      }
+
+      if (d.bpi && d.bpi.diagnostico) {
+        const g = d.bpi.diagnostico, rb = d.bpi.resumo;
+        const regras = Object.keys(g.regras).map((k) => ({ k, q: g.regras[k] })).sort((a, b2) => b2.q - a.q);
+        const rotulosBpi = { alteracao_preco_posterior: 'Alteração posterior de preço', alteracao_quantidade_posterior: 'Alteração posterior de quantidade', faturamento_acima_recebido: 'Faturado acima do recebido', fatura_antes_recebimento: 'Fatura antes do recebimento', pagamento_multiplo: 'Compensação múltipla de fatura', fatura_cancelada: 'Fatura cancelada/estornada', data_inconsistente: 'Data de evento inconsistente' };
+        html += `<div class="painel"><h3>Diagnóstico exploratório — BPI Challenge 2019 (base completa)</h3>
+          <p class="desc">${esc(g.arquivo)} · ${fmtN(g.casos)} casos · ${fmtN(g.eventos)} eventos · ${fmtN(g.fornecedores)} fornecedores · ${fmtN(g.empresas)} empresas · eventos de ${fmtData(g.dataMin)} a ${fmtData(g.dataMax)}. Amostra analisada: ${fmtN(g.amostra.tamanho)} casos (${fmtN(g.amostra.eventos)} eventos), ${esc(g.amostra.metodo)}, semente ${esc(g.amostra.semente)}.</p>
+          <div class="duas-col">
+            <div><h4 style="margin:0 0 10px;font-weight:500">Casos por regra (base completa)</h4>${graficoBarras(regras.map((r2) => ({ nome: rotulosBpi[r2.k] || r2.k, valor: r2.q, texto: fmtN(r2.q) + ' · ' + fmtPct(r2.q / g.casos), dica: `${rotulosBpi[r2.k] || r2.k}: ${fmtN(r2.q)} de ${fmtN(g.casos)} casos` })))}
+              <p class="nota-fonte">${fmtN(g.casosComOcorrencia)} casos (${fmtPct(g.casosComOcorrencia / g.casos)}) com ao menos uma inconsistência observável. Na amostra: ${fmtN(rb.suspeitos)} de ${fmtN(rb.pedidos)}.</p></div>
+            <div><h4 style="margin:0 0 10px;font-weight:500">Atividades mais frequentes</h4>${graficoBarras(g.atividades.slice(0, 10).map((a) => ({ nome: a.atividade, valor: a.qtd, texto: fmtN(a.qtd) })))}</div>
+          </div>
+          <p class="nota-fonte">Valores monetários do log foram anonimizados pelos organizadores e não representam prejuízos reais. Regras do log real identificam padrões que merecem análise; não confirmam erro.</p>
+        </div>`;
+      } else {
+        html += '<div class="alerta aviso">Amostra real BPI 2019 ainda não importada. Rode <code>npm run importar-bpi</code> após baixar o arquivo XES.</div>';
+      }
+      vista.innerHTML = html;
+
+      $$('[data-n]').forEach((bt) => bt.addEventListener('click', async () => {
+        if (bt.classList.contains('ativo')) return;
+        bt.disabled = true;
+        try {
+          await api('/api/base', { corpo: { n: Number(bt.dataset.n) } });
+          toast('Base sintética recarregada com ' + fmtN(Number(bt.dataset.n)) + ' pedidos.', 'ok');
+          atualizarSino();
+          paginaRelatorios();
+        } catch (e) { toast(e.message, 'erro'); bt.disabled = false; }
+      }));
+      $('#btnBench').addEventListener('click', async (e) => {
+        e.target.disabled = true;
+        e.target.textContent = 'Executando… (pode levar ~1 min)';
+        try { await api('/api/relatorios/benchmark', { corpo: {} }); toast('Benchmark concluído.', 'ok'); paginaRelatorios(); } catch (err) { toast(err.message, 'erro'); e.target.disabled = false; e.target.textContent = 'Executar benchmark'; }
+      });
+    } catch (e) { falha(e); }
+  }
+
+  // ---------------------------------------------------------------- ETAPAS DO FLUXO (páginas explicativas)
+  const ETAPAS = [
+    { chave: 'pedido', nome: 'Pedido', icone: 'fluxo_pedido.png' },
+    { chave: 'faturamento', nome: 'Faturamento', icone: 'fluxo_faturamento.png' },
+    { chave: 'validacao', nome: 'Validação', icone: 'fluxo_validacao.png' },
+    { chave: 'recuperacao', nome: 'Recuperação de valor', icone: 'fluxo_recuperacao.png' },
+  ];
+
+  function blocoTexto(titulo, html) {
+    return `<div class="painel"><h3>${esc(titulo)}</h3><div class="texto-etapa">${html}</div></div>`;
+  }
+
+  function comparativoExemplo(ex) {
+    if (!ex) return '<div class="vazio">Sem exemplo disponível.</div>';
+    if (ex.caso) {
+      const c = ex.caso;
+      return `<p>Item <b class="mono">${esc(c.id)}</b> · ${esc(c.fornecedorNome)} · ${esc(c.categoriaItem)}</p>
+        <div class="tabela-wrap"><table><thead><tr><th>Data</th><th>Evento</th><th class="num">Valor acumulado*</th></tr></thead><tbody>
+        ${c.eventos.slice(0, 10).map((e) => `<tr><td>${esc(fmtDataHora(e.data))}</td><td>${esc(e.atividade)}</td><td class="num">${fmtDinheiro(e.valorCentavos)}</td></tr>`).join('')}
+        </tbody></table></div>`;
+    }
+    const p = ex.pedido, v = ex.vigente, f = p.faturas[0];
+    const linha = (rot, a, b) => `<tr><td>${rot}</td><td class="num">${a}</td><td class="num" style="${a !== b ? 'color:#ffa3a3;font-weight:600' : ''}">${b}</td></tr>`;
+    return `<p>Pedido <b class="mono">${esc(p.id)}</b> · ${esc(ex.fornecedor.nome)} · ${esc(ex.produto.nome)}</p>
+      <div class="tabela-wrap"><table><thead><tr><th></th><th class="num">Combinado no contrato</th><th class="num">Cobrado na nota ${esc(f.id)}</th></tr></thead><tbody>
+      ${linha('Quantidade', fmtN(p.quantidade), fmtN(f.quantidade))}
+      ${linha('Preço unitário', fmtDinheiro(v.precoUnit), fmtDinheiro(f.precoUnit))}
+      ${linha('Desconto', v.descontoPct + '%', f.descontoPct + '%')}
+      ${linha('Frete', fmtDinheiro(v.freteCentavos), fmtDinheiro(f.freteCentavos))}
+      ${linha('<b>Total</b>', fmtDinheiro(ex.linha.esperadoCentavos), fmtDinheiro(ex.linha.faturadoCentavos))}
+      </tbody></table></div>`;
+  }
+
+  async function paginaEtapa(params, chave) {
+    const idx = Math.max(0, ETAPAS.findIndex((e) => e.chave === chave));
+    const etapa = ETAPAS[idx];
+    carregando();
+    let d;
+    try { d = await api(comFonte('/api/etapas')); } catch (e) { falha(e); return; }
+    const r = d.resumo, bpi = estado.fonte === 'bpi';
+    estado.resumo = r;
+    const oc = d.exemplo && d.exemplo.ocorrencias[0];
+
+    let conteudo = '';
+    if (etapa.chave === 'pedido') {
+      conteudo = `
+        <div class="grade-kpi">
+          ${kpi(bpi ? 'Itens de pedido' : 'Pedidos de compra', fmtN(d.pedido.pedidos), bpi ? 'amostra real BPI 2019' : 'base simulada', true)}
+          ${bpi ? kpi('Eventos registrados', fmtN(d.pedido.eventos), 'criação, recebimento, fatura, pagamento…') : kpi('Contratos negociados', fmtN(d.pedido.contratos), fmtN(d.pedido.contratosComReajuste) + ' com reajuste autorizado')}
+          ${kpi('Fornecedores', fmtN(d.pedido.fornecedores), bpi ? fmtN(d.pedido.compradores) + ' empresas compradoras' : fmtN(d.pedido.compradores) + ' unidades compradoras')}
+          ${kpi(bpi ? 'Valor dos itens' : 'Valor negociado', fmtCompacto(r.volumeNegociadoCentavos), bpi ? 'EUR anonimizado' : fmtN(d.pedido.unidades) + ' unidades compradas')}
+        </div>
+        <div class="duas-col" style="margin-bottom:22px">
+          ${blocoTexto('O que acontece nesta etapa', `
+            <p>Tudo começa na <b>negociação</b>: comprador e fornecedor fecham um contrato com <b>preço, desconto e frete</b>. Depois a empresa emite <b>pedidos</b> usando esse contrato.</p>
+            <p>O ME ValueChain guarda o que foi combinado, inclusive as <b>versões</b> do contrato (por exemplo, um reajuste autorizado em julho). É contra esse combinado que tudo será conferido depois.</p>
+            <p class="destaque-etapa">Pergunta que esta etapa responde: <b>“O que exatamente foi combinado para esta compra?”</b></p>`)}
+          ${blocoTexto('Como o sistema faz', `
+            <ul>
+              <li>Cada contrato, fornecedor e pedido é um <b>objeto</b>; as listas ficam em <b>arrays</b>.</li>
+              <li>Contratos e pedidos são indexados num <b>Map</b>: achar o contrato de um pedido é instantâneo, em vez de percorrer a lista inteira.</li>
+              <li>A versão do contrato válida na data do pedido é encontrada por <b>busca binária recursiva</b>.</li>
+              <li>Na empresa real, esses dados viriam do sistema de compras (ERP / plataforma do Mercado Eletrônico).</li>
+            </ul>`)}
+        </div>
+        ${blocoTexto(bpi ? 'Exemplo da base real' : 'Exemplo: o que foi combinado em um pedido', comparativoExemplo(d.exemplo))}`;
+    } else if (etapa.chave === 'faturamento') {
+      conteudo = `
+        <div class="grade-kpi">
+          ${kpi('Notas / faturas', fmtN(d.faturamento.faturas), 'registradas na base', true)}
+          ${kpi('Recebimentos', fmtN(d.faturamento.recebimentos), 'entregas conferidas no almoxarifado')}
+          ${kpi('Pagamentos', fmtN(d.faturamento.pagamentos), bpi ? 'compensações de fatura' : 'quitações de fatura')}
+          ${bpi ? kpi('Valor dos itens', fmtCompacto(r.volumeFaturadoCentavos), 'EUR anonimizado') : kpi('Cobrado a mais', fmtCompacto(r.volumeFaturadoCentavos - r.volumeNegociadoCentavos), 'faturado ' + fmtCompacto(r.volumeFaturadoCentavos) + ' × combinado ' + fmtCompacto(r.volumeNegociadoCentavos))}
+        </div>
+        <div class="duas-col" style="margin-bottom:22px">
+          ${blocoTexto('O que acontece nesta etapa', `
+            <p>O fornecedor <b>entrega</b> a mercadoria, emite a <b>nota fiscal</b> e a empresa <b>paga</b>. É aqui que os problemas aparecem: preço diferente, desconto esquecido, frete cobrado, quantidade a mais, nota repetida.</p>
+            <p>O sistema compara, item por item, <b>combinado × entregue × cobrado × pago</b>. Tudo em centavos inteiros, para não haver erro de arredondamento.</p>
+            <p class="destaque-etapa">Pergunta que esta etapa responde: <b>“O que foi cobrado e pago bate com o combinado?”</b></p>`)}
+          ${blocoTexto('Cuidados para não acusar errado', `
+            <ul>
+              ${bpi ? '' : `<li><b>${fmtN(d.faturamento.reprocessados)}</b> notas chegaram duplicadas por falha de sistema (mesmo número). Um <b>Set</b> reconhece e ignora: não é cobrança em dobro.</li>
+              <li><b>${fmtN(d.faturamento.entregasParciais)}</b> pedidos foram entregues em partes, com duas notas corretas: <b>não</b> são marcados como duplicidade.</li>
+              <li><b>${fmtN(d.faturamento.excecoesAutorizadas)}</b> pedidos têm frete extra <b>autorizado</b>: também não são marcados.</li>`}
+              <li>Diferenças de até 5 centavos (arredondamento) são toleradas.</li>
+              <li>Reajustes de preço só são aceitos se a nova versão do contrato já valia na data do pedido.</li>
+            </ul>`)}
+        </div>
+        ${blocoTexto('Exemplo: combinado × cobrado', comparativoExemplo(d.exemplo) + (oc ? `<div class="evidencia" style="margin-top:14px"><b>${esc(oc.rotulo)}:</b> ${esc(oc.evidencia)}</div>` : ''))}`;
+    } else if (etapa.chave === 'validacao') {
+      const cats = Object.keys(r.porCategoria).map((k) => r.porCategoria[k]).sort((a, b) => b.qtd - a.qtd);
+      conteudo = `
+        <div class="grade-kpi">
+          ${kpi('Compras conferidas', fmtN(r.pedidos), fmtN(r.conformes) + ' sem nenhum problema')}
+          ${kpi('Suspeitas encontradas', fmtN(r.ocorrencias), fmtN(r.suspeitos) + ' pedidos envolvidos', true)}
+          ${kpi('Aguardando análise', fmtN(r.filaPendentes), 'na fila, por ordem de chegada')}
+          ${kpi('Erros confirmados', fmtN(r.porEstado.confirmada + r.porEstado.resolvida), fmtN(r.porEstado.descartada) + ' descartadas pelo analista')}
+        </div>
+        <div class="duas-col" style="margin-bottom:22px">
+          ${blocoTexto('O que acontece nesta etapa', `
+            <p>Cada diferença encontrada vira uma <b>suspeita</b>, nunca uma acusação. Ela entra numa <b>fila</b> e um analista humano decide:</p>
+            <ul>
+              <li><b>Confirmar o erro</b>: o fornecedor cobrou errado de fato;</li>
+              <li><b>Descartar</b>: havia explicação válida (ex.: aumento combinado por e-mail).</li>
+            </ul>
+            <p>Toda decisão fica registrada no <b>histórico verificável</b>, com quem decidiu e quando, e não pode ser apagada escondido.</p>
+            <p class="destaque-etapa">Pergunta que esta etapa responde: <b>“Isso é erro mesmo ou tem explicação?”</b></p>`)}
+          ${blocoTexto('Tipos de problema encontrados agora', graficoBarras(cats.map((c) => ({ nome: c.rotulo, valor: c.qtd, texto: fmtN(c.qtd), dica: `${c.rotulo}: ${fmtN(c.qtd)} · ${fmtDinheiro(c.valorCentavos)}` }))))}
+        </div>
+        ${blocoTexto('Como o sistema faz', `<ul>
+          <li>A <b>fila</b> foi programada do zero (sem usar classes): quem entra primeiro é analisado primeiro, e inserir/retirar é instantâneo, mesmo com milhares de itens.</li>
+          <li>Também existe a visão <b>“maior impacto”</b>, que ordena pelo valor, para o analista priorizar sem bagunçar a fila.</li>
+          <li>Cada evento vai para uma <b>lista ligada</b> em que cada registro guarda o código (hash SHA-256) do anterior: alterar algo no passado quebra a corrente e é detectado.</li>
+        </ul>`)}`;
+    } else {
+      const taxa = r.confirmadoCentavos ? r.recuperadoCentavos / r.confirmadoCentavos : 0;
+      conteudo = `
+        <div class="grade-kpi">
+          ${kpi('1. Apontado pelo sistema', fmtCompacto(r.sinalizadoCentavos), bpi ? 'exposição (EUR anonimizado)' : fmtPct(r.sinalizadoCentavos / (r.volumeNegociadoCentavos || 1), 2) + ' do valor negociado')}
+          ${kpi('2. Confirmado como erro', fmtCompacto(r.confirmadoCentavos), 'após análise humana', true)}
+          ${kpi('3. Recuperado', fmtCompacto(r.recuperadoCentavos), r.confirmadoCentavos ? fmtPct(taxa) + ' do confirmado' : 'ainda nada confirmado')}
+          ${kpi('Casos resolvidos', fmtN(r.porEstado.resolvida), fmtN(r.porEstado.confirmada) + ' confirmados aguardando')}
+        </div>
+        <div class="duas-col" style="margin-bottom:22px">
+          ${blocoTexto('O que acontece nesta etapa', `
+            <p>Com o erro confirmado, a empresa <b>cobra o fornecedor</b>: pede estorno, desconto na próxima nota ou devolução do pagamento em dobro. Quando o dinheiro volta, o analista registra o <b>valor recuperado</b>.</p>
+            <p>O sistema mostra os três números separados para não enganar ninguém: <b>apontado</b> não é perda comprovada; <b>confirmado</b> não é dinheiro de volta.</p>
+            <p class="destaque-etapa">Pergunta que esta etapa responde: <b>“Quanto dinheiro a empresa protegeu de fato?”</b></p>`)}
+          ${blocoTexto('Do apontado ao recuperado', graficoBarras([
+            { nome: 'Apontado', valor: r.sinalizadoCentavos, texto: fmtCompacto(r.sinalizadoCentavos) },
+            { nome: 'Confirmado', valor: r.confirmadoCentavos, texto: fmtCompacto(r.confirmadoCentavos) },
+            { nome: 'Recuperado', valor: r.recuperadoCentavos, texto: fmtCompacto(r.recuperadoCentavos) },
+          ]) + '<p class="nota-fonte">No protótipo, a cobrança ao fornecedor é simulada: o analista informa o valor recebido.</p>')}
+        </div>`;
+    }
+
+    const anterior = ETAPAS[idx - 1], proxima = ETAPAS[idx + 1];
+    const destino = { pedido: ['#/pedidos', 'Ver todos os pedidos'], faturamento: ['#/pedidos?ordem=divergencia', 'Ver pedidos com maior diferença'], validacao: ['#/investigacoes', 'Ir para a fila de investigações'], recuperacao: ['#/recuperacao', 'Acompanhar recuperação'] }[etapa.chave];
+    vista.innerHTML = `
+      <div class="etapas-trilha" role="tablist" aria-label="Etapas do fluxo">
+        ${ETAPAS.map((e, i) => `<a href="#/etapa/${e.chave}" class="etapa-passo ${i === idx ? 'ativo' : ''} ${i < idx ? 'feito' : ''}" role="tab" aria-selected="${i === idx}">
+          <span class="caixa"><img src="/assets/icons/${e.icone}" alt=""></span><span><small>Etapa ${i + 1}</small>${esc(e.nome)}</span></a>`).join('<span class="etapa-liga"></span>')}
+      </div>
+      ${cabecalho('Etapa ' + (idx + 1) + ' · ' + etapa.nome, {
+        pedido: 'Onde nasce o combinado: contratos, versões e pedidos de compra.',
+        faturamento: 'Onde o combinado é comparado com o que foi entregue, cobrado e pago.',
+        validacao: 'Onde as diferenças viram suspeitas e um analista decide se são erros.',
+        recuperacao: 'Onde o erro confirmado vira dinheiro de volta para a empresa.',
+      }[etapa.chave], seletorFonte())}
+      ${conteudo}
+      <div class="etapa-nav">
+        ${anterior ? `<a class="btn" href="#/etapa/${anterior.chave}">‹ ${esc(anterior.nome)}</a>` : '<a class="btn" href="#/inicio">‹ Início</a>'}
+        <a class="btn primario" href="${destino[0]}">${esc(destino[1])}</a>
+        ${proxima ? `<a class="btn" href="#/etapa/${proxima.chave}">${esc(proxima.nome)} ›</a>` : '<a class="btn" href="#/relatorios">Relatórios ›</a>'}
+      </div>
+      ${notaFonte()}`;
+    ligarSeletorFonte(() => paginaEtapa(params, chave));
+  }
+
+  // ---------------------------------------------------------------- roteador
+  const ROTAS = {
+    inicio: paginaInicio,
+    investigacoes: paginaInvestigacoes,
+    pedidos: paginaPedidos,
+    historico: paginaHistorico,
+    recuperacao: paginaRecuperacao,
+    relatorios: paginaRelatorios,
+    etapa: paginaEtapa,
+  };
+
+  function rotear() {
+    const hash = location.hash.replace(/^#\/?/, '') || 'inicio';
+    const [caminho, qs] = hash.split('?');
+    const [nome, sub] = caminho.split('/');
+    const rota = ROTAS[nome] ? nome : 'inicio';
+    fecharGaveta();
+    fecharMenus();
+    $('#sidebar').classList.remove('aberta');
+    $$('.nav a').forEach((a) => {
+      const ativo = a.dataset.rota === rota || (rota === 'etapa' && a.dataset.rota === 'inicio');
+      a.classList.toggle('ativo', ativo);
+      if (ativo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    document.title = (rota === 'inicio' || rota === 'etapa' ? '' : $(`.nav a[data-rota="${rota}"]`) ? $(`.nav a[data-rota="${rota}"]`).textContent.trim() + ' — ' : 'Recuperação — ') + 'ME ValueChain';
+    window.scrollTo(0, 0);
+    ROTAS[rota](new URLSearchParams(qs || ''), sub);
+  }
+
+  async function iniciar() {
+    try {
+      const me = await api('/api/me');
+      estado.usuario = me.usuario;
+      $('#btnAvatar').textContent = me.usuario.sigla;
+      const r = await api('/api/resumo?fonte=sintetico');
+      estado.resumo = r;
+      if (!r.disponivelBpi && estado.fonte === 'bpi') estado.fonte = 'sintetico';
+    } catch (e) { return; }
+    atualizarSino();
+    window.addEventListener('hashchange', rotear);
+    rotear();
+    if (!localStorage.getItem('vc_tour_visto')) setTimeout(iniciarTour, 900);
+  }
+  iniciar();
+})();

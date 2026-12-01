@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ME ValueChain</title>
+  <link rel="icon" href="/assets/logo-me.png">
+  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="marca" href="#/inicio" aria-label="ME ValueChain — início">
+        <img src="/assets/logo-me.png" alt="">
+        <span class="marca-texto">
+          <span class="marca-nome">ValueChain</span>
+          <span class="marca-sub">Mercado Eletrônico</span>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Navegação principal">
+        <a href="#/inicio" data-rota="inicio"><img src="/assets/icons/menu_inicio.png" alt="">Início</a>
+        <a href="#/investigacoes" data-rota="investigacoes"><img src="/assets/icons/menu_investigacoes.png" alt="">Investigações</a>
+        <a href="#/pedidos" data-rota="pedidos"><img src="/assets/icons/menu_pedidos.png" alt="">Pedidos</a>
+        <a href="#/historico" data-rota="historico"><img src="/assets/icons/menu_historico.png" alt="">Histórico Verificável</a>
+        <a href="#/relatorios" data-rota="relatorios"><img src="/assets/icons/menu_relatorios.png" alt="">Relatórios</a>
+      </nav>
+      <svg class="sidebar-marca-dagua" viewBox="0 0 240 140" aria-hidden="true">
+        <g fill="none" stroke="#2c2b37" stroke-width="2" stroke-linejoin="round">
+          <path d="M14 132 L52 20 L74 20 L96 80 L140 20 L162 20 L124 132 L102 132 L124 66 L90 112 L76 112 L60 66 L38 132 Z"/>
+          <path d="M150 20 L238 20 L230 42 L168 42 L162 62 L222 62 L215 84 L155 84 L149 106 L211 106 L203 128 L120 128"/>
+        </g>
+      </svg>
+      <div class="sidebar-canto" aria-hidden="true"></div>
+    </aside>
+
+    <main class="principal" id="principal">
+      <button class="btn-menu" id="btnMenu" aria-label="Abrir menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <header class="topo">
+        <button class="sino" id="btnSino" aria-label="Notificações" aria-haspopup="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="ponto" id="pontoSino"></span>
+        </button>
+        <span class="divisor"></span>
+        <button class="avatar" id="btnAvatar" aria-label="Conta do usuário" aria-haspopup="true">ME</button>
+        <div class="menu-suspenso" id="menuNotificacoes" hidden></div>
+        <div class="menu-suspenso usuario" id="menuUsuario" hidden></div>
+      </header>
+      <div class="conteudo" id="vista"></div>
+    </main>
+  </div>
+  <div class="dica" id="dica" hidden></div>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar — ME ValueChain</title>
+  <link rel="icon" href="/assets/logo-me.png">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="login-pagina">
+    <section class="login-esq">
+      <a class="marca" href="/login" aria-label="ME ValueChain">
+        <img src="/assets/logo-me.png" alt="">
+        <span class="marca-texto"><span class="marca-nome">ValueChain</span><span class="marca-sub">Mercado Eletrônico</span></span>
+      </a>
+
+      <form class="login-cartao" id="formEntrar" novalidate>
+        <h1>Bem-vindo de volta</h1>
+        <p>Entre para acessar a central de inteligência que protege o valor das suas negociações.</p>
+        <label class="rotulo-campo" for="email">E-mail</label>
+        <input class="campo" id="email" name="email" type="email" autocomplete="username" required placeholder="voce@empresa.com">
+        <label class="rotulo-campo" for="senha">Senha</label>
+        <div class="campo-senha">
+          <input class="campo" id="senha" name="senha" type="password" autocomplete="current-password" required placeholder="Sua senha">
+          <button type="button" data-alternar="senha">Mostrar</button>
+        </div>
+        <div class="erro-form" id="erroEntrar" role="alert"></div>
+        <button class="btn primario" type="submit">Entrar</button>
+        <div class="login-troca">Ainda não tem conta? <button type="button" id="irCadastro">Criar conta</button></div>
+        <button type="button" class="login-demo" id="preencherDemo">Acesso de demonstração — <b>clique para preencher</b><br><code>auditor@valuechain.local</code> · senha <code>ValueChain@2026</code></button>
+      </form>
+
+      <form class="login-cartao" id="formCadastro" novalidate hidden>
+        <h1>Criar conta</h1>
+        <p>Cadastre-se para investigar divergências e acompanhar a recuperação de valor.</p>
+        <label class="rotulo-campo" for="cNome">Nome</label>
+        <input class="campo" id="cNome" type="text" autocomplete="name" required maxlength="80">
+        <label class="rotulo-campo" for="cEmail">E-mail</label>
+        <input class="campo" id="cEmail" type="email" autocomplete="email" required>
+        <label class="rotulo-campo" for="cSenha">Senha (mín. 8 caracteres, com letras e números)</label>
+        <div class="campo-senha">
+          <input class="campo" id="cSenha" type="password" autocomplete="new-password" required minlength="8">
+          <button type="button" data-alternar="cSenha">Mostrar</button>
+        </div>
+        <div class="erro-form" id="erroCadastro" role="alert"></div>
+        <button class="btn primario" type="submit">Criar conta e entrar</button>
+        <div class="login-troca">Já tem conta? <button type="button" id="irEntrar">Entrar</button></div>
+      </form>
+    </section>
+
+    <section class="login-dir" aria-hidden="true">
+      <svg class="onda" viewBox="0 0 800 900" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#7c4dff" stop-opacity="0"/><stop offset=".5" stop-color="#9a6cf0" stop-opacity=".9"/><stop offset="1" stop-color="#7c4dff" stop-opacity=".2"/></linearGradient>
+          <linearGradient id="lf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b45c2" stop-opacity=".28"/><stop offset="1" stop-color="#6b45c2" stop-opacity="0"/></linearGradient>
+        </defs>
+        <path d="M0 720 C 200 680, 380 560, 520 430 S 720 230, 800 200 L 800 900 L 0 900 Z" fill="url(#lf)"/>
+        <path d="M0 720 C 200 680, 380 560, 520 430 S 720 230, 800 200" fill="none" stroke="url(#lg)" stroke-width="2"/>
+      </svg>
+      <img class="robo-login" src="/assets/robo.png" alt="">
+      <div class="frase">Rastreie, valide e recupere valor em toda a cadeia de compras.</div>
+    </section>
+  </div>
+  <script src="/js/login.js"></script>
+</body>
+</html>
