@@ -448,7 +448,7 @@
   }, true);
 
   // ---------------------------------------------------------------- INVESTIGAÇÕES
-  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1 };
+  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, valorMin: '', valorMax: '' };
 
   async function paginaInvestigacoes(params) {
     carregando();
@@ -479,6 +479,8 @@
             <input class="campo" id="fBusca" type="search" placeholder="Buscar pedido, fornecedor ou tipo" value="${esc(filtrosOc.busca)}" style="flex:1;min-width:220px">
             <select class="campo" id="fCategoria"><option value="">Todos os tipos</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosOc.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
             <select class="campo" id="fEstado"><option value="">Todas as situações</option>${Object.keys(ROTULO_ESTADO).map((e) => `<option value="${e}" ${filtrosOc.estado === e ? 'selected' : ''}>${ROTULO_ESTADO[e]}</option>`).join('')}</select>
+            <input class="campo campo-valor" id="fMin" type="number" min="0" step="0.01" placeholder="R$ mín." value="${esc(filtrosOc.valorMin)}" aria-label="Valor mínimo">
+            <input class="campo campo-valor" id="fMax" type="number" min="0" step="0.01" placeholder="R$ máx." value="${esc(filtrosOc.valorMax)}" aria-label="Valor máximo">
             <div class="segmentado"><button data-ordem="fila" class="${filtrosOc.ordem === 'fila' ? 'ativo' : ''}">Ordem da fila</button><button data-ordem="impacto" class="${filtrosOc.ordem === 'impacto' ? 'ativo' : ''}">Maior impacto</button></div>
           </div>
           <div id="tabelaOc"></div>
@@ -497,6 +499,7 @@
       });
       $('#fBusca').addEventListener('input', debounce((e) => { filtrosOc.busca = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); }, 250));
       $('#fCategoria').addEventListener('change', (e) => { filtrosOc.categoria = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
+      ['fMin', 'fMax'].forEach((idc) => $('#' + idc).addEventListener('input', debounce((e) => { filtrosOc[idc === 'fMin' ? 'valorMin' : 'valorMax'] = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); }, 350)));
       $('#fEstado').addEventListener('change', (e) => { filtrosOc.estado = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
       $$('[data-ordem]').forEach((b) => b.addEventListener('click', () => {
         filtrosOc.ordem = b.dataset.ordem; filtrosOc.pagina = 1;
@@ -511,7 +514,7 @@
   async function tabelaOcorrencias() {
     const alvo = $('#tabelaOc');
     if (!alvo) return;
-    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: 15 });
+    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: 15, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax });
     const d = await api(comFonte('/api/ocorrencias?' + qs));
     const prox = $('#proximaFila');
     if (prox) {
@@ -519,8 +522,9 @@
         ? `<div class="alerta info" style="margin:0">Próxima da fila (FIFO): <b>${esc(d.proxima.rotulo)}</b> no pedido <b>${esc(d.proxima.pedidoId)}</b> · ${fmtDinheiro(d.proxima.valorCentavos)}</div>`
         : '<div class="alerta ok" style="margin:0">Fila vazia: todas as ocorrências já foram encaminhadas.</div>';
     }
-    if (!d.itens.length) { alvo.innerHTML = '<div class="vazio">Nenhuma ocorrência com esses filtros.</div>'; return; }
-    alvo.innerHTML = `<div class="tabela-wrap"><table>
+    const notaFaixa = (filtrosOc.valorMin || filtrosOc.valorMax) ? `<p class="nota-fonte" style="margin:0 0 10px">Faixa de valor resolvida por uma <b>árvore binária de busca</b> (altura ${fmtN(d.alturaArvore)}), sem percorrer todas as ocorrências.</p>` : '';
+    if (!d.itens.length) { alvo.innerHTML = notaFaixa + '<div class="vazio">Nenhuma ocorrência com esses filtros.</div>'; return; }
+    alvo.innerHTML = notaFaixa + `<div class="tabela-wrap"><table>
       <thead><tr><th>Fila</th><th>Pedido</th><th>Tipo</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Valor'}</th><th>Situação</th><th>Evidência</th></tr></thead>
       <tbody>${d.itens.map((o) => `<tr class="clicavel" data-oc="${esc(o.id)}" tabindex="0">
         <td class="num">${o.posicaoFila ? '#' + fmtN(o.posicaoFila) : '—'}</td>
@@ -1040,7 +1044,10 @@
               ${graficoBarras([{ nome: 'Fila ligada (O(1))', valor: max.filaMs, texto: fmtN(max.filaMs, 2) + ' ms' }, { nome: 'Array + shift (O(n))', valor: max.arrayShiftMs, texto: fmtN(max.arrayShiftMs, 2) + ' ms', classe: 's2' }])}
               <p class="nota-fonte">Em volumes pequenos as diferenças ficam perto do ruído de medição; os números exibidos são as medições obtidas, sem ajuste.</p>
             </div>
-          </div>`;
+          </div>
+          ${max.arvoreFaixaMs !== undefined ? `<div class="painel"><h3>Busca por faixa: árvore binária × filter</h3><p class="desc">Tempo médio por consulta de faixa de valor, com um valor por pedido. Altura da árvore na maior base: ${fmtN(max.arvoreAltura)} (mínimo possível: ${Math.ceil(Math.log2(max.arvoreItens + 1))}).</p>
+            ${graficoBarras([].concat.apply([], b.resultados.map((r) => [{ nome: fmtN(r.n) + ' · árvore', valor: r.arvoreFaixaMs, texto: fmtN(r.arvoreFaixaMs, 4) + ' ms' }, { nome: fmtN(r.n) + ' · filter', valor: r.arrayFaixaMs, texto: fmtN(r.arrayFaixaMs, 4) + ' ms', classe: 's2' }])))}
+          </div>` : ''}`;
       } else {
         html += '<div class="alerta info">Nenhum benchmark registrado ainda. Clique em “Executar benchmark” (100, 1.000, 5.000 e 10.000 pedidos).</div>';
       }
