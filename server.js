@@ -77,6 +77,36 @@ function linhaPedido(f, p) {
   return { id: p.id, fornecedor: forn.nome, categoria: cat.nome, produto: prod.nome, data: p.dataPedido, quantidade: p.quantidade, eventos: null, esperadoCentavos: r.esperadoCentavos, faturadoCentavos: r.faturadoCentavos, divergenciaCentavos: r.divergenciaCentavos, status: r.status, categorias: r.categorias };
 }
 
+// Agrega pedidos e ocorrências por fornecedor (O(n + r)), com Map como acumulador.
+function agregarFornecedores(f) {
+  const porId = new Map();
+  const nomeDe = (p) => (f.fonte === 'bpi' ? p.fornecedorNome : f.indices.fornecedores.get(p.fornecedorId).nome);
+  listaPedidos(f).forEach((p) => {
+    let a = porId.get(p.fornecedorId);
+    if (!a) {
+      a = { id: p.fornecedorId, nome: nomeDe(p), uf: f.fonte === 'bpi' ? null : f.indices.fornecedores.get(p.fornecedorId).uf, pedidos: 0, pedidosComSuspeita: 0, volumeCentavos: 0, ocorrencias: 0, valorCentavos: 0, confirmadas: 0, recuperadoCentavos: 0, porCategoria: {} };
+      porId.set(p.fornecedorId, a);
+    }
+    const r = f.auditoria.resultados.get(p.id);
+    a.pedidos++;
+    a.volumeCentavos += r.esperadoCentavos;
+    if (r.status === 'suspeita') a.pedidosComSuspeita++;
+  });
+  f.gestor.todas().forEach((o) => {
+    const a = porId.get(o.fornecedorId);
+    if (!a || o.estado === 'descartada') return;
+    a.ocorrencias++;
+    a.valorCentavos += o.valorCentavos;
+    if (o.estado === 'confirmada' || o.estado === 'resolvida') a.confirmadas++;
+    a.recuperadoCentavos += o.valorRecuperadoCentavos || 0;
+    a.porCategoria[o.rotulo] = (a.porCategoria[o.rotulo] || 0) + 1;
+  });
+  return Array.from(porId.values()).map((a) => {
+    const principal = Object.keys(a.porCategoria).sort((x, y) => a.porCategoria[y] - a.porCategoria[x])[0] || null;
+    return Object.assign(a, { taxa: a.pedidos ? a.pedidosComSuspeita / a.pedidos : 0, tipoPrincipal: principal });
+  });
+}
+
 function listaPedidos(f) { return f.fonte === 'bpi' ? f.casos : f.dados.pedidos; }
 function pedidoPorId(f, id) { return f.fonte === 'bpi' ? f.porId.get(id) : f.indices.pedidos.get(id); }
 
@@ -176,6 +206,27 @@ async function api(req, res, url, usuario) {
       },
       exemplo: exemplo ? detalhePedido(f, exemplo.pedidoId) : null,
     });
+  }
+
+  if (rota === '/api/fornecedores' && metodo === 'GET') {
+    let lista = agregarFornecedores(f);
+    const totalValor = lista.reduce((s, a) => s + a.valorCentavos, 0);
+    const ordenados = lista.slice().sort((a, b) => b.valorCentavos - a.valorCentavos);
+    const top10 = ordenados.slice(0, 10).reduce((s, a) => s + a.valorCentavos, 0);
+    const resumo = { fornecedores: lista.length, comDivergencia: lista.filter((a) => a.ocorrencias > 0).length, concentracaoTop10: totalValor ? top10 / totalValor : 0, valorCentavos: totalValor };
+    if (q.busca) { const b = String(q.busca).toLowerCase(); lista = lista.filter((a) => a.id.toLowerCase().includes(b) || String(a.nome).toLowerCase().includes(b)); }
+    if (q.somenteComDivergencia === '1') lista = lista.filter((a) => a.ocorrencias > 0);
+    const criterios = { valor: (a, b) => b.valorCentavos - a.valorCentavos, taxa: (a, b) => b.taxa - a.taxa || b.ocorrencias - a.ocorrencias, ocorrencias: (a, b) => b.ocorrencias - a.ocorrencias, volume: (a, b) => b.volumeCentavos - a.volumeCentavos };
+    lista.sort(criterios[q.ordem] || criterios.valor);
+    return json(res, 200, Object.assign(paginar(lista.map((a) => Object.assign({}, a, { porCategoria: undefined })), q.pagina, q.porPagina), { resumo }));
+  }
+  if (rota.startsWith('/api/fornecedores/') && metodo === 'GET') {
+    const id = decodeURIComponent(rota.slice('/api/fornecedores/'.length));
+    const a = agregarFornecedores(f).find((x) => x.id === id);
+    if (!a) return json(res, 404, { erro: 'Fornecedor não encontrado.' });
+    const pedidos = listaPedidos(f).filter((p) => p.fornecedorId === id).map((p) => linhaPedido(f, p)).sort((x, y) => y.divergenciaCentavos - x.divergenciaCentavos);
+    const ocorrencias = f.gestor.porImpacto(f.gestor.todas().filter((o) => o.fornecedorId === id)).map((o) => Object.assign({}, o, { historicoEstados: undefined }));
+    return json(res, 200, { fornecedor: a, pedidos: pedidos.slice(0, 100), totalPedidos: pedidos.length, ocorrencias });
   }
 
   if (rota === '/api/pedidos' && metodo === 'GET') {
