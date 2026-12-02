@@ -82,13 +82,40 @@
     dica.style.top = e.clientY + 14 + 'px';
   });
 
+  // Copia o título de cada coluna para as células (data-rotulo): no celular a tabela vira cartões.
+  function rotularTabelas(raiz) {
+    (raiz.matches && raiz.matches('table') ? [raiz] : Array.from(raiz.querySelectorAll ? raiz.querySelectorAll('table') : [])).forEach((t) => {
+      const titulos = Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+      t.querySelectorAll('tbody tr').forEach((tr) => Array.from(tr.children).forEach((td, i) => { if (!td.hasAttribute('data-rotulo')) td.setAttribute('data-rotulo', titulos[i] || ''); }));
+    });
+  }
+  new MutationObserver((mudancas) => mudancas.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) rotularTabelas(n); }))).observe(document.body, { childList: true, subtree: true });
+
+  function mostrarDica(el, x, y, ms) {
+    dica.hidden = false;
+    dica.textContent = el.getAttribute('data-dica');
+    dica.style.left = Math.min(window.innerWidth - 290, x + 14) + 'px';
+    dica.style.top = y + 14 + 'px';
+    clearTimeout(mostrarDica.t);
+    if (ms) mostrarDica.t = setTimeout(() => { dica.hidden = true; }, ms);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const alvo = e.target.closest('[data-dica]');
+    if (alvo) mostrarDica(alvo, e.clientX - 60, e.clientY - 60, 2600);
+  });
+  document.addEventListener('focusin', (e) => {
+    const alvo = e.target.closest && e.target.closest('[data-dica]');
+    if (alvo) { const r = alvo.getBoundingClientRect(); mostrarDica(alvo, r.left + 40, r.bottom - 10, 0); } else dica.hidden = true;
+  });
+
   // Barras horizontais (uma série, um tom). itens: [{nome, valor, texto, dica}]
   function graficoBarras(itens, opcoes) {
     if (!itens.length) return '<div class="vazio">Sem dados.</div>';
     const max = Math.max.apply(null, itens.map((i) => i.valor)) || 1;
     const classe = opcoes && opcoes.serie2 ? 's2' : '';
     return '<div class="barras" role="list">' + itens.map((i) => `
-      <div class="barra-linha" role="listitem" data-dica="${esc(i.dica || i.nome + ': ' + i.texto)}">
+      <div class="barra-linha" role="listitem" tabindex="0" aria-label="${esc(i.dica || i.nome + ': ' + i.texto)}" data-dica="${esc(i.dica || i.nome + ': ' + i.texto)}">
         <span class="nome">${esc(i.nome)}</span>
         <span class="barra-trilho"><i class="${i.classe || classe}" style="width:${Math.max(0.4, (i.valor / max) * 100)}%"></i></span>
         <span class="valor">${esc(i.texto)}</span>
@@ -636,7 +663,7 @@
           ${kpi('Erros confirmados', fmtN(resumo.porEstado.confirmada + resumo.porEstado.resolvida), fmtCompacto(resumo.confirmadoCentavos) + ' após análise humana')}
         </div>
         <div class="duas-col" style="margin-bottom:22px">
-          <div class="painel"><h3>Ocorrências por tipo</h3><p class="desc">Quantidade de ocorrências por regra de auditoria. Passe o mouse para ver o valor.</p>
+          <div class="painel"><h3>Ocorrências por tipo</h3><p class="desc">Quantidade de ocorrências por regra de auditoria. Passe o mouse ou toque numa barra para ver o valor.</p>
             ${graficoBarras(cats.map((c) => ({ nome: c.rotulo, valor: c.qtd, texto: fmtN(c.qtd), dica: `${c.rotulo}: ${fmtN(c.qtd)} ocorrência(s) · ${fmtDinheiro(c.valorCentavos)}` })))}
           </div>
           <div class="painel"><h3>Situação da análise</h3><p class="desc">Caminho de cada caso: aguardando → em análise → erro confirmado ou descartado → valor recuperado.</p>
@@ -644,7 +671,7 @@
             <div id="proximaFila" style="margin-top:18px"></div>
           </div>
         </div>
-        <div class="painel">
+        <div class="painel painel-fila">
           <h3>Ocorrências</h3><p class="desc">Na ordem de chegada ou priorizadas pelo maior valor. A priorização não muda a ordem da fila.</p>
           <div class="filtros">
             <input class="campo" id="fBusca" type="search" placeholder="Buscar pedido, fornecedor ou tipo" value="${esc(filtrosOc.busca)}" style="flex:1;min-width:220px">

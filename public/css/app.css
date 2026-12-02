@@ -15,7 +15,7 @@
   --card-2: #1f1f27;
   --texto: #f3f1f7;
   --texto-2: #a5a2ae;
-  --texto-3: #7c7987;
+  --texto-3: #9693a1; /* ≥ 4,5:1 sobre todos os fundos (WCAG AA) */
   --roxo: #a36eea;
   --roxo-forte: #8a5cf6;
   --roxo-borda: #8a6db5;
@@ -291,6 +291,8 @@ img { display: block; }
 }
 .campo:focus { outline: none; border-color: var(--roxo); box-shadow: 0 0 0 3px rgba(163,110,234,.18); }
 select.campo { cursor: pointer; }
+.campo::placeholder, .tour-cartao input::placeholder { color: #9693a1; opacity: 1; }
+tbody tr.clicavel:focus-visible, .barra-linha:focus-visible, .chip-motivo:focus-visible, .paleta-item:focus-visible { outline: 2px solid var(--roxo); outline-offset: -2px; }
 .campo.campo-valor { min-width: 0; width: 118px; }
 
 .tabela-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #2b2c36; }
@@ -586,6 +588,26 @@ tbody tr.selecionada { background: rgba(163,110,234,.1); }
   .topo { height: 92px; padding-right: 16px; }
   .topo .divisor { margin: 0 16px; }
   .lista-def { grid-template-columns: 1fr; }
+}
+/* celular: fila de trabalho primeiro e tabelas como cartões empilhados */
+@media (max-width: 820px) {
+  .conteudo:has(.painel-fila) { display: flex; flex-direction: column; }
+  .conteudo:has(.painel-fila) > * { order: 1; }
+  .conteudo:has(.painel-fila) > .pagina-cab { order: -2; }
+  .conteudo:has(.painel-fila) > .painel-fila { order: -1; }
+  .grade-kpi { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .kpi { padding: 14px; } .kpi .val { font-size: 21px; } .kpi .sub { font-size: 12px; }
+  .tabela-wrap { border: 0; overflow: visible; }
+  .tabela-wrap table, .tabela-wrap tbody { display: block; }
+  .tabela-wrap thead { display: none; }
+  .tabela-wrap tr { display: block; border: 1px solid #2f2d3a; border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; background: #1f1e27; }
+  .tabela-wrap td { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 5px 0; border: 0; text-align: right; max-width: none !important; white-space: normal !important; overflow: visible !important; }
+  .tabela-wrap td::before { content: attr(data-rotulo); color: var(--texto-3); font-size: 12.5px; text-align: left; flex: 0 0 auto; max-width: 45%; }
+  .tabela-wrap td.col-sel { justify-content: space-between; width: auto; }
+  .tabela-wrap td.col-sel::before { content: 'Selecionar'; }
+  .barra-lote .campo { min-width: 0; width: 100%; }
+  .barra-linha { grid-template-columns: 1fr; gap: 4px; }
+  .barra-linha .valor { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .etapas-trilha + .pagina-cab { margin-top: 0; }

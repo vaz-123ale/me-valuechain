@@ -299,6 +299,13 @@ Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, 
 
 Teste de regressão: o benchmark revelou que a simulação de adulteração não alterava campos numéricos pequenos (ex.: versão 1 × 0,9 arredonda para 1). O defeito foi corrigido e coberto em `lista-historico.test.js`.
 
+## 8.1 Acessibilidade e celular
+
+- Textos secundários com contraste **≥ 4,5:1** sobre todos os fundos (WCAG AA). Antes, notas e rodapés chegavam a 3,6:1.
+- No celular, a fila de trabalho aparece logo depois do título, e **as tabelas viram cartões empilhados**, com o nome de cada campo, sem colunas cortadas.
+- Os valores dos gráficos aparecem ao passar o mouse, **ao tocar** ou ao navegar com **Tab**; as barras têm rótulo acessível para leitores de tela.
+- Linhas de tabela, motivos e resultados da busca têm foco visível no teclado.
+
 ## 9. Segurança e login
 
 - Senhas com **scrypt** + sal aleatório (módulo `crypto`), comparação em tempo constante;
