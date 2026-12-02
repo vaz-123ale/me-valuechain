@@ -268,6 +268,19 @@ img { display: block; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.pequeno { height: 32px; padding: 0 11px; font-size: 13px; }
 
+.pular-conteudo {
+  position: fixed; top: 16px; left: 16px; z-index: 200; padding: 10px 16px;
+  border: 1px solid var(--roxo); border-radius: 10px; background: var(--roxo); color: #fff;
+  font: 600 14px 'Figtree', sans-serif; cursor: pointer;
+  transform: translateY(calc(-100% - 24px));
+  pointer-events: none; transition: transform 0.18s ease, filter 0.15s ease,box-shadow 0.15s ease;}
+.pular-conteudo:focus-visible {
+  transform: translateY(0); pointer-events: auto;
+  outline: 2px solid #fff; outline-offset: 2px; }
+.pular-conteudo:hover { filter: brightness(1.12); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);}
+.pular-conteudo:active { transform: translateY(0) scale(0.97);}
+@media (prefers-reduced-motion: reduce) {.pular-conteudo {transition: none;}}
+
 .grade-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; margin-bottom: 22px; }
 .kpi {
   padding: 20px 22px; border-radius: var(--raio); border: 1px solid var(--card-borda);

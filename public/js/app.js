@@ -7,6 +7,15 @@
   const $ = (sel, raiz) => (raiz || document).querySelector(sel);
   const $$ = (sel, raiz) => Array.from((raiz || document).querySelectorAll(sel));
   const vista = $('#vista');
+  const botaoPularConteudo = $('#pularConteudo');
+
+  if (botaoPularConteudo) {
+  botaoPularConteudo.addEventListener('click', () => {
+    const titulo = $('#vista h1');
+    if (titulo) titulo.focus();
+    });
+  }
+
   const estado = {
     fonte: localStorage.getItem('vc_fonte') === 'bpi' ? 'bpi' : 'sintetico',
     usuario: null,
@@ -154,7 +163,7 @@
   }
 
   function cabecalho(titulo, descricao, acoesHtml) {
-    return `<div class="pagina-cab"><div><div class="linha"></div><h1>${esc(titulo)}</h1><p>${esc(descricao)}</p></div><div class="acoes">${acoesHtml || ''}</div></div>`;
+    return `<div class="pagina-cab"><div><div class="linha"></div><h1 tabindex="-1">${esc(titulo)}</h1><p>${esc(descricao)}</p></div><div class="acoes">${acoesHtml || ''}</div></div>`;
   }
 
   function kpi(rotulo, valor, sub, destaque) {
@@ -399,7 +408,7 @@
       <img class="robo" src="/assets/robo.png" alt="Assistente robô do ME ValueChain acenando">
 
       <section class="hero">
-        <h1><span class="ola">Olá! <span class="mao" aria-hidden="true">👋</span></span><span class="boas">Bem-vindo ao ME ValueChain</span></h1>
+        <h1 tabindex="-1"><span class="ola">Olá! <span class="mao" aria-hidden="true">👋</span></span><span class="boas">Bem-vindo ao ME ValueChain</span></h1>
         <p>A central de inteligência que protege o valor das suas negociações.</p>
       </section>
 
