@@ -131,6 +131,10 @@ E **exceções legítimas que não devem ser sinalizadas**: 400 entregas parciai
 5. Toda decisão exige um **motivo padronizado**, registrado no histórico verificável e na blockchain, e aparece em **Relatórios → Por que os casos foram decididos**.
 6. A tabela mostra **quando** cada caso foi detectado e **quem** é o responsável; **Só as minhas** filtra os seus.
 
+### 2.2 Fornecedores
+
+Em **Pedidos → aba Fornecedores**, um ranking mostra quem concentra mais valor cobrado diferente do combinado, a % de pedidos com problema, o tipo de problema mais comum e quantos erros foram confirmados. Na base sintética, os 10 primeiros concentram ~32% do valor em jogo; na amostra real, ~51%. Clicando numa linha abre a **ficha do fornecedor**, com tipos de problema, ocorrências por valor e os pedidos com maior diferença: base para renegociar contratos ou contestar cobranças. A agregação usa **Map** como acumulador, em O(n + r).
+
 ## 4. Arquitetura em seis camadas
 
 ```
