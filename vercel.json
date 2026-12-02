@@ -3,7 +3,6 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "",
-  "outputDirectory": "api",
   "functions": {
     "api/index.js": {
       "memory": 1024,
@@ -11,5 +10,5 @@
       "includeFiles": "{public,docs,data/real,data/resultados}/**"
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+  "routes": [{ "src": "/(.*)", "dest": "/api/index" }]
 }

@@ -182,13 +182,6 @@ h3 { font-size: 21px; margin: 0 0 8px; font-weight: 600; }
 
 footer { margin-top: 90px; padding: 40px 0 60px; border-top: 1px solid #23222c; color: var(--texto3); font-size: 14px; }
 .btn-entrar { height: 38px; padding: 0 16px; font-size: 14.5px; white-space: nowrap; }
-.modal-entrar { position: fixed; inset: 0; z-index: 100; background: rgba(8,8,12,.7); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 20px; }
-.modal-entrar[hidden] { display: none; }
-.caixa-entrar { position: relative; width: min(560px, 100%); background: #1f1e27; border: 1px solid #45425a; border-radius: 20px; padding: 30px 30px 26px; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: aparecer .3s ease; }
-.caixa-entrar h3 { font-size: 22px; margin: 6px 0 8px; }
-.caixa-entrar p { color: var(--texto2); margin: 0 0 14px; font-size: 15.5px; }
-.robo-entrar { width: 84px; position: absolute; top: -46px; right: 26px; filter: drop-shadow(0 10px 20px rgba(0,0,0,.5)); animation: flutuar 5s ease-in-out infinite; }
-.fechar-entrar { position: absolute; top: 12px; left: 14px; background: none; border: 0; color: var(--texto2); font-size: 16px; cursor: pointer; }
 footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
 
 /* revelar ao rolar */
@@ -530,22 +523,6 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
   </div>
 </footer>
 
-<div class="modal-entrar" id="modalEntrar" hidden role="dialog" aria-modal="true" aria-labelledby="tituloEntrar">
-  <div class="caixa-entrar">
-    <button class="fechar-entrar" aria-label="Fechar" data-fechar>✕</button>
-    <img src="assets/robo.png" alt="" class="robo-entrar">
-    <h3 id="tituloEntrar">Como abrir a plataforma</h3>
-    <p>Esta documentação está no GitHub Pages, que só publica páginas estáticas. A plataforma precisa do servidor Node: abra na nuvem, sem instalar nada…</p>
-    <div class="botoes" style="margin-bottom:16px"><a class="btn primario" href="https://codespaces.new/vaz-123ale/me-valuechain?quickstart=1" target="_blank" rel="noopener">☁️ Abrir na nuvem (GitHub Codespaces)</a></div>
-    <p style="font-size:14px">Entre com a sua conta do GitHub e aguarde ~1 minuto: a plataforma abre sozinha. <br>…ou rode no seu computador:</p>
-    <div class="terminal"><div class="topo"><i></i><i></i><i></i></div><pre><span class="p">$</span> git clone https://github.com/vaz-123ale/me-valuechain
-<span class="p">$</span> cd me-valuechain
-<span class="p">$</span> npm start</pre></div>
-    <p style="margin-top:14px">Login de demonstração: <code>auditor@valuechain.local</code> · <code>ValueChain@2026</code></p>
-    <div class="botoes" style="margin-top:16px"><a class="btn" href="http://localhost:3000/login">Já está rodando? Abrir o login →</a><button class="btn" data-fechar>Fechar</button></div>
-  </div>
-</div>
-
 <script>
 (function () {
   'use strict';
@@ -555,17 +532,11 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
   function el(tag, attrs, html) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (html !== undefined) e.innerHTML = html; return e; }
 
   // ---------- "Entrar na plataforma" ----------
-  // Servida pela própria plataforma (/docs/) → vai direto ao login. No GitHub Pages
-  // (só páginas estáticas) → explica como rodar e oferece o login local.
+  // Servida pela própria plataforma (/docs/ na Vercel ou local) → vai ao login do
+  // mesmo endereço. No GitHub Pages (só páginas estáticas) → vai à versão online.
+  const ONLINE = 'https://me-valuechain.vercel.app/login';
   const naPlataforma = location.pathname.indexOf('/docs') === 0 && location.hostname.indexOf('github.io') === -1;
-  const modal = document.getElementById('modalEntrar');
-  document.querySelectorAll('[data-entrar]').forEach((a) => {
-    if (naPlataforma) { a.setAttribute('href', '/login'); return; }
-    a.setAttribute('href', 'http://localhost:3000/login');
-    a.addEventListener('click', (e) => { e.preventDefault(); modal.hidden = false; modal.querySelector('.btn.primario').focus(); });
-  });
-  modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('[data-fechar]')) modal.hidden = true; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.hidden = true; });
+  document.querySelectorAll('[data-entrar]').forEach((a) => { a.setAttribute('href', naPlataforma ? '/login' : ONLINE); });
 
   // ---------- revelar ao rolar + contadores ----------
   const obs = new IntersectionObserver((entradas) => entradas.forEach((e) => {
