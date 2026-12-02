@@ -9,6 +9,7 @@ const { auditarBase, CATEGORIAS_OCORRENCIA } = require('./auditoria/auditoria');
 const { auditarBaseBpi } = require('./auditoria/auditoria-bpi');
 const { criarHistorico, registrarPedidoSintetico } = require('./historico/historico');
 const { criarGestorOcorrencias } = require('./ocorrencias/ocorrencias');
+const { ocorrenciasPorMes } = require('./ocorrencias/consulta');
 const { avaliarDeteccao } = require('./relatorio/metricas');
 const { construirBlockchain } = require('./blockchain/blockchain');
 const { carregarIdentidades } = require('./blockchain/identidades');
@@ -142,7 +143,7 @@ function criarSistema() {
     return {
       fonte: f.fonte, pedidos: f.n, conformes: f.n - suspeitos, suspeitos,
       volumeNegociadoCentavos: esperado, volumeFaturadoCentavos: faturado,
-      ocorrencias: oc.length, porCategoria, porEstado, porMotivo,
+      ocorrencias: oc.length, porCategoria, porEstado, porMotivo, porMes: ocorrenciasPorMes(oc),
       sinalizadoCentavos: sinalizado, confirmadoCentavos: confirmado, recuperadoCentavos: recuperado,
       reprocessadosIgnorados: f.auditoria.reprocessados, filaPendentes: f.gestor.tamanhoFila(),
       historico: { registros: f.historico.tamanho(), ancora: f.historico.ancora(), alterado: f.historico.alterado() },

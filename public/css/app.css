@@ -310,6 +310,10 @@ select.campo { cursor: pointer; }
 .campo::placeholder, .tour-cartao input::placeholder { color: #9693a1; opacity: 1; }
 tbody tr.clicavel:focus-visible, .barra-linha:focus-visible, .chip-motivo:focus-visible, .paleta-item:focus-visible { outline: 2px solid var(--roxo); outline-offset: -2px; }
 .campo.campo-valor { min-width: 0; width: 118px; }
+.campo-periodo { display: inline-flex; align-items: center; gap: 6px; color: var(--texto-2); font-size: 13px; }
+.campo-periodo .campo { min-width: 0; }
+.tamanho-pagina { display: inline-flex; align-items: center; gap: 8px; }
+.tamanho-pagina .campo { min-width: 0; padding: 4px 8px; }
 
 .tabela-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #2b2c36; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
