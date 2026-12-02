@@ -414,6 +414,28 @@ td.mono, .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; 
 .tour-botoes { display: flex; justify-content: space-between; margin-top: 16px; gap: 10px; }
 body.tour-ligado .robo { animation: none; }
 
+/* decisão e análise contínua */
+.modo-continuo { margin: -6px 0 16px; padding: 10px 14px; border-radius: 12px; background: rgba(163,110,234,.12); border: 1px solid rgba(163,110,234,.4); font-size: 14px; color: #e6dcfb; }
+.modo-continuo span { color: var(--texto-2); font-size: 12.5px; }
+kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 6px; border: 1px solid #4a4560; border-bottom-width: 2px; background: #2a2836; font: 600 12px/18px 'Figtree', sans-serif; color: #f1eef7; text-align: center; }
+.grupo-motivo { margin-bottom: 12px; }
+.grupo-titulo { font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--texto-2); }
+.grupo-titulo.confirmada { color: #ffb3b3; } .grupo-titulo.descartada { color: #c9b6f2; } .grupo-titulo.resolvida { color: #a8efc9; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-motivo { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 7px; border-radius: 10px; border: 1px solid #3d3a4c; background: #24232d; color: #e6e2ef; cursor: pointer; font: 14px 'Figtree', sans-serif; transition: .15s; }
+.chip-motivo:hover { border-color: #6a55a0; }
+.chip-motivo.ativo.confirmada { border-color: var(--vermelho); background: rgba(239,107,107,.14); }
+.chip-motivo.ativo.descartada { border-color: var(--roxo); background: rgba(163,110,234,.16); }
+.chip-motivo.ativo.resolvida { border-color: var(--verde); background: rgba(76,195,138,.14); }
+.btn.perigo-cheio { background: linear-gradient(135deg, #e0587a, #b13a4b); border-color: #f08a9a; color: #fff; }
+.btn.sucesso-cheio { background: linear-gradient(135deg, #3aa972, #23794f); border-color: #6fd6a3; color: #fff; }
+/* ações em lote */
+.col-sel { width: 36px; text-align: center; }
+.col-sel input { width: 16px; height: 16px; accent-color: var(--roxo); cursor: pointer; }
+tbody tr.selecionada { background: rgba(163,110,234,.1); }
+.barra-lote { position: sticky; top: 8px; z-index: 6; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--roxo-borda); background: #2a2440; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.barra-lote .campo { min-width: 280px; }
+
 /* blockchain */
 .rede-nos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; position: relative; }
 .no-rede { position: relative; border-radius: 16px; padding: 16px; background: linear-gradient(160deg, #2a2836, #201f28); border: 1.5px solid #3d3a4c; transition: .3s; }
