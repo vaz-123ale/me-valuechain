@@ -21,9 +21,9 @@
 
 <p align="center">
   <a href="https://vaz-123ale.github.io/me-valuechain/"><b>📄 Documentação visual</b></a> ·
-  <a href="#-como-rodar"><b>▶️ Como rodar</b></a> ·
+  <a href="#como-rodar"><b>▶️ Como rodar</b></a> ·
   <a href="https://vaz-123ale.github.io/me-valuechain/#checklist"><b>✅ Checklist da tarefa</b></a> ·
-  <a href="#-histórico-verificável-e-blockchain"><b>⛓️ Blockchain</b></a>
+  <a href="#blockchain"><b>⛓️ Blockchain</b></a>
 </p>
 
 <p align="center">
@@ -65,6 +65,8 @@ Empresas negociam **preço, desconto e frete** com fornecedores, mas a nota fisc
 </table>
 
 Também tem: **login** com cadastro · **tour guiado** de 22 passos · página explicativa para cada **etapa do fluxo** · **recuperação de valor** (apontado → confirmado → recuperado) · **relatórios** com validação e desempenho · alternância entre base **sintética** e **real**.
+
+<a id="como-rodar"></a>
 
 ## ▶️ Como rodar
 
@@ -159,6 +161,8 @@ src/
 └── auth/ util/ relatorio/ sistema.js
 server.js · public/  6 · API e interface
 ```
+
+<a id="blockchain"></a>
 
 ### ⛓️ Histórico verificável e blockchain
 
