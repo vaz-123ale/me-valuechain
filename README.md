@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  <b>Cada compra conferida. Nenhum centavo esquecido.</b><br>
+  <b>Cada compra conferida. Nenhum valor contratado passa despercebido.</b><br>
   Auditoria, recuperação de valor e rastreabilidade de compras corporativas B2B
 </p>
 
@@ -37,7 +37,7 @@
 
 ## 💸 A dor
 
-Empresas negociam **preço, desconto e frete** com fornecedores, mas a nota fiscal que chega nem sempre respeita o combinado. Cada diferença é pequena; somadas em milhares de notas por mês, viram dinheiro perdido. Esse fenômeno é conhecido como ***Contract Value Leakage***, e conferir tudo à mão é inviável.
+Empresas negociam **preço, desconto e frete** com fornecedores, mas os documentos fiscais recebidos nem sempre respeitam o que foi negociado. Cada diferença é pequena; somadas em milhares de notas por mês, podem gerar perdas financeiras. Esse fenômeno é conhecido como ***Contract Value Leakage***, e conferir tudo à mão é inviável.
 
 | Exemplo fictício | Negociado | Faturado |
 |---|---:|---:|
@@ -46,7 +46,7 @@ Empresas negociam **preço, desconto e frete** com fornecedores, mas a nota fisc
 | Frete | grátis | **R$ 2.500,00** |
 | **Total** | **R$ 95.000,00** | **R$ 107.500,00** |
 
-**Cobrado a mais: R$ 12.500,00.** O ME ValueChain encontra esse tipo de diferença automaticamente, pede a decisão de uma pessoa e acompanha o dinheiro até ele voltar. Nenhuma divergência é tratada como fraude: ela nasce como **suspeita** e só vira **erro confirmado** depois da análise humana.
+**Cobrado a mais: R$ 12.500,00.** O ME ValueChain encontra esse tipo de diferença automaticamente, pede a decisão de uma pessoa e acompanha o dinheiro até ele voltar. Uma divergência não é considerada fraude automaticamente: ela nasce como **suspeita** e só vira **erro confirmado** depois da análise humana.
 
 ## ✨ O que tem na plataforma
 
@@ -189,7 +189,7 @@ server.js · public/  6 · API e interface
 
 | Camada | O que garante |
 |---|---|
-| **Corrente de hashes** | Cada evento guarda o SHA-256 do anterior, numa **lista ligada**. Alterar o passado quebra a corrente. Três tipos de adulteração são detectados, inclusive a reescrita completa, por uma **âncora**. |
+| **Corrente de hashes** | Cada evento guarda o SHA-256 do anterior, numa **lista ligada**. Alterar o passado quebra a corrente. Três tipos de adulteração são detectados, inclusive alterações completas, por meio de uma **âncora criptográfica**. |
 | **Blockchain permissionada** | **4 participantes** (compradora, fornecedores, auditoria e Mercado Eletrônico), cada um com a **sua cópia** numa **lista duplamente ligada**. Transações e blocos **assinados com Ed25519**, **árvore de Merkle** e **consenso 3 de 4**. A cópia adulterada é isolada e ressincronizada; blocos fraudulentos são recusados. |
 
 O botão **“Iniciar demonstração guiada”** (Histórico → aba Blockchain) mostra, em 15 passos, uma fraude sendo pega e consertada. **Limite:** os 4 nós rodam no mesmo servidor, por fins didáticos. Assinaturas, votos e detecção são reais; numa implantação real, cada participante rodaria o seu nó.
