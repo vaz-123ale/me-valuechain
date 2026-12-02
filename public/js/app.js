@@ -309,6 +309,7 @@
     { rota: 'pedidos', alvo: '.filtros', titulo: 'Encontrar uma compra', texto: 'Digite o número do pedido (ex.: <b>P000033</b>) ou o nome do fornecedor. Também dá para filtrar só as compras com suspeita ou ordenar pela <b>maior diferença</b>.' },
     { rota: 'pedidos', alvo: '.gaveta .tabela-wrap', titulo: 'Combinado × cobrado', antes: async () => { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); }, texto: 'Ao <b>clicar numa linha</b> da tabela, abre este painel. A primeira linha é o que diz o <b>contrato</b>; as de baixo são as <b>notas fiscais</b>. O que está <b style="color:#ffa3a3">em vermelho</b> não bate com o combinado.' },
     { rota: 'pedidos', alvo: '.gaveta .evidencia', titulo: 'A explicação do problema', antes: async () => { if (!$('.gaveta')) { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); } }, texto: 'O sistema explica <b>em português</b> o que encontrou e quanto custou. Isso ainda é uma <b>suspeita</b>: quem decide se é erro é uma pessoa, na tela de Investigações.' },
+    { rota: 'pedidos?aba=fornecedores', alvo: '#tabelaForn', titulo: 'Fornecedores: quem mais erra', texto: 'Na aba <b>Fornecedores</b>, o ranking mostra quem concentra mais valor cobrado diferente do combinado e o problema mais comum de cada um. Clique numa linha para abrir a <b>ficha</b> do fornecedor, útil para renegociar ou contestar.' },
     { rota: 'investigacoes', alvo: '.grade-kpi', titulo: '2. Investigações: a fila de trabalho', texto: 'Cada problema encontrado entra numa <b>fila</b>, por ordem de chegada. Aqui você vê quantos existem, quantos esperam análise e quanto dinheiro está em jogo.' },
     { rota: 'investigacoes', alvo: '#btnProxima', titulo: 'Como trabalhar a fila', texto: 'Clique em <b>“⚡ Começar análise da fila”</b>. Abre o primeiro caso com a evidência; você escolhe o <b>motivo</b> (teclas <b>1</b> a <b>9</b>) e aperta <b>Enter</b>: o próximo caso já abre sozinho.<br>• Motivos 1–4: <b>é erro</b> (confirma);<br>• Motivos 5–9: <b>não é erro</b> (descarta);<br>• <b>→</b> pula · <b>Esc</b> sai.' },
     { rota: 'investigacoes', alvo: '[data-ordem="impacto"]', titulo: 'Priorizar o que vale mais', texto: 'Quer começar pelos casos mais caros? Clique em <b>“Maior impacto”</b>. A tabela é reordenada pelo valor, sem bagunçar a fila.' },
@@ -467,6 +468,7 @@
   const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, valorMin: '', valorMax: '', minhas: false, selecionadas: new Set() };
 
   async function paginaInvestigacoes(params) {
+    if (params && params.get('busca') !== null) { filtrosOc.busca = params.get('busca'); filtrosOc.pagina = 1; }
     carregando();
     try {
       const resumo = await api(comFonte('/api/resumo'));
@@ -740,13 +742,14 @@
   const filtrosPed = { busca: '', status: '', categoria: '', ordem: '', pagina: 1 };
 
   async function paginaPedidos(params) {
+    if (params && params.get('aba') === 'fornecedores') return paginaFornecedores(params);
     if (params && params.get('ordem')) filtrosPed.ordem = params.get('ordem');
     carregando();
     try {
       const resumo = await api(comFonte('/api/resumo'));
       estado.resumo = resumo;
       const cats = Object.keys(resumo.porCategoria).map((k) => ({ chave: k, rotulo: resumo.porCategoria[k].rotulo }));
-      vista.innerHTML = cabecalho('Pedidos', estado.fonte === 'bpi' ? 'Itens de pedido do log real BPI 2019, com seus eventos de compra, recebimento, faturamento e compensação.' : 'Pedidos de compra com o comparativo entre condições negociadas e valores faturados.', seletorFonte()) + `
+      vista.innerHTML = cabecalho('Pedidos', estado.fonte === 'bpi' ? 'Itens de pedido do log real BPI 2019, com seus eventos de compra, recebimento, faturamento e compensação.' : 'Pedidos de compra com o comparativo entre condições negociadas e valores faturados.', abasPedidos('pedidos') + seletorFonte()) + `
         <div class="grade-kpi">
           ${kpi(estado.fonte === 'bpi' ? 'Itens de pedido' : 'Pedidos', fmtN(resumo.pedidos), estado.fonte === 'bpi' ? 'amostra reproduzível (semente 2019)' : 'base sintética · semente fixa')}
           ${kpi('Conformes', fmtN(resumo.conformes), fmtPct(resumo.conformes / resumo.pedidos) + ' da base')}
@@ -765,6 +768,7 @@
           <div id="tabelaPed"></div>
         </div>${notaFonte()}`;
       ligarSeletorFonte(() => { filtrosPed.pagina = 1; filtrosPed.categoria = ''; paginaPedidos(); });
+      ligarAbasPedidos();
       $('#pBusca').addEventListener('input', debounce((e) => { filtrosPed.busca = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); }, 250));
       $('#pStatus').addEventListener('change', (e) => { filtrosPed.status = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); });
       $('#pCategoria').addEventListener('change', (e) => { filtrosPed.categoria = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); });
@@ -826,7 +830,7 @@
     } else {
       const p = d.pedido, v = d.vigente;
       corpo = `<dl class="lista-def">
-        <dt>Fornecedor</dt><dd>${esc(d.fornecedor.nome)} · ${esc(d.fornecedor.uf)}</dd>
+        <dt>Fornecedor</dt><dd><a href="#/pedidos?aba=fornecedores&id=${encodeURIComponent(d.fornecedor.id)}">${esc(d.fornecedor.nome)}</a> · ${esc(d.fornecedor.uf)}</dd>
         <dt>Comprador</dt><dd>${esc(d.comprador.nome)}</dd>
         <dt>Produto</dt><dd>${esc(d.produto.nome)}</dd>
         <dt>Contrato / versão</dt><dd class="mono">${esc(d.contrato.id)} v${v.versao} <span style="color:var(--texto-3)">(vigente desde ${fmtData(v.inicio)}; ${d.contrato.versoes.length} versão(ões))</span></dd>
@@ -857,6 +861,106 @@
       ${linhaTempoEventos(d.integridade.eventos, d.integridade)}
     `);
     $$('[data-oc]', g).forEach((el) => el.addEventListener('click', () => detalheOcorrencia(el.dataset.oc)));
+  }
+
+  // ---------------------------------------------------------------- FORNECEDORES (aba de Pedidos)
+  const filtrosForn = { busca: '', ordem: 'valor', pagina: 1, somenteComDivergencia: true };
+
+  function abasPedidos(ativa) {
+    return `<div class="segmentado" role="tablist" aria-label="Visão">
+      <button data-abaped="pedidos" class="${ativa === 'pedidos' ? 'ativo' : ''}" role="tab">Pedidos</button>
+      <button data-abaped="fornecedores" class="${ativa === 'fornecedores' ? 'ativo' : ''}" role="tab">Fornecedores</button>
+    </div>`;
+  }
+  function ligarAbasPedidos() {
+    $$('[data-abaped]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.abaped === 'fornecedores' ? '#/pedidos?aba=fornecedores' : '#/pedidos'; }));
+  }
+
+  async function paginaFornecedores(params) {
+    carregando();
+    try {
+      const r = await api(comFonte('/api/fornecedores?porPagina=1'));
+      const res = r.resumo;
+      vista.innerHTML = cabecalho('Fornecedores', 'Quem mais cobra diferente do combinado. Use para priorizar contestações, renegociar contratos ou revisar o cadastro de quem erra com frequência.', abasPedidos('fornecedores') + seletorFonte()) + `
+        <div class="grade-kpi">
+          ${kpi('Fornecedores', fmtN(res.fornecedores), estado.fonte === 'bpi' ? 'na amostra real' : 'na base simulada')}
+          ${kpi('Com divergência', fmtN(res.comDivergencia), fmtPct(res.comDivergencia / (res.fornecedores || 1)) + ' dos fornecedores', true)}
+          ${kpi(estado.fonte === 'bpi' ? 'Exposição em aberto' : 'Valor em jogo', fmtCompacto(res.valorCentavos), 'suspeitas e erros não descartados')}
+          ${kpi('Concentração', fmtPct(res.concentracaoTop10), 'do valor está nos 10 primeiros')}
+        </div>
+        <div class="painel">
+          <div class="filtros">
+            <input class="campo" id="fbBusca" type="search" placeholder="Buscar fornecedor (nome ou código)" value="${esc(filtrosForn.busca)}" style="flex:1;min-width:240px">
+            <select class="campo" id="fbOrdem" aria-label="Ordenar por">
+              <option value="valor" ${filtrosForn.ordem === 'valor' ? 'selected' : ''}>Maior valor em jogo</option>
+              <option value="taxa" ${filtrosForn.ordem === 'taxa' ? 'selected' : ''}>Maior % de pedidos com problema</option>
+              <option value="ocorrencias" ${filtrosForn.ordem === 'ocorrencias' ? 'selected' : ''}>Mais ocorrências</option>
+              <option value="volume" ${filtrosForn.ordem === 'volume' ? 'selected' : ''}>Maior volume comprado</option>
+            </select>
+            <button class="btn ${filtrosForn.somenteComDivergencia ? 'primario' : ''}" id="fbSo" aria-pressed="${filtrosForn.somenteComDivergencia}">Só com divergência</button>
+          </div>
+          <div id="tabelaForn"></div>
+        </div>${notaFonte()}`;
+      ligarAbasPedidos();
+      ligarSeletorFonte(() => { filtrosForn.pagina = 1; paginaFornecedores(); });
+      $('#fbBusca').addEventListener('input', debounce((e) => { filtrosForn.busca = e.target.value; filtrosForn.pagina = 1; tabelaFornecedores(); }, 250));
+      $('#fbOrdem').addEventListener('change', (e) => { filtrosForn.ordem = e.target.value; filtrosForn.pagina = 1; tabelaFornecedores(); });
+      $('#fbSo').addEventListener('click', (e) => { filtrosForn.somenteComDivergencia = !filtrosForn.somenteComDivergencia; e.currentTarget.classList.toggle('primario', filtrosForn.somenteComDivergencia); filtrosForn.pagina = 1; tabelaFornecedores(); });
+      await tabelaFornecedores();
+      if (params && params.get('id')) detalheFornecedor(params.get('id'));
+    } catch (e) { falha(e); }
+  }
+
+  async function tabelaFornecedores() {
+    const alvo = $('#tabelaForn');
+    if (!alvo) return;
+    const qs = new URLSearchParams({ busca: filtrosForn.busca, ordem: filtrosForn.ordem, pagina: filtrosForn.pagina, porPagina: 15, somenteComDivergencia: filtrosForn.somenteComDivergencia ? '1' : '' });
+    const d = await api(comFonte('/api/fornecedores?' + qs));
+    if (!d.itens.length) { alvo.innerHTML = '<div class="vazio">Nenhum fornecedor encontrado.</div>'; return; }
+    const inicio = (d.pagina - 1) * d.porPagina;
+    const maxValor = Math.max.apply(null, d.itens.map((a) => a.valorCentavos)) || 1;
+    alvo.innerHTML = `<div class="tabela-wrap"><table>
+      <thead><tr><th class="num">#</th><th>Fornecedor</th><th class="num">Pedidos</th><th class="num">Com problema</th><th class="num">Ocorrências</th><th>${estado.fonte === 'bpi' ? 'Exposição' : 'Valor em jogo'}</th><th>Problema mais comum</th><th class="num">Confirmados</th></tr></thead>
+      <tbody>${d.itens.map((a, i) => `<tr class="clicavel" data-forn="${esc(a.id)}" tabindex="0">
+        <td class="num">${fmtN(inicio + i + 1)}</td>
+        <td><b>${esc(a.nome)}</b><br><span class="mono" style="color:var(--texto-3)">${esc(a.id)}${a.uf ? ' · ' + esc(a.uf) : ''}</span></td>
+        <td class="num">${fmtN(a.pedidos)}</td>
+        <td class="num">${fmtPct(a.taxa)}</td>
+        <td class="num">${fmtN(a.ocorrencias)}</td>
+        <td style="min-width:190px"><div class="mini-barra"><i style="width:${Math.max(1, a.valorCentavos / maxValor * 100)}%"></i></div><span class="mono-valor">${fmtDinheiro(a.valorCentavos)}</span></td>
+        <td>${a.tipoPrincipal ? selo('cat', a.tipoPrincipal) : '—'}</td>
+        <td class="num">${fmtN(a.confirmadas)}</td>
+      </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosForn.pagina = p; tabelaFornecedores(); });
+    $$('[data-forn]', alvo).forEach((tr) => {
+      tr.addEventListener('click', () => detalheFornecedor(tr.dataset.forn));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') detalheFornecedor(tr.dataset.forn); });
+    });
+  }
+
+  async function detalheFornecedor(id) {
+    let d;
+    try { d = await api(comFonte('/api/fornecedores/' + encodeURIComponent(id))); } catch (e) { toast(e.message, 'erro'); return; }
+    const a = d.fornecedor;
+    const cats = Object.keys(a.porCategoria).map((k) => ({ nome: k, valor: a.porCategoria[k], texto: fmtN(a.porCategoria[k]) })).sort((x, y) => y.valor - x.valor);
+    const g = abrirGaveta(`
+      <div style="color:var(--texto-2);font-size:14px">Ficha do fornecedor</div>
+      <h2>${esc(a.nome)}</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px"><span class="selo cat mono">${esc(a.id)}</span>${a.uf ? selo('cat', a.uf) : ''}${a.ocorrencias ? selo('suspeita', fmtN(a.ocorrencias) + ' ocorrência(s)') : selo('conforme', 'Sem divergências')}</div>
+      <div class="grade-kpi" style="grid-template-columns:repeat(2,1fr)">
+        ${kpi('Pedidos', fmtN(a.pedidos), fmtPct(a.taxa) + ' com problema')}
+        ${kpi(estado.fonte === 'bpi' ? 'Exposição' : 'Valor em jogo', fmtDinheiro(a.valorCentavos), 'volume: ' + fmtCompacto(a.volumeCentavos), true)}
+        ${kpi('Erros confirmados', fmtN(a.confirmadas), 'após análise')}
+        ${kpi('Recuperado', fmtDinheiro(a.recuperadoCentavos), 'simulado')}
+      </div>
+      ${cats.length ? `<h4>Tipos de problema</h4>${graficoBarras(cats)}` : ''}
+      <h4>Ocorrências (${fmtN(d.ocorrencias.length)}), da maior para a menor</h4>
+      ${d.ocorrencias.length ? `<div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Tipo</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${d.ocorrencias.slice(0, 30).map((o) => `<tr class="clicavel" data-oc="${esc(o.id)}"><td class="mono">${esc(o.pedidoId)}</td><td>${selo('cat', o.rotulo)}</td><td class="num">${fmtDinheiro(o.valorCentavos)}</td><td>${seloEstado(o.estado)}</td></tr>`).join('')}</tbody></table></div>${d.ocorrencias.length > 30 ? `<p class="nota-fonte">Mostrando 30 de ${fmtN(d.ocorrencias.length)}. Veja todas em Investigações, buscando por <b>${esc(a.id)}</b>.</p>` : ''}` : '<div class="alerta ok">Nenhuma divergência encontrada para este fornecedor.</div>'}
+      <h4>Pedidos com maior diferença</h4>
+      <div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Data</th><th class="num">${estado.fonte === 'bpi' ? 'Valor do item' : 'Negociado'}</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Divergência'}</th></tr></thead><tbody>${d.pedidos.slice(0, 10).map((p) => `<tr class="clicavel" data-ped="${esc(p.id)}"><td class="mono">${esc(p.id)}</td><td>${fmtData(p.data)}</td><td class="num">${fmtDinheiro(p.esperadoCentavos)}</td><td class="num">${p.divergenciaCentavos ? fmtDinheiro(p.divergenciaCentavos) : '—'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="acoes" style="margin-top:16px"><a class="btn" href="#/investigacoes?busca=${encodeURIComponent(a.id)}">Ver casos em Investigações</a></div>
+    `);
+    $$('[data-oc]', g).forEach((tr) => tr.addEventListener('click', () => detalheOcorrencia(tr.dataset.oc)));
+    $$('[data-ped]', g).forEach((tr) => tr.addEventListener('click', () => detalhePedido(tr.dataset.ped)));
   }
 
   // ---------------------------------------------------------------- HISTÓRICO
