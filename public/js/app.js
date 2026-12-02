@@ -422,7 +422,7 @@
         <div class="banner-texto">
           <div class="linha"></div>
           <h2>Da negociação ao<br>valor recuperado</h2>
-          <p>Rastreie, valide e recupere valor em toda a cadeia de compras.</p>
+          <p>Rastreie compras, valide divergências e recupere valores.</p>
           <button class="btn-contorno" id="btnComoFunciona">Ver como funciona <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
         <div class="fluxo-area">
@@ -470,12 +470,12 @@
     { rota: 'pedidos', alvo: '.grade-kpi', titulo: '1. Pedidos: tudo o que foi comprado', texto: 'O sistema já conferiu todas as compras. Aqui você vê quantas estão <b>conformes</b> (tudo certo) e quantas têm <b>suspeita</b> de cobrança errada.' },
     { rota: 'pedidos', alvo: '.filtros', titulo: 'Encontrar uma compra', texto: 'Digite o número do pedido (ex.: <b>P000033</b>) ou o nome do fornecedor. Também dá para filtrar só as compras com suspeita ou ordenar pela <b>maior diferença</b>.' },
     { rota: 'pedidos', alvo: '.gaveta .tabela-wrap', titulo: 'Combinado × cobrado', antes: async () => { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); }, texto: 'Ao <b>clicar numa linha</b> da tabela, abre este painel. A primeira linha é o que diz o <b>contrato</b>; as de baixo são as <b>notas fiscais</b>. O que está <b style="color:#ffa3a3">em vermelho</b> não bate com o combinado.' },
-    { rota: 'pedidos', alvo: '.gaveta .evidencia', titulo: 'A explicação do problema', antes: async () => { if (!$('.gaveta')) { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); } }, texto: 'O sistema explica <b>em português</b> o que encontrou e quanto custou. Isso ainda é uma <b>suspeita</b>: quem decide se é erro é uma pessoa, na tela de Investigações.' },
+    { rota: 'pedidos', alvo: '.gaveta .evidencia', titulo: 'A explicação do problema', antes: async () => { if (!$('.gaveta')) { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); } }, texto: 'O sistema explica <b>em português</b> o que encontrou e qual é o impacto financeiro. Isso ainda é uma <b>suspeita</b>: quem decide se é erro é uma pessoa, na tela de Investigações.' },
     { rota: 'pedidos?aba=fornecedores', alvo: '#tabelaForn', titulo: 'Fornecedores: quem mais erra', texto: 'Na aba <b>Fornecedores</b>, o ranking mostra quem concentra mais valor cobrado diferente do combinado e o problema mais comum de cada um. Clique numa linha para abrir a <b>ficha</b> do fornecedor, útil para renegociar ou contestar.' },
     { rota: 'investigacoes', alvo: '.grade-kpi', titulo: '2. Investigações: a fila de trabalho', texto: 'Cada problema encontrado entra numa <b>fila</b>, por ordem de chegada. Aqui você vê quantos existem, quantos esperam análise e quanto dinheiro está em jogo.' },
     { rota: 'investigacoes', alvo: '#btnProxima', titulo: 'Como trabalhar a fila', texto: 'Clique em <b>“⚡ Começar análise da fila”</b>. Abre o primeiro caso com a evidência; você escolhe o <b>motivo</b> (teclas <b>1</b> a <b>9</b>) e aperta <b>Enter</b>: o próximo caso já abre sozinho.<br>• Motivos 1–4: <b>é erro</b> (confirma);<br>• Motivos 5–9: <b>não é erro</b> (descarta);<br>• <b>→</b> pula · <b>Esc</b> sai.' },
     { rota: 'investigacoes', alvo: '[data-ordem="impacto"]', titulo: 'Priorizar o que vale mais', texto: 'Quer começar pelos casos mais caros? Clique em <b>“Maior impacto”</b>. A tabela é reordenada pelo valor, sem bagunçar a fila.' },
-    { rota: 'investigacoes', alvo: '#tabelaOc', titulo: 'Todos os casos', texto: 'Também dá para clicar em <b>qualquer linha</b> para analisar um caso específico, ou <b>marcar várias</b> e decidir em lote com um motivo. A coluna <b>Situação</b> mostra em que pé ele está: pendente, em análise, erro confirmado, descartado ou resolvido.' },
+    { rota: 'investigacoes', alvo: '#tabelaOc', titulo: 'Todos os casos', texto: 'Também dá para clicar em <b>qualquer linha</b> para analisar um caso específico, ou <b>marcar várias</b> e decidir em lote com um motivo. A coluna <b>Situação</b> mostra o estado atual de cada caso: pendente, em análise, erro confirmado, descartado ou resolvido.' },
     { rota: 'investigacoes?aba=recuperacao', alvo: '.grade-kpi', titulo: '3. Recuperação: o dinheiro de volta', texto: 'Depois de confirmar um erro, a empresa cobra o fornecedor. Aqui ficam separados: o valor <b>apontado</b>, o <b>confirmado</b> e o <b>recuperado</b>, para ninguém confundir suspeita com perda.' },
     { rota: 'investigacoes?aba=recuperacao', alvo: '.painel:last-of-type', titulo: 'Registrar quanto voltou', texto: 'Os erros confirmados aparecem nesta lista. Clique em <b>“Registrar recuperação”</b> e informe quanto o fornecedor devolveu.' },
     { rota: 'historico', alvo: '.grade-kpi', titulo: '4. Histórico Verificável: prova de que ninguém mexeu', texto: 'Toda compra, nota, pagamento e decisão do analista fica gravada numa corrente em que <b>cada registro depende do anterior</b>. Se alguém alterar algo do passado, a corrente “quebra”.' },
@@ -837,7 +837,7 @@
       <h4>Evidência</h4><div class="evidencia">${esc(o.evidencia)}</div>
       ${decidindo ? `<h4>Sua decisão</h4>
         ${grupo('É erro do fornecedor: confirmar', 'confirmada')}
-        ${grupo('Não é erro: descartar', 'descartada')}` : ''}
+        ${grupo('Não é um erro confirmado: descartar', 'descartada')}` : ''}
       ${o.estado === 'confirmada' ? `<h4>Registrar recuperação</h4>
         <label class="rotulo-campo" for="valorRec">Valor recuperado (simulado)</label><input class="campo" id="valorRec" type="number" min="0" step="0.01" value="${(o.valorCentavos / 100).toFixed(2)}">
         ${grupo('Como o valor voltou', 'resolvida')}` : ''}
@@ -1731,9 +1731,9 @@
         </div>
         <div class="duas-col" style="margin-bottom:22px">
           ${blocoTexto('O que acontece nesta etapa', `
-            <p>Com o erro confirmado, a empresa <b>cobra o fornecedor</b>: pede estorno, desconto na próxima nota ou devolução do pagamento em dobro. Quando o dinheiro volta, o analista registra o <b>valor recuperado</b>.</p>
-            <p>O sistema mostra os três números separados para não enganar ninguém: <b>apontado</b> não é perda comprovada; <b>confirmado</b> não é dinheiro de volta.</p>
-            <p class="destaque-etapa">Pergunta que esta etapa responde: <b>“Quanto dinheiro a empresa protegeu de fato?”</b></p>`)}
+            <p>Com o erro confirmado, a empresa <b>cobra o fornecedor</b>: solicita estorno, desconto em notas futuras ou reembolso do valor pago indevidamente. Quando o dinheiro volta, o analista registra o <b>valor recuperado</b>.</p>
+            <p>O sistema mostra os três números separadamente: o valor <b>apontado</b> não significa perda comprovada, e o valor <b>confirmado</b> não representa dinheiro já devolvido.</p>
+            <p class="destaque-etapa">Pergunta que esta etapa responde: <b>“Quanto valor foi efetivamente recuperado pela empresa?”</b></p>`)}
           ${blocoTexto('Do apontado ao recuperado', graficoBarras([
             { nome: 'Apontado', valor: r.sinalizadoCentavos, texto: fmtCompacto(r.sinalizadoCentavos) },
             { nome: 'Confirmado', valor: r.confirmadoCentavos, texto: fmtCompacto(r.confirmadoCentavos) },
