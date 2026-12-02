@@ -1,9 +1,11 @@
 // CAMADA 6 — Servidor HTTP (Node.js puro, módulo http) que expõe a API e a interface.
+// Roda de dois jeitos: `node server.js` (local, Render, Codespaces) ou como
+// função da Vercel (api/index.js importa `tratarRequisicao`).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
-const { criarSistema, lerJson, RAIZ } = require('./src/sistema');
+const { criarSistema, lerJson, RAIZ, NA_VERCEL } = require('./src/sistema');
 const { criarAuth } = require('./src/auth/auth');
 const { buscarVersaoVigente } = require('./src/indice/contratos');
 const { MOTIVOS } = require('./src/ocorrencias/ocorrencias');
@@ -39,6 +41,13 @@ function json(res, status, dados, extras) {
 }
 
 function lerCorpo(req) {
+  // Na Vercel o corpo JSON já chega lido em req.body.
+  if (NA_VERCEL && req.body !== undefined) {
+    const b = req.body;
+    if (b === null || b === '') return Promise.resolve({});
+    if (typeof b === 'object' && !Buffer.isBuffer(b)) return Promise.resolve(b);
+    try { return Promise.resolve(JSON.parse(String(b))); } catch (e) { return Promise.reject(e); }
+  }
   return new Promise((resolve, reject) => {
     let tamanho = 0;
     const partes = [];
@@ -384,6 +393,7 @@ async function api(req, res, url, usuario) {
     });
   }
   if (rota === '/api/relatorios/benchmark' && metodo === 'POST') {
+    if (NA_VERCEL) return json(res, 501, { erro: 'Na versão online o benchmark não roda (leva minutos). Os resultados exibidos são da última execução; para medir de novo, rode localmente: npm run benchmark.' });
     if (benchmarkRodando) return json(res, 409, { erro: 'Benchmark já em execução.' });
     benchmarkRodando = true;
     execFile(process.execPath, ['--expose-gc', path.join(RAIZ, 'scripts', 'benchmark.js')], { cwd: RAIZ, timeout: 300000 }, (err) => {
@@ -408,11 +418,12 @@ async function api(req, res, url, usuario) {
 }
 
 // ---------- servidor ----------
-const servidor = http.createServer(async (req, res) => {
+async function tratarRequisicao(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const token = lerCookies(req)[COOKIE];
   const usuario = auth.validar(token);
-  const ip = req.socket.remoteAddress || '';
+  // Atrás do proxy da Vercel o IP real do visitante vem em X-Forwarded-For.
+  const ip = (NA_VERCEL && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || (req.socket && req.socket.remoteAddress) || '';
   try {
     // Proteção simples contra CSRF: POST só com JSON e mesma origem.
     if (req.method === 'POST') {
@@ -464,9 +475,13 @@ const servidor = http.createServer(async (req, res) => {
     console.error(e);
     return json(res, 400, { erro: 'Requisição inválida.' });
   }
-});
+}
 
-servidor.listen(PORTA, () => {
-  console.log(`\nME ValueChain rodando em http://localhost:${PORTA}`);
-  console.log(`Login de demonstração: ${auth.USUARIO_DEMO.email} / ${auth.USUARIO_DEMO.senha}\n`);
-});
+module.exports = { tratarRequisicao };
+
+if (require.main === module) {
+  http.createServer(tratarRequisicao).listen(PORTA, () => {
+    console.log(`\nME ValueChain rodando em http://localhost:${PORTA}`);
+    console.log(`Login de demonstração: ${auth.USUARIO_DEMO.email} / ${auth.USUARIO_DEMO.senha}\n`);
+  });
+}

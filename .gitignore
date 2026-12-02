@@ -6,3 +6,5 @@ data/estado/
 # Bases sintéticas são reproduzíveis pela semente (npm run gerar)
 data/sintetico/*.json
 .DS_Store
+# Configuração local da Vercel (vercel link / vercel build)
+.vercel/
