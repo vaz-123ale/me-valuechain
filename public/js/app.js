@@ -156,7 +156,7 @@
     document.body.append(fundo, g);
     return g;
   }
-  function fecharGaveta() { $$('.gaveta, .gaveta-fundo').forEach((e) => e.remove()); }
+  function fecharGaveta() { $$('.gaveta, .gaveta-fundo').forEach((e) => e.remove()); if (typeof soltarTeclasGaveta === 'function') soltarTeclasGaveta(); }
 
   function abrirModal(html) {
     const f = document.createElement('div');
@@ -310,9 +310,9 @@
     { rota: 'pedidos', alvo: '.gaveta .tabela-wrap', titulo: 'Combinado × cobrado', antes: async () => { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); }, texto: 'Ao <b>clicar numa linha</b> da tabela, abre este painel. A primeira linha é o que diz o <b>contrato</b>; as de baixo são as <b>notas fiscais</b>. O que está <b style="color:#ffa3a3">em vermelho</b> não bate com o combinado.' },
     { rota: 'pedidos', alvo: '.gaveta .evidencia', titulo: 'A explicação do problema', antes: async () => { if (!$('.gaveta')) { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); } }, texto: 'O sistema explica <b>em português</b> o que encontrou e quanto custou. Isso ainda é uma <b>suspeita</b>: quem decide se é erro é uma pessoa, na tela de Investigações.' },
     { rota: 'investigacoes', alvo: '.grade-kpi', titulo: '2. Investigações: a fila de trabalho', texto: 'Cada problema encontrado entra numa <b>fila</b>, por ordem de chegada. Aqui você vê quantos existem, quantos esperam análise e quanto dinheiro está em jogo.' },
-    { rota: 'investigacoes', alvo: '#btnProxima', titulo: 'Como trabalhar a fila', texto: 'O analista clica em <b>“Analisar próxima da fila”</b>. Abre o caso com a evidência e três opções:<br>• <b>Confirmar erro</b>: o fornecedor cobrou errado;<br>• <b>Descartar</b>: havia explicação válida;<br>• <b>Devolver à fila</b>.' },
+    { rota: 'investigacoes', alvo: '#btnProxima', titulo: 'Como trabalhar a fila', texto: 'Clique em <b>“⚡ Começar análise da fila”</b>. Abre o primeiro caso com a evidência; você escolhe o <b>motivo</b> (teclas <b>1</b> a <b>9</b>) e aperta <b>Enter</b>: o próximo caso já abre sozinho.<br>• Motivos 1–4: <b>é erro</b> (confirma);<br>• Motivos 5–9: <b>não é erro</b> (descarta);<br>• <b>→</b> pula · <b>Esc</b> sai.' },
     { rota: 'investigacoes', alvo: '[data-ordem="impacto"]', titulo: 'Priorizar o que vale mais', texto: 'Quer começar pelos casos mais caros? Clique em <b>“Maior impacto”</b>. A tabela é reordenada pelo valor, sem bagunçar a fila.' },
-    { rota: 'investigacoes', alvo: '#tabelaOc', titulo: 'Todos os casos', texto: 'Também dá para clicar em <b>qualquer linha</b> para analisar um caso específico. A coluna <b>Situação</b> mostra em que pé ele está: pendente, em análise, erro confirmado, descartado ou resolvido.' },
+    { rota: 'investigacoes', alvo: '#tabelaOc', titulo: 'Todos os casos', texto: 'Também dá para clicar em <b>qualquer linha</b> para analisar um caso específico, ou <b>marcar várias</b> e decidir em lote com um motivo. A coluna <b>Situação</b> mostra em que pé ele está: pendente, em análise, erro confirmado, descartado ou resolvido.' },
     { rota: 'recuperacao', alvo: '.grade-kpi', titulo: '3. Recuperação: o dinheiro de volta', texto: 'Depois de confirmar um erro, a empresa cobra o fornecedor. Aqui ficam separados: o valor <b>apontado</b>, o <b>confirmado</b> e o <b>recuperado</b>, para ninguém confundir suspeita com perda.' },
     { rota: 'recuperacao', alvo: '.painel:last-of-type', titulo: 'Registrar quanto voltou', texto: 'Os erros confirmados aparecem nesta lista. Clique em <b>“Registrar recuperação”</b> e informe quanto o fornecedor devolveu.' },
     { rota: 'historico', alvo: '.grade-kpi', titulo: '4. Histórico Verificável: prova de que ninguém mexeu', texto: 'Toda compra, nota, pagamento e decisão do analista fica gravada numa corrente em que <b>cada registro depende do anterior</b>. Se alguém alterar algo do passado, a corrente “quebra”.' },
@@ -464,7 +464,7 @@
   }, true);
 
   // ---------------------------------------------------------------- INVESTIGAÇÕES
-  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, valorMin: '', valorMax: '' };
+  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, valorMin: '', valorMax: '', minhas: false, selecionadas: new Set() };
 
   async function paginaInvestigacoes(params) {
     carregando();
@@ -473,7 +473,7 @@
       estado.resumo = resumo;
       const cats = Object.keys(resumo.porCategoria).map((k) => Object.assign({ chave: k }, resumo.porCategoria[k])).sort((a, b) => b.qtd - a.qtd);
       vista.innerHTML = cabecalho('Investigações', 'Divergências entre o negociado e o faturado, organizadas numa fila FIFO para análise. Nenhuma divergência é tratada automaticamente como fraude ou prejuízo comprovado.',
-        seletorFonte() + `<a class="btn" href="${comFonte('/api/exportar/ocorrencias.csv')}">Exportar CSV</a><button class="btn primario" id="btnProxima">Analisar próxima da fila</button>`) + `
+        seletorFonte() + `<a class="btn" href="${comFonte('/api/exportar/ocorrencias.csv')}">Exportar CSV</a><button class="btn primario" id="btnProxima" title="Abre o próximo caso e segue para o seguinte a cada decisão">⚡ Começar análise da fila</button>`) + `
         <div class="grade-kpi">
           ${kpi('Pedidos auditados', fmtN(resumo.pedidos), fmtN(resumo.conformes) + ' conformes · ' + fmtN(resumo.suspeitos) + ' com suspeita')}
           ${kpi('Ocorrências', fmtN(resumo.ocorrencias), fmtN(resumo.filaPendentes) + ' pendentes na fila FIFO', true)}
@@ -497,8 +497,10 @@
             <select class="campo" id="fEstado"><option value="">Todas as situações</option>${Object.keys(ROTULO_ESTADO).map((e) => `<option value="${e}" ${filtrosOc.estado === e ? 'selected' : ''}>${ROTULO_ESTADO[e]}</option>`).join('')}</select>
             <input class="campo campo-valor" id="fMin" type="number" min="0" step="0.01" placeholder="R$ mín." value="${esc(filtrosOc.valorMin)}" aria-label="Valor mínimo">
             <input class="campo campo-valor" id="fMax" type="number" min="0" step="0.01" placeholder="R$ máx." value="${esc(filtrosOc.valorMax)}" aria-label="Valor máximo">
+            <button class="btn ${filtrosOc.minhas ? 'primario' : ''}" id="fMinhas" aria-pressed="${filtrosOc.minhas}" title="Somente os casos em que você é o responsável">👤 Só as minhas</button>
             <div class="segmentado"><button data-ordem="fila" class="${filtrosOc.ordem === 'fila' ? 'ativo' : ''}">Ordem da fila</button><button data-ordem="impacto" class="${filtrosOc.ordem === 'impacto' ? 'ativo' : ''}">Maior impacto</button></div>
           </div>
+          <div id="barraLote"></div>
           <div id="tabelaOc"></div>
         </div>
         ${notaFonte()}`;
@@ -507,14 +509,14 @@
       $('#btnProxima').addEventListener('click', async () => {
         try {
           const r = await api(comFonte('/api/ocorrencias/proxima'), { corpo: {} });
-          toast('Ocorrência ' + r.ocorrencia.pedidoId + ' retirada da fila e colocada em análise.', 'ok');
           atualizarSino();
-          await paginaInvestigacoes();
-          detalheOcorrencia(r.ocorrencia.id);
+          tabelaOcorrencias();
+          detalheOcorrencia(r.ocorrencia.id, null, { continuo: true, contagem: 0 });
         } catch (e) { toast(e.message, 'erro'); }
       });
       $('#fBusca').addEventListener('input', debounce((e) => { filtrosOc.busca = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); }, 250));
       $('#fCategoria').addEventListener('change', (e) => { filtrosOc.categoria = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
+      $('#fMinhas').addEventListener('click', (e) => { filtrosOc.minhas = !filtrosOc.minhas; e.currentTarget.classList.toggle('primario', filtrosOc.minhas); e.currentTarget.setAttribute('aria-pressed', filtrosOc.minhas); filtrosOc.pagina = 1; tabelaOcorrencias(); });
       ['fMin', 'fMax'].forEach((idc) => $('#' + idc).addEventListener('input', debounce((e) => { filtrosOc[idc === 'fMin' ? 'valorMin' : 'valorMax'] = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); }, 350)));
       $('#fEstado').addEventListener('change', (e) => { filtrosOc.estado = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
       $$('[data-ordem]').forEach((b) => b.addEventListener('click', () => {
@@ -527,10 +529,43 @@
     } catch (e) { falha(e); }
   }
 
+  async function desenharBarraLote() {
+    const alvo = $('#barraLote');
+    if (!alvo) return;
+    const n = filtrosOc.selecionadas.size;
+    if (!n) { alvo.innerHTML = ''; return; }
+    const m = await carregarMotivos();
+    alvo.innerHTML = `<div class="barra-lote" role="region" aria-label="Ações em lote"><b>${fmtN(n)} selecionada(s)</b>
+      <select class="campo" id="loteMotivo" aria-label="Decisão e motivo">
+        <option value="">Escolha a decisão e o motivo…</option>
+        <optgroup label="Confirmar erro">${Object.keys(m.confirmada).map((k) => `<option value="confirmada:${k}">${esc(m.confirmada[k])}</option>`).join('')}</optgroup>
+        <optgroup label="Descartar">${Object.keys(m.descartada).map((k) => `<option value="descartada:${k}">${esc(m.descartada[k])}</option>`).join('')}</optgroup>
+      </select>
+      <button class="btn primario" id="loteAplicar">Aplicar às selecionadas</button>
+      <button class="btn" id="loteLimpar">Limpar seleção</button></div>`;
+    $('#loteLimpar').addEventListener('click', () => { filtrosOc.selecionadas.clear(); tabelaOcorrencias(); });
+    $('#loteAplicar').addEventListener('click', async (e) => {
+      const v = $('#loteMotivo').value;
+      if (!v) { toast('Escolha a decisão e o motivo.', 'erro'); return; }
+      const [para, motivo] = v.split(':');
+      const ids = Array.from(filtrosOc.selecionadas);
+      e.target.disabled = true;
+      try {
+        // Confirmar exige passar por "em análise"; quem já está em análise apenas ignora esse passo.
+        if (para === 'confirmada') await api(comFonte('/api/ocorrencias/lote'), { corpo: { ids, estado: 'em_analise' } }).catch(() => null);
+        const r = await api(comFonte('/api/ocorrencias/lote'), { corpo: { ids, estado: para, motivo } });
+        toast(`${fmtN(r.ok)} caso(s) ${para === 'confirmada' ? 'confirmados' : 'descartados'}${r.falhas.length ? ` · ${r.falhas.length} não puderam mudar (${r.falhas[0].erro})` : ''}.`, r.falhas.length ? 'erro' : 'ok');
+        filtrosOc.selecionadas.clear();
+        atualizarSino();
+        paginaInvestigacoes();
+      } catch (err) { toast(err.message, 'erro'); e.target.disabled = false; }
+    });
+  }
+
   async function tabelaOcorrencias() {
     const alvo = $('#tabelaOc');
     if (!alvo) return;
-    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: 15, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax });
+    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: 15, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, minhas: filtrosOc.minhas ? '1' : '' });
     const d = await api(comFonte('/api/ocorrencias?' + qs));
     const prox = $('#proximaFila');
     if (prox) {
@@ -541,58 +576,164 @@
     const notaFaixa = (filtrosOc.valorMin || filtrosOc.valorMax) ? `<p class="nota-fonte" style="margin:0 0 10px">Faixa de valor resolvida por uma <b>árvore binária de busca</b> (altura ${fmtN(d.alturaArvore)}), sem percorrer todas as ocorrências.</p>` : '';
     if (!d.itens.length) { alvo.innerHTML = notaFaixa + '<div class="vazio">Nenhuma ocorrência com esses filtros.</div>'; return; }
     alvo.innerHTML = notaFaixa + `<div class="tabela-wrap"><table>
-      <thead><tr><th>Fila</th><th>Pedido</th><th>Tipo</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Valor'}</th><th>Situação</th><th>Evidência</th></tr></thead>
-      <tbody>${d.itens.map((o) => `<tr class="clicavel" data-oc="${esc(o.id)}" tabindex="0">
+      <thead><tr><th class="col-sel"><input type="checkbox" id="selPagina" aria-label="Selecionar todos desta página"></th><th>Fila</th><th>Pedido</th><th>Tipo</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Valor'}</th><th>Situação</th><th>Detectada</th><th>Responsável</th><th>Evidência</th></tr></thead>
+      <tbody>${d.itens.map((o) => `<tr class="clicavel ${filtrosOc.selecionadas.has(o.id) ? 'selecionada' : ''}" data-oc="${esc(o.id)}" tabindex="0">
+        <td class="col-sel"><input type="checkbox" data-sel="${esc(o.id)}" ${filtrosOc.selecionadas.has(o.id) ? 'checked' : ''} ${o.estado === 'resolvida' ? 'disabled' : ''} aria-label="Selecionar ${esc(o.pedidoId)}"></td>
         <td class="num">${o.posicaoFila ? '#' + fmtN(o.posicaoFila) : '—'}</td>
         <td class="mono">${esc(o.pedidoId)}</td>
         <td>${selo('cat', o.rotulo)}</td>
         <td class="num">${fmtDinheiro(o.valorCentavos)}</td>
         <td>${seloEstado(o.estado)}</td>
-        <td style="max-width:420px;color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.evidencia)}</td>
+        <td>${fmtData(o.detectadaEm)}</td>
+        <td>${esc(nomeCurto(o.responsavel))}</td>
+        <td style="max-width:320px;color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.evidencia)}</td>
       </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosOc.pagina = p; tabelaOcorrencias(); });
+    $$('[data-sel]', alvo).forEach((cb) => {
+      cb.addEventListener('click', (e) => e.stopPropagation());
+      cb.addEventListener('change', () => { if (cb.checked) filtrosOc.selecionadas.add(cb.dataset.sel); else filtrosOc.selecionadas.delete(cb.dataset.sel); cb.closest('tr').classList.toggle('selecionada', cb.checked); desenharBarraLote(); });
+    });
+    $('#selPagina', alvo).addEventListener('change', (e) => { $$('[data-sel]:not(:disabled)', alvo).forEach((cb) => { cb.checked = e.target.checked; cb.dispatchEvent(new Event('change')); }); });
+    desenharBarraLote();
     $$('[data-oc]', alvo).forEach((tr) => {
       tr.addEventListener('click', () => detalheOcorrencia(tr.dataset.oc));
       tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') detalheOcorrencia(tr.dataset.oc); });
     });
   }
 
-  async function detalheOcorrencia(id, aoAtualizar) {
-    let o;
-    try { o = await api(comFonte('/api/ocorrencias/' + encodeURIComponent(id))); } catch (e) { toast(e.message, 'erro'); return; }
-    const acoes = TRANSICOES[o.estado];
-    const g = abrirGaveta(`
+  // ---------- motivos padronizados e decisão (gaveta) ----------
+  let motivosCache = null;
+  async function carregarMotivos() {
+    if (!motivosCache) motivosCache = await api('/api/motivos');
+    return motivosCache;
+  }
+  const nomeCurto = (email) => (email ? String(email).split('@')[0] : '—');
+
+  // Remove o atalho de teclado da gaveta anterior, se houver.
+  let teclasGaveta = null;
+  function soltarTeclasGaveta() { if (teclasGaveta) { document.removeEventListener('keydown', teclasGaveta); teclasGaveta = null; } }
+
+  function atualizarFundo() {
+    const h = location.hash;
+    if (h.indexOf('#/investigacoes') === 0) {
+      if (filtrosOc.aba === 'recuperacao') paginaRecuperacao(); else tabelaOcorrencias();
+    } else if (h.indexOf('#/recuperacao') === 0) paginaRecuperacao();
+  }
+
+  // opcoes.continuo: ao decidir, abre automaticamente o próximo caso da fila.
+  async function detalheOcorrencia(id, aoAtualizar, opcoes) {
+    opcoes = opcoes || {};
+    let o, motivos;
+    try { [o, motivos] = await Promise.all([api(comFonte('/api/ocorrencias/' + encodeURIComponent(id))), carregarMotivos()]); } catch (e) { toast(e.message, 'erro'); return; }
+    const decidindo = o.estado === 'pendente' || o.estado === 'em_analise';
+    const chips = [];
+    if (decidindo) {
+      Object.keys(motivos.confirmada).forEach((k) => chips.push({ estado: 'confirmada', motivo: k, rotulo: motivos.confirmada[k] }));
+      Object.keys(motivos.descartada).forEach((k) => chips.push({ estado: 'descartada', motivo: k, rotulo: motivos.descartada[k] }));
+    } else if (o.estado === 'confirmada') {
+      Object.keys(motivos.resolvida).forEach((k) => chips.push({ estado: 'resolvida', motivo: k, rotulo: motivos.resolvida[k] }));
+    }
+    const chip = (c, i) => `<button type="button" class="chip-motivo ${c.estado}" data-chip="${i}" aria-pressed="false"><kbd>${i + 1}</kbd>${esc(c.rotulo)}</button>`;
+    const grupo = (titulo, est) => {
+      const lista = chips.map((c, i) => [c, i]).filter(([c]) => c.estado === est);
+      return lista.length ? `<div class="grupo-motivo"><div class="grupo-titulo ${est}">${titulo}</div><div class="chips">${lista.map(([c, i]) => chip(c, i)).join('')}</div></div>` : '';
+    };
+    const cabContinuo = opcoes.continuo ? `<div class="modo-continuo">⚡ <b>Análise contínua</b> · ${fmtN(opcoes.contagem || 0)} decidida(s) nesta sessão<br><span>Atalhos: <kbd>1</kbd>–<kbd>${chips.length || 9}</kbd> escolhe o motivo · <kbd>Enter</kbd> aplica · <kbd>→</kbd> pula · <kbd>Esc</kbd> sai</span></div>` : '';
+    const g = abrirGaveta(`${cabContinuo}
       <div style="color:var(--texto-2);font-size:14px">Ocorrência</div>
       <h2>${esc(o.rotulo)}</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px">${seloEstado(o.estado)} ${selo(o.nivel, o.nivel === 'erro_confirmado' ? 'Erro confirmado' : o.nivel === 'descartada' ? 'Descartada' : 'Inconsistência suspeita')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px">${seloEstado(o.estado)} ${selo(o.nivel, o.nivel === 'erro_confirmado' ? 'Erro confirmado' : o.nivel === 'descartada' ? 'Descartada' : 'Inconsistência suspeita')}${o.rotuloMotivo ? selo('cat', o.rotuloMotivo) : ''}</div>
       <dl class="lista-def">
         <dt>Pedido</dt><dd><a href="#" data-ver-pedido="${esc(o.pedidoId)}" class="mono">${esc(o.pedidoId)}</a></dd>
-        <dt>Fornecedor</dt><dd class="mono">${esc(o.fornecedorId)}</dd>
+        <dt>Fornecedor</dt><dd><a href="#/pedidos?aba=fornecedores&id=${encodeURIComponent(o.fornecedorId)}" class="mono">${esc(o.fornecedorId)}</a></dd>
         <dt>${estado.fonte === 'bpi' ? 'Exposição (anonimizada)' : 'Valor da divergência'}</dt><dd><b>${fmtDinheiro(o.valorCentavos)}</b></dd>
-        <dt>Valor recuperado</dt><dd>${fmtDinheiro(o.valorRecuperadoCentavos)}</dd>
-        <dt>Fonte</dt><dd>${o.fonte === 'bpi' ? 'Real — BPI Challenge 2019' : 'Sintética (com gabarito)'}</dd>
+        <dt>Detectada em</dt><dd>${fmtData(o.detectadaEm)}</dd>
+        <dt>Responsável</dt><dd>${esc(nomeCurto(o.responsavel))}</dd>
+        ${o.valorRecuperadoCentavos ? `<dt>Valor recuperado</dt><dd>${fmtDinheiro(o.valorRecuperadoCentavos)}</dd>` : ''}
       </dl>
       <h4>Evidência</h4><div class="evidencia">${esc(o.evidencia)}</div>
-      ${acoes.length ? `<h4>Ação do analista</h4>
-        <textarea class="campo" id="notaOc" rows="3" placeholder="Nota da análise (opcional, fica registrada no histórico verificável)" style="width:100%;height:auto;padding:10px 12px"></textarea>
-        <div id="campoRecuperado" ${acoes.indexOf('resolvida') === -1 ? 'hidden' : ''} style="margin-top:10px"><label class="rotulo-campo" for="valorRec">Valor recuperado (simulado)</label><input class="campo" id="valorRec" type="number" min="0" step="0.01" value="${(o.valorCentavos / 100).toFixed(2)}"></div>
-        <div class="acoes" style="margin-top:12px">${acoes.map((a) => `<button class="btn ${a === 'confirmada' ? 'perigo' : a === 'resolvida' ? 'sucesso' : a === 'em_analise' ? 'primario' : ''}" data-acao="${a}">${ACAO_ESTADO[a]}</button>`).join('')}</div>` : '<div class="alerta ok" style="margin-top:18px">Ocorrência resolvida. Nenhuma ação pendente.</div>'}
-      <h4>Trilha de estados</h4>
-      ${o.historicoEstados.length ? `<ul class="linha-tempo">${o.historicoEstados.map((h) => `<li><b>${esc(ROTULO_ESTADO[h.de])} → ${esc(ROTULO_ESTADO[h.para])}</b><br><span style="color:var(--texto-2)">${esc(fmtDataHora(h.data))} · ${esc(h.usuario)}${h.nota ? ' · “' + esc(h.nota) + '”' : ''}</span></li>`).join('')}</ul>` : '<div class="vazio" style="padding:10px;text-align:left">Ainda não analisada.</div>'}
+      ${decidindo ? `<h4>Sua decisão</h4>
+        ${grupo('É erro do fornecedor: confirmar', 'confirmada')}
+        ${grupo('Não é erro: descartar', 'descartada')}` : ''}
+      ${o.estado === 'confirmada' ? `<h4>Registrar recuperação</h4>
+        <label class="rotulo-campo" for="valorRec">Valor recuperado (simulado)</label><input class="campo" id="valorRec" type="number" min="0" step="0.01" value="${(o.valorCentavos / 100).toFixed(2)}">
+        ${grupo('Como o valor voltou', 'resolvida')}` : ''}
+      ${chips.length || o.estado !== 'resolvida' ? `<textarea class="campo" id="notaOc" rows="2" placeholder="Nota (opcional, fica registrada no histórico verificável)" style="width:100%;height:auto;padding:10px 12px;margin-top:12px"></textarea>` : ''}
+      <div class="acoes" style="margin-top:12px">
+        ${chips.length ? '<button class="btn primario" id="btnAplicar" disabled>Escolha um motivo</button>' : ''}
+        ${o.estado === 'em_analise' ? '<button class="btn" id="btnPular" title="Devolve à fila (vai para o fim)">Pular → </button>' : ''}
+        ${o.estado === 'pendente' && opcoes.continuo ? '<button class="btn" id="btnPular">Pular →</button>' : ''}
+        ${o.estado === 'confirmada' || o.estado === 'descartada' ? '<button class="btn pequeno" id="btnReabrir">Reabrir análise</button>' : ''}
+      </div>
+      ${o.estado === 'resolvida' ? '<div class="alerta ok" style="margin-top:18px">Ocorrência resolvida. Nenhuma ação pendente.</div>' : ''}
+      <h4>Trilha de decisões</h4>
+      ${o.historicoEstados.length ? `<ul class="linha-tempo">${o.historicoEstados.map((h) => `<li><b>${esc(ROTULO_ESTADO[h.de])} → ${esc(ROTULO_ESTADO[h.para])}</b>${h.motivo ? ' · ' + esc((motivos[h.para] || {})[h.motivo] || h.motivo) : ''}<br><span style="color:var(--texto-2)">${esc(fmtDataHora(h.data))} · ${esc(nomeCurto(h.usuario))}${h.nota ? ' · “' + esc(h.nota) + '”' : ''}</span></li>`).join('')}</ul>` : '<div class="vazio" style="padding:10px;text-align:left">Ainda não analisada.</div>'}
     `);
-    $$('[data-acao]', g).forEach((b) => b.addEventListener('click', async () => {
-      b.disabled = true;
-      const corpo = { estado: b.dataset.acao, nota: $('#notaOc', g).value };
-      if (b.dataset.acao === 'resolvida') corpo.valorRecuperadoCentavos = Math.round(Number($('#valorRec', g).value) * 100);
+
+    let escolhido = null;
+    function escolher(i) {
+      if (!chips[i]) return;
+      escolhido = chips[i];
+      $$('[data-chip]', g).forEach((b) => { const sel = Number(b.dataset.chip) === i; b.classList.toggle('ativo', sel); b.setAttribute('aria-pressed', sel); });
+      const ba = $('#btnAplicar', g);
+      ba.disabled = false;
+      ba.textContent = (escolhido.estado === 'confirmada' ? 'Confirmar erro' : escolhido.estado === 'descartada' ? 'Descartar' : 'Registrar recuperação') + ' ⏎';
+      ba.className = 'btn ' + (escolhido.estado === 'confirmada' ? 'perigo-cheio' : escolhido.estado === 'descartada' ? 'primario' : 'sucesso-cheio');
+    }
+    $$('[data-chip]', g).forEach((b) => b.addEventListener('click', () => escolher(Number(b.dataset.chip))));
+
+    async function transicao(para, extra) {
+      return api(comFonte('/api/ocorrencias/' + encodeURIComponent(o.id) + '/estado'), { corpo: Object.assign({ estado: para, nota: $('#notaOc', g) ? $('#notaOc', g).value : '' }, extra || {}) });
+    }
+    async function seguir(msg, decidiu) {
+      toast(msg, 'ok');
+      atualizarSino();
+      if (opcoes.continuo) {
+        try {
+          const r = await api(comFonte('/api/ocorrencias/proxima'), { corpo: {} });
+          detalheOcorrencia(r.ocorrencia.id, aoAtualizar, { continuo: true, contagem: (opcoes.contagem || 0) + (decidiu === false ? 0 : 1) });
+        } catch (e) { fecharGaveta(); toast('Fila vazia: não há mais casos pendentes. 🎉', 'ok'); }
+        atualizarFundo();
+        return;
+      }
+      fecharGaveta();
+      if (aoAtualizar) aoAtualizar(); else atualizarFundo();
+    }
+    let ocupado = false;
+    async function aplicar() {
+      if (!escolhido || ocupado) return;
+      ocupado = true;
       try {
-        await api(comFonte('/api/ocorrencias/' + encodeURIComponent(o.id) + '/estado'), { corpo });
-        toast('Situação atualizada e registrada no histórico verificável.', 'ok');
-        atualizarSino();
-        fecharGaveta();
-        if (aoAtualizar) aoAtualizar(); else rotear();
-      } catch (e) { toast(e.message, 'erro'); b.disabled = false; }
-    }));
-    const lp = $('[data-ver-pedido]', g);
-    lp.addEventListener('click', (e) => { e.preventDefault(); detalhePedido(o.pedidoId); });
+        if (escolhido.estado === 'confirmada' && o.estado === 'pendente') await transicao('em_analise');
+        const extra = { motivo: escolhido.motivo };
+        if (escolhido.estado === 'resolvida') extra.valorRecuperadoCentavos = Math.round(Number($('#valorRec', g).value) * 100);
+        await transicao(escolhido.estado, extra);
+        await seguir(escolhido.estado === 'confirmada' ? 'Erro confirmado: ' + escolhido.rotulo + '.' : escolhido.estado === 'descartada' ? 'Descartada: ' + escolhido.rotulo + '.' : 'Recuperação registrada.');
+      } catch (e) { toast(e.message, 'erro'); ocupado = false; }
+    }
+    async function pular() {
+      if (ocupado) return;
+      ocupado = true;
+      try {
+        if (o.estado === 'em_analise') await transicao('pendente', { nota: 'Pulada na análise (volta ao fim da fila).' });
+        await seguir('Caso devolvido ao fim da fila.', false);
+      } catch (e) { toast(e.message, 'erro'); ocupado = false; }
+    }
+    if ($('#btnAplicar', g)) $('#btnAplicar', g).addEventListener('click', aplicar);
+    if ($('#btnPular', g)) $('#btnPular', g).addEventListener('click', pular);
+    if ($('#btnReabrir', g)) $('#btnReabrir', g).addEventListener('click', async () => { try { await transicao('em_analise'); detalheOcorrencia(o.id, aoAtualizar); atualizarFundo(); } catch (e) { toast(e.message, 'erro'); } });
+    $('[data-ver-pedido]', g).addEventListener('click', (e) => { e.preventDefault(); soltarTeclasGaveta(); detalhePedido(o.pedidoId); });
+
+    // Atalhos de teclado (ignorados enquanto se digita a nota ou o valor).
+    soltarTeclasGaveta();
+    teclasGaveta = (e) => {
+      if (!document.body.contains(g) || tour.ativo) return soltarTeclasGaveta();
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'textarea' || tag === 'input' || tag === 'select') return;
+      if (/^[1-9]$/.test(e.key)) { e.preventDefault(); escolher(Number(e.key) - 1); }
+      else if (e.key === 'Enter' && escolhido) { e.preventDefault(); aplicar(); }
+      else if (e.key === 'ArrowRight' && $('#btnPular', g)) { e.preventDefault(); pular(); }
+    };
+    document.addEventListener('keydown', teclasGaveta);
   }
 
   // ---------------------------------------------------------------- PEDIDOS
@@ -1098,6 +1239,12 @@
         </tbody></table></div>
         <p class="nota-fonte">Também foram ignorados ${fmtN(rs.reprocessadosIgnorados)} evento(s) de fatura reprocessados (mesmo identificador), controlados com Set. Resultado obtido em cenário controlado, em que as regras do auditor conhecem os tipos de erro simulados; não representa a precisão esperada em operações reais.</p>
       </div>`;
+
+      const motivosLista = Object.keys(rs.porMotivo || {}).map((k) => rs.porMotivo[k]).sort((x, y) => y.qtd - x.qtd);
+      html += `<div class="painel"><h3>Por que os casos foram decididos</h3><p class="desc">Motivos escolhidos pelos analistas ao confirmar ou descartar (base sintética). Ajuda a corrigir a origem dos erros e a afinar as regras de auditoria.</p>
+        ${motivosLista.length ? graficoBarras(motivosLista.map((m) => ({ nome: m.rotulo, valor: m.qtd, texto: fmtN(m.qtd) + ' · ' + (m.decisao === 'descartada' ? 'descarte' : 'erro'), classe: m.decisao === 'descartada' ? 's2' : '', dica: `${m.rotulo}: ${fmtN(m.qtd)} caso(s), ${fmtDinheiro(m.valorCentavos, 'sintetico')}` })))
+          + '<div class="legenda" style="margin:12px 0 0"><span><i style="background:var(--roxo)"></i>Erro confirmado</span><span><i style="background:var(--serie-2)"></i>Descartado</span></div>'
+          : '<div class="alerta info" style="margin:0">Nenhuma decisão registrada ainda. Use “⚡ Começar análise da fila” em Investigações.</div>'}</div>`;
 
       if (b) {
         const max = b.resultados[b.resultados.length - 1];

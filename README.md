@@ -122,6 +122,15 @@ E **exceções legítimas que não devem ser sinalizadas**: 400 entregas parciai
 
 > Esses números são **parâmetros de projeto**, não estatísticas de mercado. Os benchmarks citados na proposta (WorldCC/Deloitte — *Contract Value Leakage*; Ardent Partners 2024 — exceções no processamento de faturas; APQC — pagamentos duplicados) **não foram usados como parâmetros**, porque não foram verificados nas fontes originais nesta versão, e porque frequência de exceções não é percentual de perda financeira. Antes de citá-los em apresentação, confira os relatórios originais.
 
+### 2.1 Fluxo de trabalho do analista
+
+1. Em **Investigações**, clique em **⚡ Começar análise da fila**: abre o primeiro caso, na ordem de chegada.
+2. Escolha o **motivo** (teclas **1–4** confirmam o erro; **5–9** descartam) e aperte **Enter**. O próximo caso abre sozinho.
+3. **→** pula o caso (volta ao fim da fila); **Esc** encerra.
+4. Para casos parecidos, marque várias linhas e use a **decisão em lote**, também com motivo.
+5. Toda decisão exige um **motivo padronizado**, registrado no histórico verificável e na blockchain, e aparece em **Relatórios → Por que os casos foram decididos**.
+6. A tabela mostra **quando** cada caso foi detectado e **quem** é o responsável; **Só as minhas** filtra os seus.
+
 ## 4. Arquitetura em seis camadas
 
 ```

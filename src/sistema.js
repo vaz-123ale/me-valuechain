@@ -37,13 +37,13 @@ function criarSistema() {
     const gestor = criarGestorOcorrencias(ocorrencias, (o, reg, reproduzindo) => {
       const registro = historico.registrar('ocorrencia_' + reg.para, o.pedidoId, reg.data, {
         ocorrenciaId: o.id, de: reg.de, para: reg.para, usuario: reg.usuario,
-        valorCentavos: o.valorCentavos, valorRecuperadoCentavos: reg.valorRecuperadoCentavos, nota: reg.nota,
+        valorCentavos: o.valorCentavos, valorRecuperadoCentavos: reg.valorRecuperadoCentavos, nota: reg.nota, motivo: reg.motivo || null,
       });
       historico.fixarAncora();
       // Cada decisão do analista vira uma transação assinada pela auditoria e um bloco com consenso.
       rede.submeter('no-auditoria', 'decisao_analise', o.pedidoId, reg.data, {
         ocorrenciaId: o.id, de: reg.de, para: reg.para, usuario: reg.usuario,
-        valorRecuperadoCentavos: reg.valorRecuperadoCentavos, hashHistorico: registro.hash,
+        valorRecuperadoCentavos: reg.valorRecuperadoCentavos, motivo: reg.motivo || null, hashHistorico: registro.hash,
       });
       rede.fecharBloco(false);
       if (!reproduzindo) {
@@ -120,7 +120,12 @@ function criarSistema() {
     const porCategoria = {};
     const porEstado = { pendente: 0, em_analise: 0, confirmada: 0, descartada: 0, resolvida: 0 };
     let sinalizado = 0, confirmado = 0, recuperado = 0;
+    const porMotivo = {};
     oc.forEach((o) => {
+      if (o.motivo) {
+        const m = porMotivo[o.motivo] || (porMotivo[o.motivo] = { rotulo: o.rotuloMotivo, decisao: o.estado === 'descartada' ? 'descartada' : 'confirmada', qtd: 0, valorCentavos: 0 });
+        m.qtd++; m.valorCentavos += o.valorCentavos;
+      }
       const c = porCategoria[o.categoria] || (porCategoria[o.categoria] = { rotulo: CATEGORIAS_OCORRENCIA[o.categoria], qtd: 0, valorCentavos: 0 });
       c.qtd++; c.valorCentavos += o.valorCentavos;
       porEstado[o.estado]++;
@@ -133,7 +138,7 @@ function criarSistema() {
     return {
       fonte: f.fonte, pedidos: f.n, conformes: f.n - suspeitos, suspeitos,
       volumeNegociadoCentavos: esperado, volumeFaturadoCentavos: faturado,
-      ocorrencias: oc.length, porCategoria, porEstado,
+      ocorrencias: oc.length, porCategoria, porEstado, porMotivo,
       sinalizadoCentavos: sinalizado, confirmadoCentavos: confirmado, recuperadoCentavos: recuperado,
       reprocessadosIgnorados: f.auditoria.reprocessados, filaPendentes: f.gestor.tamanhoFila(),
       historico: { registros: f.historico.tamanho(), ancora: f.historico.ancora(), alterado: f.historico.alterado() },

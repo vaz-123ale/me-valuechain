@@ -27,6 +27,7 @@ console.assert(porCat.frete_indevido === 250000, 'frete indevido R$ 2.500,00');
 console.assert(r.ocorrencias.reduce((s, o) => s + o.valorCentavos, 0) === 1250000, 'divergência total R$ 12.500,00');
 console.assert(exemplo.faturas[0].total - r.esperadoCentavos === 1250000, 'total faturado − esperado = R$ 12.500,00, sem dupla contagem');
 console.assert(r.ocorrencias.every((o) => o.nivel === 'suspeita'), 'divergência nasce como suspeita, não como erro confirmado');
+console.assert(r.ocorrencias.every((o) => o.detectadaEm === '2025-03-06'), 'data de detecção é a do último documento (a nota)');
 
 // Pedido conforme e evento reprocessado (mesmo id) não geram ocorrência.
 const conforme = pedidoBase({});
@@ -64,10 +65,20 @@ const g = criarGestorOcorrencias([{ id: 'o1', valorCentavos: 1000, estado: 'pend
 console.assert(g.tamanhoFila() === 2, 'duas na fila');
 console.assert(g.proximaParaAnalise('t').ocorrencia.id === 'o1', 'FIFO: primeira detectada sai primeiro');
 console.assert(g.mudarEstado('o1', 'resolvida').ok === false, 'não resolve sem confirmar');
-console.assert(g.mudarEstado('o1', 'confirmada').ocorrencia.nivel === 'erro_confirmado', 'confirmação vira erro confirmado');
+console.assert(g.obter('o1').responsavel === 't', 'quem retira da fila vira responsável');
+console.assert(g.mudarEstado('o1', 'confirmada').ok === false, 'confirmar sem motivo é recusado');
+console.assert(g.mudarEstado('o1', 'confirmada', { motivo: 'reajuste_autorizado' }).ok === false, 'motivo de descarte não serve para confirmar');
+console.assert(g.mudarEstado('o1', 'confirmada', { motivo: 'cobranca_indevida' }).ocorrencia.nivel === 'erro_confirmado', 'confirmação com motivo vira erro confirmado');
+console.assert(g.obter('o1').rotuloMotivo === 'Cobrança em desacordo com o contrato', 'motivo registrado na ocorrência');
 console.assert(g.mudarEstado('o1', 'resolvida', { valorRecuperadoCentavos: 99999 }).ocorrencia.valorRecuperadoCentavos === 1000, 'recuperado limitado ao valor');
 console.assert(g.porImpacto(g.todas())[0].id === 'o2', 'visão por impacto');
-console.assert(g.mudarEstado('o2', 'descartada').ok && g.tamanhoFila() === 0, 'descartar remove da fila');
+console.assert(g.mudarEstado('o2', 'descartada', { motivo: 'entrega_parcial' }).ok && g.tamanhoFila() === 0, 'descartar (com motivo) remove da fila');
+
+// Decisão em lote.
+const gl = criarGestorOcorrencias([1, 2, 3].map((i) => ({ id: 'L' + i, valorCentavos: i * 100, estado: 'pendente' })));
+const lote = gl.mudarEmLote(['L1', 'L2', 'L9'], 'descartada', { motivo: 'valor_irrelevante', usuario: 'ana' });
+console.assert(lote.ok === 2 && lote.falhas.length === 1 && gl.tamanhoFila() === 1, 'lote aplica nas válidas e informa as falhas');
+console.assert(gl.mudarEmLote(['L3'], 'descartada', {}).ok === 0, 'lote sem motivo é recusado');
 
 // Regras observáveis do BPI.
 const caso = { id: 'X_1', fonte: 'bpi', categoriaItem: '3-way match, invoice after GR', valorCentavos: 10000, eventos: [
