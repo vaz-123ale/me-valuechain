@@ -1,10 +1,13 @@
-// Autenticação: senhas com scrypt + sal (módulo crypto), sessões em Map,
-// bloqueio temporário após tentativas falhas. Sem dependências externas.
+// Autenticação: senhas com scrypt + sal (módulo crypto), sessões em token
+// assinado (HMAC-SHA256), bloqueio temporário após tentativas falhas.
+// Sem dependências externas.
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
-const { lerJson, salvarJson, RAIZ } = require('../sistema');
+const { lerJson, salvarJson, DIR_ESTADO, NA_VERCEL } = require('../sistema');
 
-const ARQ_USUARIOS = path.join(RAIZ, 'data', 'estado', 'usuarios.json');
+const ARQ_USUARIOS = path.join(DIR_ESTADO, 'usuarios.json');
+const ARQ_SEGREDO = path.join(DIR_ESTADO, 'segredo-sessao');
 const DURACAO_SESSAO_MS = 8 * 60 * 60 * 1000;
 const MAX_TENTATIVAS = 5;
 const BLOQUEIO_MS = 60 * 1000;
@@ -21,14 +24,33 @@ function siglaDe(nome) {
   return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
 }
 
+// Segredo que assina os tokens de sessão.
+// 1) VC_SEGREDO (variável de ambiente), se existir;
+// 2) na Vercel, sem a variável: derivado do projeto, igual em todas as instâncias
+//    (lá o cadastro fica desligado e só existe a conta de demonstração, cuja senha é pública);
+// 3) localmente: aleatório, gerado uma vez e guardado em data/estado.
+function obterSegredo() {
+  if (process.env.VC_SEGREDO) return process.env.VC_SEGREDO;
+  if (NA_VERCEL) return crypto.createHash('sha256').update('me-valuechain|' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || 'demo')).digest('hex');
+  try { return fs.readFileSync(ARQ_SEGREDO, 'utf8').trim(); } catch (e) { /* ainda não existe */ }
+  const novo = crypto.randomBytes(32).toString('hex');
+  fs.mkdirSync(DIR_ESTADO, { recursive: true });
+  fs.writeFileSync(ARQ_SEGREDO, novo, { mode: 0o600 });
+  return novo;
+}
+
 function criarAuth() {
   const usuarios = new Map(lerJson(ARQ_USUARIOS, []).map((u) => [u.email, u]));
-  const sessoes = new Map();
+  const encerradas = new Set(); // tokens de quem saiu antes de expirar
   const tentativas = new Map();
+  const segredo = obterSegredo();
 
   function salvar() { salvarJson(ARQ_USUARIOS, Array.from(usuarios.values())); }
 
-  function cadastrar(nome, email, senha, sigla) {
+  function assinar(conteudo) { return crypto.createHmac('sha256', segredo).update(conteudo).digest('base64url'); }
+
+  function cadastrar(nome, email, senha, sigla, interno) {
+    if (NA_VERCEL && !interno) return { ok: false, erro: 'Na versão online use a conta de demonstração (botão "Preencher automaticamente"). O cadastro funciona ao rodar localmente.' };
     email = String(email || '').trim().toLowerCase();
     nome = String(nome || '').trim();
     if (!nome || nome.length > 80) return { ok: false, erro: 'Informe seu nome.' };
@@ -44,7 +66,7 @@ function criarAuth() {
     return { ok: true, usuario: publico(u) };
   }
 
-  if (!usuarios.has(USUARIO_DEMO.email)) cadastrar(USUARIO_DEMO.nome, USUARIO_DEMO.email, USUARIO_DEMO.senha, USUARIO_DEMO.sigla);
+  if (!usuarios.has(USUARIO_DEMO.email)) cadastrar(USUARIO_DEMO.nome, USUARIO_DEMO.email, USUARIO_DEMO.senha, USUARIO_DEMO.sigla, true);
 
   function publico(u) { return { email: u.email, nome: u.nome, sigla: u.sigla }; }
 
@@ -62,20 +84,26 @@ function criarAuth() {
       return { ok: false, erro: 'E-mail ou senha incorretos.', status: 401 };
     }
     tentativas.delete(ip);
-    const token = crypto.randomBytes(32).toString('hex');
-    sessoes.set(token, { email: u.email, expira: agora + DURACAO_SESSAO_MS });
-    return { ok: true, token, usuario: publico(u), maxAge: DURACAO_SESSAO_MS / 1000 };
+    // Token = dados.assinatura; dados = e-mail, validade e um valor aleatório.
+    const dados = Buffer.from(JSON.stringify({ e: u.email, x: agora + DURACAO_SESSAO_MS, n: crypto.randomBytes(8).toString('hex') })).toString('base64url');
+    return { ok: true, token: dados + '.' + assinar(dados), usuario: publico(u), maxAge: DURACAO_SESSAO_MS / 1000 };
   }
 
   function validar(token) {
-    const s = token && sessoes.get(token);
-    if (!s) return null;
-    if (s.expira < Date.now()) { sessoes.delete(token); return null; }
-    const u = usuarios.get(s.email);
+    if (!token || encerradas.has(token)) return null;
+    const [dados, assinatura] = String(token).split('.');
+    if (!dados || !assinatura) return null;
+    const esperada = Buffer.from(assinar(dados));
+    const recebida = Buffer.from(assinatura);
+    if (esperada.length !== recebida.length || !crypto.timingSafeEqual(esperada, recebida)) return null;
+    let s;
+    try { s = JSON.parse(Buffer.from(dados, 'base64url').toString('utf8')); } catch (e) { return null; }
+    if (!s || s.x < Date.now()) return null;
+    const u = usuarios.get(s.e);
     return u ? publico(u) : null;
   }
 
-  function sair(token) { sessoes.delete(token); }
+  function sair(token) { if (token) encerradas.add(token); }
 
   return { cadastrar, entrar, validar, sair, USUARIO_DEMO };
 }

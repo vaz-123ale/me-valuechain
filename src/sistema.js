@@ -1,6 +1,7 @@
 // Integração das camadas. Mantém em memória cada fonte de dados carregada:
 // "sintetico" (com gabarito) e "bpi" (amostra real do BPI Challenge 2019).
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { gerarBase } = require('./dados/gerador');
 const { criarIndices, indexarPorId, buscarVersaoVigente } = require('./indice/contratos');
@@ -13,7 +14,10 @@ const { construirBlockchain } = require('./blockchain/blockchain');
 const { carregarIdentidades } = require('./blockchain/identidades');
 
 const RAIZ = path.join(__dirname, '..');
-const DIR_ESTADO = path.join(RAIZ, 'data', 'estado');
+// Na Vercel (funções serverless) só a pasta temporária aceita escrita;
+// lá o estado vale enquanto a instância estiver ativa.
+const NA_VERCEL = !!process.env.VERCEL;
+const DIR_ESTADO = process.env.VC_DIR_ESTADO || (NA_VERCEL ? path.join(os.tmpdir(), 'me-valuechain-estado') : path.join(RAIZ, 'data', 'estado'));
 const ARQ_TRANSICOES = path.join(DIR_ESTADO, 'transicoes.json');
 const ARQ_CHAVES = path.join(DIR_ESTADO, 'chaves.json');
 
@@ -152,4 +156,4 @@ function criarSistema() {
   return { carregarSintetico, carregarBpi, obter, resumo, fontes, CATEGORIAS_OCORRENCIA };
 }
 
-module.exports = { criarSistema, lerJson, salvarJson, RAIZ };
+module.exports = { criarSistema, lerJson, salvarJson, RAIZ, DIR_ESTADO, NA_VERCEL };
