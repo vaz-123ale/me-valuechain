@@ -35,7 +35,7 @@
 
 ---
 
-## 💸 A dor
+## 💸 Problemática
 
 Empresas negociam **preço, desconto e frete** com fornecedores, mas os documentos fiscais recebidos nem sempre respeitam o que foi negociado. Cada diferença é pequena; somadas em milhares de notas por mês, podem gerar perdas financeiras. Esse fenômeno é conhecido como ***Contract Value Leakage***, e conferir tudo à mão é inviável.
 
