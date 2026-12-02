@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
+const JSZip = require('jszip');
 const { criarSistema, lerJson, RAIZ, NA_VERCEL } = require('./src/sistema');
 const { criarAuth } = require('./src/auth/auth');
 const { buscarVersaoVigente } = require('./src/indice/contratos');
@@ -158,12 +159,45 @@ function filtrarOcorrencias(f, q) {
   return itens.map((o) => Object.assign({}, o, { posicaoFila: posicao.get(o.id) || null, historicoEstados: undefined, ultimoEstado: o.historicoEstados[o.historicoEstados.length - 1] || null }));
 }
 
+function escaparCsv(valor) {
+  return '"' + String(valor === undefined || valor === null ? '' : valor)
+    .replace(/"/g, '""') + '"';
+}
 function csvOcorrencias(f) {
   const cab = ['id', 'pedido', 'fonte', 'categoria', 'estado', 'nivel', 'valor', 'valor_recuperado', 'evidencia'];
-  const esc = (v) => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
-  const linhas = f.gestor.todas().map((o) => [o.id, o.pedidoId, o.fonte, o.rotulo, o.estado, o.nivel, (o.valorCentavos / 100).toFixed(2), (o.valorRecuperadoCentavos / 100).toFixed(2), o.evidencia].map(esc).join(';'));
+  const linhas = f.gestor.todas().map((o) =>
+    [o.id, o.pedidoId, o.fonte, o.rotulo, o.estado, o.nivel, (o.valorCentavos / 100).toFixed(2), (o.valorRecuperadoCentavos / 100).toFixed(2), o.evidencia]
+      .map(escaparCsv)
+      .join(';')
+  );
   return '﻿' + cab.join(';') + '\n' + linhas.join('\n');
 }
+
+function csvFornecedor(f, fornecedor, secao) {
+  const id = fornecedor.id;
+  const dinheiro = (centavos) => (Number(centavos || 0) / 100).toFixed(2);
+  let cabecalho, linhas;
+
+  if (secao === 'ocorrencias') {
+    cabecalho = ['ocorrencia_id', 'pedido_id', 'fornecedor_id', 'fornecedor_nome', 'tipo', 'situacao', 'nivel', 'valor', 'valor_recuperado', 'detectada_em', 'responsavel', 'evidencia'];
+    const ocorrencias = f.gestor.porImpacto(f.gestor.todas().filter((o) => o.fornecedorId === id));
+    linhas = ocorrencias.map((o) => [o.id, o.pedidoId, fornecedor.id, fornecedor.nome, o.rotulo, o.estado, o.nivel, dinheiro(o.valorCentavos), dinheiro(o.valorRecuperadoCentavos), o.detectadaEm, o.responsavel, o.evidencia]);
+  } else if (secao === 'pedidos') {
+    cabecalho = ['pedido_id', 'fornecedor_id', 'fornecedor_nome', 'data', 'categoria', 'produto', 'valor_negociado', 'valor_faturado', 'divergencia', 'status'];
+    const pedidos = listaPedidos(f)
+      .filter((p) => p.fornecedorId === id)
+      .map((p) => linhaPedido(f, p))
+      .sort((a, b) => b.divergenciaCentavos - a.divergenciaCentavos);
+    linhas = pedidos.map((p) => [p.id, fornecedor.id, fornecedor.nome, p.data, p.categoria, p.produto, dinheiro(p.esperadoCentavos), dinheiro(p.faturadoCentavos), dinheiro(p.divergenciaCentavos), p.status]);
+  } else {
+    cabecalho = ['fornecedor_id', 'fornecedor_nome', 'uf', 'total_pedidos', 'percentual_com_problema', 'total_ocorrencias', 'volume_negociado', 'valor_em_jogo', 'erros_confirmados', 'valor_recuperado'];
+    linhas = [[fornecedor.id, fornecedor.nome, fornecedor.uf, fornecedor.pedidos, (fornecedor.taxa * 100).toFixed(2), fornecedor.ocorrencias, dinheiro(fornecedor.volumeCentavos), dinheiro(fornecedor.valorCentavos), fornecedor.confirmadas, dinheiro(fornecedor.recuperadoCentavos)]];
+  }
+
+  const conteudo = linhas.map((linha) => linha.map(escaparCsv).join(';'));
+  return '\uFEFF' + cabecalho.join(';') + '\n' + conteudo.join('\n');
+}
+
 
 let benchmarkRodando = false;
 
@@ -249,6 +283,45 @@ async function api(req, res, url, usuario) {
     const criterios = { valor: (a, b) => b.valorCentavos - a.valorCentavos, taxa: (a, b) => b.taxa - a.taxa || b.ocorrencias - a.ocorrencias, ocorrencias: (a, b) => b.ocorrencias - a.ocorrencias, volume: (a, b) => b.volumeCentavos - a.volumeCentavos };
     lista.sort(criterios[q.ordem] || criterios.valor);
     return json(res, 200, Object.assign(paginar(lista.map((a) => Object.assign({}, a, { porCategoria: undefined })), q.pagina, q.porPagina), { resumo }));
+  }
+  const exportacaoFornecedor = rota.match(/^\/api\/fornecedores\/([^/]+)\/exportar\.(csv|zip)$/);
+  if (exportacaoFornecedor && metodo === 'GET') {
+    const id = decodeURIComponent(exportacaoFornecedor[1]);
+    const formato = exportacaoFornecedor[2];
+    const secoesValidas = ['resumo', 'ocorrencias', 'pedidos'];
+    const secoes = formato === 'zip'
+      ? Array.from(new Set(String(q.secoes || '').split(',').filter(Boolean)))
+      : [q.secao || 'resumo'];
+    if (!secoes.length || secoes.some((secao) => secoesValidas.indexOf(secao) === -1)) return json(res, 400, { erro: 'Seleção de exportação inválida.' });
+    if (formato === 'zip' && secoes.length < 2) return json(res, 400, { erro: 'Selecione ao menos duas seções para gerar o ZIP.' });
+
+    const fornecedor = agregarFornecedores(f).find((item) => item.id === id);
+    if (!fornecedor) return json(res, 404, { erro: 'Fornecedor não encontrado.' });
+    const nomeArquivo = fornecedor.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Fornecedor';
+    const nomesSecao = { resumo: 'Dados-gerais', ocorrencias: 'Ocorrencias', pedidos: 'Pedidos' };
+
+    if (formato === 'zip') {
+      const zip = new JSZip();
+      secoes.forEach((secao) => zip.file(`${nomeArquivo}_${nomesSecao[secao]}.csv`, csvFornecedor(f, fornecedor, secao)));
+      const conteudo = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      const secoesArquivo = secoes.map((secao) => nomesSecao[secao]).join('_');
+      res.writeHead(200, {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': `attachment; filename="${nomeArquivo}_${secoesArquivo}.zip"`,
+        'Content-Length': conteudo.length,
+        'Cache-Control': 'no-store',
+      });
+      return res.end(conteudo);
+    }
+
+    const secao = secoes[0];
+    const conteudo = csvFornecedor(f, fornecedor, secao);
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${nomeArquivo}_${nomesSecao[secao]}.csv"`,
+      'Cache-Control': 'no-store',
+    });
+    return res.end(conteudo);
   }
   if (rota.startsWith('/api/fornecedores/') && metodo === 'GET') {
     const id = decodeURIComponent(rota.slice('/api/fornecedores/'.length));

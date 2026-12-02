@@ -1141,6 +1141,18 @@
     const a = d.fornecedor;
     const cats = Object.keys(a.porCategoria).map((k) => ({ nome: k, valor: a.porCategoria[k], texto: fmtN(a.porCategoria[k]) })).sort((x, y) => y.valor - x.valor);
     const g = abrirGaveta(`
+      <div class="fornecedor-exportacao">
+        <button class="btn primario pequeno" id="btnExportarFornecedor" type="button" aria-expanded="false" aria-controls="opcoesExportacao">Baixar ficha em CSV</button>
+        <div class="exportacao-fornecedor" id="opcoesExportacao" hidden>
+          <fieldset>
+            <legend>Escolha uma ou mais seções da ficha</legend>
+            <label><input type="checkbox" name="exportSecao" value="resumo" checked><span><b>Dados gerais e indicadores</b><small>Identificação, pedidos, valores e resultados da análise</small></span></label>
+            <label><input type="checkbox" name="exportSecao" value="ocorrencias" checked><span><b>Histórico de ocorrências</b><small>Pedido relacionado, tipo, situação e valor</small></span></label>
+            <label><input type="checkbox" name="exportSecao" value="pedidos" checked><span><b>Histórico de pedidos</b><small>Data, categoria, valores e divergência</small></span></label>
+          </fieldset>
+          <div class="acoes"><button class="btn primario pequeno" id="btnBaixarFornecedor" type="button">Baixar</button></div>
+        </div>
+      </div>
       <div style="color:var(--texto-2);font-size:14px">Ficha do fornecedor</div>
       <h2>${esc(a.nome)}</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px"><span class="selo cat mono">${esc(a.id)}</span>${a.uf ? selo('cat', a.uf) : ''}${a.ocorrencias ? selo('suspeita', fmtN(a.ocorrencias) + ' ocorrência(s)') : selo('conforme', 'Sem divergências')}</div>
@@ -1157,6 +1169,51 @@
       <div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Data</th><th class="num">${estado.fonte === 'bpi' ? 'Valor do item' : 'Negociado'}</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Divergência'}</th></tr></thead><tbody>${d.pedidos.slice(0, 10).map((p) => `<tr class="clicavel" data-ped="${esc(p.id)}"><td class="mono">${esc(p.id)}</td><td>${fmtData(p.data)}</td><td class="num">${fmtDinheiro(p.esperadoCentavos)}</td><td class="num">${p.divergenciaCentavos ? fmtDinheiro(p.divergenciaCentavos) : '—'}</td></tr>`).join('')}</tbody></table></div>
       <div class="acoes" style="margin-top:16px"><a class="btn" href="#/investigacoes?busca=${encodeURIComponent(a.id)}">Ver casos em Investigações</a></div>
     `);
+    const botaoExportar = $('#btnExportarFornecedor', g);
+    const opcoesExportacao = $('#opcoesExportacao', g);
+    let timerFecharExportacao = null;
+    function abrirOpcoesExportacao() {
+      clearTimeout(timerFecharExportacao);
+      opcoesExportacao.classList.remove('fechando');
+      opcoesExportacao.hidden = false;
+      botaoExportar.setAttribute('aria-expanded', 'true');
+    }
+    function fecharOpcoesExportacao() {
+      clearTimeout(timerFecharExportacao);
+      botaoExportar.setAttribute('aria-expanded', 'false');
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        opcoesExportacao.hidden = true;
+        opcoesExportacao.classList.remove('fechando');
+        return;
+      }
+      opcoesExportacao.classList.add('fechando');
+      timerFecharExportacao = setTimeout(() => {
+        opcoesExportacao.hidden = true;
+        opcoesExportacao.classList.remove('fechando');
+      }, 130);
+    }
+    botaoExportar.addEventListener('click', () => {
+      if (opcoesExportacao.hidden || opcoesExportacao.classList.contains('fechando')) abrirOpcoesExportacao();
+      else fecharOpcoesExportacao();
+    });
+    g.addEventListener('click', (e) => {
+      if (opcoesExportacao.hidden || opcoesExportacao.classList.contains('fechando')) return;
+      if (!e.target.closest('.fornecedor-exportacao')) fecharOpcoesExportacao();
+    });
+    $('#btnBaixarFornecedor', g).addEventListener('click', () => {
+      const selecionadas = $$('[name="exportSecao"]:checked', g).map((campo) => campo.value);
+      if (!selecionadas.length) { toast('Escolha ao menos uma seção para exportar.', 'erro'); return; }
+      const multipla = selecionadas.length > 1;
+      const parametros = new URLSearchParams({ fonte: estado.fonte });
+      parametros.set(multipla ? 'secoes' : 'secao', multipla ? selecionadas.join(',') : selecionadas[0]);
+      const link = document.createElement('a');
+      link.href = `/api/fornecedores/${encodeURIComponent(a.id)}/exportar.${multipla ? 'zip' : 'csv'}?${parametros}`;
+      link.download = '';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      fecharOpcoesExportacao();
+    });
     $$('[data-oc]', g).forEach((tr) => tr.addEventListener('click', () => detalheOcorrencia(tr.dataset.oc)));
     $$('[data-ped]', g).forEach((tr) => tr.addEventListener('click', () => detalhePedido(tr.dataset.ped)));
   }
