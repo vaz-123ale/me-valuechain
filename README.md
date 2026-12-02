@@ -143,6 +143,10 @@ E **exceções legítimas que não devem ser sinalizadas**: 400 entregas parciai
 
 Em **Pedidos → aba Fornecedores**, um ranking mostra quem concentra mais valor cobrado diferente do combinado, a % de pedidos com problema, o tipo de problema mais comum e quantos erros foram confirmados. Na base sintética, os 10 primeiros concentram ~32% do valor em jogo; na amostra real, ~51%. Clicando numa linha abre a **ficha do fornecedor**, com tipos de problema, ocorrências por valor e os pedidos com maior diferença: base para renegociar contratos ou contestar cobranças. A agregação usa **Map** como acumulador, em O(n + r).
 
+### 2.4 Contestação ao fornecedor
+
+Para um caso **confirmado**, o botão **📄 Gerar contestação ao fornecedor** (na gaveta do caso e na aba Recuperação) abre um documento pronto para **imprimir ou salvar em PDF**. Ele traz comprador e fornecedor, combinado × cobrado, valor a ressarcir, evidência, motivo e data da confirmação, prazo para resposta e a **prova de integridade**: histórico íntegro, rede blockchain em consenso, bloco, prova de Merkle e assinatura. Casos ainda não confirmados saem com a marca d'água **RASCUNHO · NÃO CONFIRMADA**. O documento é didático e não constitui cobrança real.
+
 ## 4. Arquitetura em seis camadas
 
 ```

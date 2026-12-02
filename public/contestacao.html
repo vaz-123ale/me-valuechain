@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contestação de cobrança — ME ValueChain</title>
+<link rel="icon" href="/assets/logo-me.png">
+<style>
+@font-face { font-family: 'Figtree'; src: url('/fonts/Figtree.ttf') format('truetype'); font-weight: 100 900; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #2a2836; font-family: 'Figtree', system-ui, sans-serif; color: #1d1b26; }
+.barra { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; background: #17181f; color: #eee; z-index: 2; }
+.barra .btn { height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid #45425a; background: #26252f; color: #fff; font: 14px 'Figtree', sans-serif; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.barra .btn.primario { background: linear-gradient(135deg, #8d5fe6, #6a41c4); border-color: #9b74ee; }
+.folha { width: min(820px, calc(100% - 24px)); margin: 24px auto 60px; background: #fff; border-radius: 6px; padding: 56px 64px; box-shadow: 0 20px 60px rgba(0,0,0,.4); position: relative; overflow: hidden; }
+.marca-dagua { position: absolute; top: 40%; left: -10%; right: -10%; text-align: center; transform: rotate(-24deg); font-size: 84px; font-weight: 800; color: rgba(214, 69, 90, .09); pointer-events: none; letter-spacing: 6px; }
+.cab { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #6a41c4; padding-bottom: 18px; margin-bottom: 26px; }
+.cab img { width: 64px; }
+.cab .org b { font-size: 20px; display: block; } .cab .org span { color: #6b6878; font-size: 13px; }
+.cab .num { text-align: right; font-size: 13px; color: #6b6878; } .cab .num b { display: block; color: #1d1b26; font-size: 15px; }
+h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #6b6878; margin: 0 0 22px; font-size: 14px; }
+.partes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 22px; font-size: 14px; }
+.partes div { border: 1px solid #e4e1ea; border-radius: 10px; padding: 12px 14px; } .partes small { color: #6b6878; display: block; margin-bottom: 2px; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
+p { line-height: 1.6; font-size: 14.5px; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0 20px; font-size: 14px; }
+th, td { padding: 9px 10px; border-bottom: 1px solid #e9e6ef; text-align: right; } th:first-child, td:first-child { text-align: left; }
+th { background: #f4f1fa; font-weight: 600; font-size: 13px; color: #4a4659; }
+.ruim { color: #c0303f; font-weight: 700; }
+.total { display: flex; justify-content: space-between; align-items: center; background: #fbf2f4; border: 1px solid #f0cdd3; border-radius: 10px; padding: 14px 18px; margin: 6px 0 22px; }
+.total b { font-size: 26px; color: #b0293a; }
+.evid { background: #f7f5fb; border-left: 4px solid #8b5cf6; padding: 12px 14px; border-radius: 0 8px 8px 0; font-size: 14px; line-height: 1.55; }
+.prova { border: 1px dashed #b9a6e6; border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.6; margin-top: 18px; }
+.prova code { font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; word-break: break-all; color: #4b357b; }
+.ok { color: #1f8a56; font-weight: 700; } .nok { color: #c0303f; font-weight: 700; }
+.assin { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 44px; font-size: 13px; color: #4a4659; }
+.assin div { border-top: 1px solid #b9b6c3; padding-top: 6px; }
+.rodape { margin-top: 30px; font-size: 11.5px; color: #8a8795; border-top: 1px solid #ece9f1; padding-top: 10px; }
+.erro { color: #fff; text-align: center; padding: 80px 20px; }
+@media print { body { background: #fff; } .barra { display: none; } .folha { box-shadow: none; margin: 0; width: 100%; padding: 24px 32px; } }
+@media (max-width: 640px) { .folha { padding: 28px 20px; } .partes, .assin { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="barra"><span>📄 Contestação de cobrança</span><span><a class="btn" href="javascript:history.length>1?history.back():window.close()">Voltar</a> <button class="btn primario" onclick="window.print()">Imprimir / salvar PDF</button></span></div>
+<div id="doc"></div>
+<script>
+(function () {
+  const esc = (v) => String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id'), fonte = params.get('fonte') === 'bpi' ? 'bpi' : 'sintetico';
+  const dinheiro = (c) => fonte === 'bpi' ? (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'EUR' }) + '*' : (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  // Datas só com dia (AAAA-MM-DD) ficam em UTC; carimbos de data e hora usam o fuso local.
+  const data = (iso) => !iso ? '—' : iso.length === 10 ? new Date(iso + 'T12:00:00Z').toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : new Date(iso).toLocaleDateString('pt-BR');
+  const NOMES_NO = { 'no-comprador': 'Empresa compradora', 'no-fornecedores': 'Rede de fornecedores', 'no-auditoria': 'Auditoria independente', 'no-me': 'Mercado Eletrônico' };
+  const doc = document.getElementById('doc');
+  fetch('/api/contestacao/' + encodeURIComponent(id) + '?fonte=' + fonte, { credentials: 'same-origin' }).then(async (r) => {
+    if (r.status === 401) { doc.innerHTML = '<div class="erro">Faça login na plataforma para gerar a contestação. <a style="color:#c9a8ff" href="/login">Entrar</a></div>'; return; }
+    const d = await r.json();
+    if (!r.ok) { doc.innerHTML = '<div class="erro">' + esc(d.erro || 'Não foi possível gerar o documento.') + '</div>'; return; }
+    const o = d.ocorrencia, det = d.detalhe, l = det.linha;
+    const decisao = (o.historicoEstados || []).filter((h) => h.para === 'confirmada').pop();
+    const numero = 'CONT-' + o.pedidoId + '-' + o.categoria.split('_').map((w) => w[0]).join('').toUpperCase();
+    let tabela, para, de, contexto;
+    if (det.pedido) {
+      const p = det.pedido, v = det.vigente, f = p.faturas[0];
+      para = `${esc(det.fornecedor.nome)}<br><span style="color:#6b6878">${esc(det.fornecedor.id)} · ${esc(det.fornecedor.uf)}</span>`;
+      de = `${esc(det.comprador.nome)}<br><span style="color:#6b6878">${esc(det.comprador.id)}</span>`;
+      contexto = `no pedido <b>${esc(p.id)}</b> de ${data(p.dataPedido)}, referente a <b>${esc(det.produto.nome)}</b>, regido pelo contrato <b>${esc(det.contrato.id)}</b> (versão ${v.versao}, vigente desde ${data(v.inicio)})`;
+      const lin = (rot, a, b) => `<tr><td>${rot}</td><td>${a}</td><td class="${a !== b ? 'ruim' : ''}">${b}</td></tr>`;
+      tabela = `<table><thead><tr><th></th><th>Condição contratada</th><th>Cobrado (nota ${esc(f.id)})</th></tr></thead><tbody>
+        ${lin('Quantidade', p.quantidade.toLocaleString('pt-BR'), f.quantidade.toLocaleString('pt-BR'))}
+        ${lin('Preço unitário', dinheiro(v.precoUnit), dinheiro(f.precoUnit))}
+        ${lin('Desconto', v.descontoPct + '%', f.descontoPct + '%')}
+        ${lin('Frete', dinheiro(v.freteCentavos), dinheiro(f.freteCentavos))}
+        ${lin('<b>Total</b>', dinheiro(l.esperadoCentavos), dinheiro(l.faturadoCentavos))}</tbody></table>`;
+    } else {
+      const c = det.caso;
+      para = `${esc(c.fornecedorNome)}<br><span style="color:#6b6878">${esc(c.fornecedorId)}</span>`;
+      de = `${esc(c.compradorId)}<br><span style="color:#6b6878">${esc(c.areaGasto)}</span>`;
+      contexto = `no item de pedido <b>${esc(c.id)}</b> (documento ${esc(c.documento)}, categoria “${esc(c.categoriaItem)}”)`;
+      tabela = `<table><thead><tr><th>Data</th><th>Evento registrado</th><th>Valor acumulado*</th></tr></thead><tbody>${c.eventos.slice(0, 12).map((e) => `<tr><td>${data(e.data)}</td><td>${esc(e.atividade)}</td><td>${dinheiro(e.valorCentavos)}</td></tr>`).join('')}</tbody></table>`;
+    }
+    const pr = d.prova;
+    doc.innerHTML = `<div class="folha">
+      ${d.definitiva ? '' : '<div class="marca-dagua">RASCUNHO · NÃO CONFIRMADA</div>'}
+      <div class="cab"><div style="display:flex;gap:14px;align-items:center"><img src="/assets/logo-me.png" alt=""><div class="org"><b>ME ValueChain</b><span>Auditoria de compras · Mercado Eletrônico</span></div></div>
+        <div class="num">Nº <b>${esc(numero)}</b>Emitido em ${data(d.geradoEm)}</div></div>
+      <h1>Notificação de divergência de cobrança</h1>
+      <p class="sub">${esc(o.rotulo)} · situação: ${d.definitiva ? (o.estado === 'resolvida' ? 'resolvida' : 'erro confirmado pela auditoria') : 'suspeita ainda não confirmada'}</p>
+      <div class="partes"><div><small>De (comprador)</small>${de}</div><div><small>Para (fornecedor)</small>${para}</div></div>
+      <p>Prezados, durante a conferência automática entre as condições negociadas e os valores cobrados, identificamos a divergência abaixo ${contexto}.</p>
+      ${tabela}
+      <div class="total"><span>Valor a ser ressarcido${o.valorRecuperadoCentavos ? ' (já recuperado: ' + dinheiro(o.valorRecuperadoCentavos) + ')' : ''}</span><b>${dinheiro(o.valorCentavos)}</b></div>
+      <p style="margin-bottom:6px"><b>Evidência:</b></p><div class="evid">${esc(o.evidencia)}</div>
+      ${decisao ? `<p><b>Análise:</b> divergência confirmada em ${data(decisao.data)} pela auditoria, motivo: <b>${esc(o.rotuloMotivo || decisao.motivo || '—')}</b>${decisao.nota ? ` (“${esc(decisao.nota)}”)` : ''}.</p>` : ''}
+      <p>Solicitamos, em até <b>15 dias</b>, o ressarcimento do valor indicado por estorno, abatimento em fatura futura ou devolução, ou o envio de justificativa documentada (por exemplo, aditivo contratual que autorize a cobrança).</p>
+      <div class="prova"><b>Prova de integridade dos registros</b><br>
+        Histórico verificável do pedido: <span class="${d.integridadeHistorico ? 'ok' : 'nok'}">${d.integridadeHistorico ? '✓ íntegro' : '✗ alterado'}</span> · Rede blockchain: <span class="${d.redeIntegra ? 'ok' : 'nok'}">${d.redeIntegra ? '✓ íntegra (consenso dos 4 participantes)' : '✗ divergente'}</span><br>
+        ${pr ? `Registro no <b>bloco ${pr.bloco.altura}</b>, validado por ${esc(NOMES_NO[pr.bloco.validador] || pr.bloco.validador)} com ${pr.bloco.votos.length} votos · prova de Merkle com ${pr.passos} hashes: <span class="${pr.valida ? 'ok' : 'nok'}">${pr.valida ? '✓ confere' : '✗ não confere'}</span> · assinatura de ${esc(NOMES_NO[pr.transacao.autor] || pr.transacao.autor)}: <span class="${pr.assinaturaValida ? 'ok' : 'nok'}">${pr.assinaturaValida ? '✓ válida' : '✗ inválida'}</span><br>
+        Transação <code>${esc(pr.transacao.id)}</code> · hash <code>${esc(pr.transacao.hash)}</code><br>Raiz de Merkle do bloco <code>${esc(pr.bloco.raizMerkle)}</code>` : 'Sem registro na blockchain.'}
+      </div>
+      <div class="assin"><div>Auditoria · ${esc(d.usuario && d.usuario.nome)}</div><div>Recebido pelo fornecedor (nome e data)</div></div>
+      <div class="rodape">Documento gerado pelo ME ValueChain, protótipo acadêmico (projeto integrador Ada Tech). ${fonte === 'bpi' ? '* Valores do BPI Challenge 2019, anonimizados pelos organizadores: não representam valores reais.' : 'Dados sintéticos: empresas, pedidos e valores são fictícios.'} Não constitui cobrança real.</div>
+    </div>`;
+    document.title = numero + ' — Contestação';
+  }).catch(() => { doc.innerHTML = '<div class="erro">Erro ao carregar os dados.</div>'; });
+})();
+</script>
+</body>
+</html>

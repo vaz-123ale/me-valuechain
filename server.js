@@ -294,6 +294,24 @@ async function api(req, res, url, usuario) {
     return o ? json(res, 200, o) : json(res, 404, { erro: 'Ocorrência não encontrada.' });
   }
 
+  // Dados para o documento de contestação ao fornecedor.
+  const mCont = rota.match(/^\/api\/contestacao\/(.+)$/);
+  if (mCont && metodo === 'GET') {
+    const o = f.gestor.obter(decodeURIComponent(mCont[1]));
+    if (!o) return json(res, 404, { erro: 'Ocorrência não encontrada.' });
+    const detalhe = detalhePedido(f, o.pedidoId);
+    const provas = f.rede.prova(o.pedidoId) || [];
+    const registroPedido = provas.find((p) => p.transacao.tipo === 'registro_pedido') || provas[0] || null;
+    return json(res, 200, {
+      geradoEm: new Date().toISOString(), usuario, fonte: f.fonte,
+      ocorrencia: Object.assign({}, o, { historicoEstados: o.historicoEstados }),
+      definitiva: o.estado === 'confirmada' || o.estado === 'resolvida',
+      detalhe, integridadeHistorico: detalhe.integridade.valido,
+      prova: registroPedido ? { bloco: registroPedido.bloco, passos: registroPedido.caminho.length, valida: registroPedido.valida, assinaturaValida: registroPedido.assinaturaValida, transacao: { id: registroPedido.transacao.id, hash: registroPedido.transacao.hash, autor: registroPedido.transacao.autor } } : null,
+      redeIntegra: f.rede.verificarRede(false).valida,
+    });
+  }
+
   if (rota === '/api/recuperacao' && metodo === 'GET') {
     const todas = f.gestor.todas();
     const confirmadas = f.gestor.porImpacto(todas.filter((o) => o.estado === 'confirmada' || o.estado === 'resolvida'));

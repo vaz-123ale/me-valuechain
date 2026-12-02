@@ -841,6 +841,7 @@
       ${o.estado === 'confirmada' ? `<h4>Registrar recuperação</h4>
         <label class="rotulo-campo" for="valorRec">Valor recuperado (simulado)</label><input class="campo" id="valorRec" type="number" min="0" step="0.01" value="${(o.valorCentavos / 100).toFixed(2)}">
         ${grupo('Como o valor voltou', 'resolvida')}` : ''}
+      ${o.estado === 'confirmada' || o.estado === 'resolvida' ? `<div class="acoes" style="margin-top:10px"><a class="btn" href="/contestacao.html?id=${encodeURIComponent(o.id)}&fonte=${estado.fonte}" target="_blank" rel="noopener">📄 Gerar contestação ao fornecedor</a></div>` : ''}
       ${chips.length || o.estado !== 'resolvida' ? `<textarea class="campo" id="notaOc" rows="2" placeholder="Nota (opcional, fica registrada no histórico verificável)" style="width:100%;height:auto;padding:10px 12px;margin-top:12px"></textarea>` : ''}
       <div class="acoes" style="margin-top:12px">
         ${chips.length ? '<button class="btn primario" id="btnAplicar" disabled>Escolha um motivo</button>' : ''}
@@ -1500,7 +1501,7 @@
         </div>
         <div class="painel"><h3>Erros confirmados e resolvidos</h3><p class="desc">Ordenados por impacto financeiro. Para confirmar novos erros, analise ocorrências em Investigações.</p>
           ${d.itens.length ? `<div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Tipo</th><th class="num">Valor</th><th class="num">Recuperado</th><th>Situação</th><th></th></tr></thead><tbody>
-            ${d.itens.map((o) => `<tr><td class="mono">${esc(o.pedidoId)}</td><td>${selo('cat', o.rotulo)}</td><td class="num">${fmtDinheiro(o.valorCentavos)}</td><td class="num">${fmtDinheiro(o.valorRecuperadoCentavos)}</td><td>${seloEstado(o.estado)}</td><td><button class="btn pequeno" data-oc="${esc(o.id)}">${o.estado === 'confirmada' ? 'Registrar recuperação' : 'Detalhes'}</button></td></tr>`).join('')}
+            ${d.itens.map((o) => `<tr><td class="mono">${esc(o.pedidoId)}</td><td>${selo('cat', o.rotulo)}</td><td class="num">${fmtDinheiro(o.valorCentavos)}</td><td class="num">${fmtDinheiro(o.valorRecuperadoCentavos)}</td><td>${seloEstado(o.estado)}</td><td><span class="acoes" style="flex-wrap:nowrap"><button class="btn pequeno" data-oc="${esc(o.id)}">${o.estado === 'confirmada' ? 'Registrar recuperação' : 'Detalhes'}</button><a class="btn pequeno" href="/contestacao.html?id=${encodeURIComponent(o.id)}&fonte=${estado.fonte}" target="_blank" rel="noopener" title="Gerar contestação ao fornecedor">📄 Contestação</a></span></td></tr>`).join('')}
           </tbody></table></div>` : '<div class="alerta info">Nenhum erro confirmado ainda. <a href="#/investigacoes">Analise a fila de ocorrências</a> para confirmar ou descartar suspeitas.</div>'}
         </div>${notaFonte()}`;
       ligarSeletorFonte(paginaRecuperacao);

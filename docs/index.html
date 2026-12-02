@@ -308,7 +308,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
   <div class="envolve">
     <span class="rotulo-secao revelar">A plataforma</span>
     <h2 class="revelar">Tudo o que tem na plataforma</h2>
-    <p class="intro revelar">Uma aplicação web completa, com login, seis áreas de trabalho, páginas explicativas para cada etapa e um tour guiado. Todos os números exibidos vêm dos dados efetivamente processados.</p>
+    <p class="intro revelar">Uma aplicação web completa: login, áreas de trabalho com abas, análise contínua por teclado, visão por fornecedor, busca global, contestação pronta para enviar, páginas explicativas e tours guiados. Todos os números exibidos vêm dos dados efetivamente processados.</p>
 
     <div class="galeria">
       <div class="tela revelar">
@@ -339,11 +339,36 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       <div class="tela revelar">
         <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/investigacoes.jpg" alt="Tela de investigações" loading="lazy"></div>
         <div><span class="num">Investigações</span><h3>A fila de trabalho do analista</h3><p style="color:var(--texto2)">Onde as suspeitas viram decisões.</p>
-          <ul><li><b>“Analisar próxima da fila”</b>: ordem de chegada (FIFO);</li><li>visão <b>“Maior impacto”</b> para priorizar sem mexer na fila;</li><li>gráficos por tipo de problema e por situação;</li><li>ações: <b>confirmar erro, descartar, devolver à fila</b>, com nota; exporta tudo em <b>CSV</b>.</li></ul></div>
+          <ul><li><b>“⚡ Começar análise da fila”</b>: casos em ordem de chegada, um após o outro;</li><li>visão <b>“Maior impacto”</b>, filtro por <b>faixa de valor</b> e <b>“Só as minhas”</b>;</li><li>colunas de <b>data de detecção</b> e <b>responsável</b>; seleção para <b>decisão em lote</b>;</li><li>gráficos por tipo e por situação; exporta tudo em <b>CSV</b>.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/analise.jpg" alt="Gaveta de decisão com motivos numerados" loading="lazy"></div>
+        <div><span class="num">Análise contínua</span><h3>Decidir com 2 teclas</h3><p style="color:var(--texto2)">Cada caso abre com a evidência e os motivos numerados. Decidiu, o próximo já abre.</p>
+          <ul><li>teclas <b>1–4</b>: é erro (confirmar) · <b>5–9</b>: não é erro (descartar);</li><li><b>Enter</b> aplica, <b>→</b> pula, <b>Esc</b> sai;</li><li>todo motivo fica no histórico, na blockchain e no gráfico de <b>motivos</b> em Relatórios.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/fornecedores.jpg" alt="Ranking de fornecedores" loading="lazy"></div>
+        <div><span class="num">Pedidos → aba Fornecedores</span><h3>Quem mais cobra errado</h3><p style="color:var(--texto2)">Ranking por valor em jogo, % de pedidos com problema e tipo mais comum.</p>
+          <ul><li>indicador de <b>concentração</b>: quanto do valor está nos 10 primeiros;</li><li><b>ficha do fornecedor</b> com tipos de problema, casos e pedidos;</li><li>base para renegociar contratos e contestar cobranças.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/contestacao.jpg" alt="Documento de contestação" loading="lazy"></div>
+        <div><span class="num">Contestação</span><h3>Pronta para enviar ao fornecedor</h3><p style="color:var(--texto2)">Para casos confirmados, um documento para imprimir ou salvar em PDF.</p>
+          <ul><li>combinado × cobrado, <b>valor a ressarcir</b>, evidência e motivo;</li><li><b>prova de integridade</b>: histórico, consenso da blockchain, bloco, Merkle e assinatura;</li><li>casos não confirmados saem como <b>rascunho</b>.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/busca.jpg" alt="Busca global Ctrl+K" loading="lazy"></div>
+        <div><span class="num">Busca global</span><h3>Ctrl+K encontra tudo</h3><p style="color:var(--texto2)">Pedido, fornecedor, tipo de problema, caso, número de bloco ou trecho de hash.</p>
+          <ul><li>navegação por <b>↑ ↓</b> e <b>Enter</b>;</li><li>atalhos para todas as páginas;</li><li>os filtros ficam no endereço da página: dá para <b>compartilhar o link</b>.</li></ul></div>
+      </div>
+      <div class="tela revelar">
+        <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/celular.jpg" alt="Plataforma no celular" loading="lazy"></div>
+        <div><span class="num">Celular e acessibilidade</span><h3>Funciona no bolso</h3><p style="color:var(--texto2)">No celular, a fila vem primeiro e as tabelas viram cartões.</p>
+          <ul><li>contraste <b>≥ 4,5:1</b> (WCAG AA) em todos os textos;</li><li>valores dos gráficos por <b>toque</b> e por <b>teclado</b>;</li><li>foco visível em linhas, motivos e busca.</li></ul></div>
       </div>
       <div class="tela revelar">
         <div class="moldura"><div class="janela"><i></i><i></i><i></i></div><img src="img/recuperacao.jpg" alt="Tela de recuperação de valor" loading="lazy"></div>
-        <div><span class="num">Recuperação</span><h3>Quanto dinheiro voltou</h3><p style="color:var(--texto2)">Três números que nunca se misturam.</p>
+        <div><span class="num">Investigações → aba Recuperação</span><h3>Quanto dinheiro voltou</h3><p style="color:var(--texto2)">Três números que nunca se misturam.</p>
           <ul><li><b>apontado</b> pelo sistema → <b>confirmado</b> pelo analista → <b>recuperado</b> do fornecedor;</li><li>taxa de recuperação;</li><li>lista de erros confirmados com o botão <b>“Registrar recuperação”</b>.</li></ul></div>
       </div>
       <div class="tela revelar">
@@ -654,6 +679,21 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Lista duplamente ligada ou árvore binária (com inserção e percurso)', 'Fizemos <b>as duas</b>, do zero. A <b>lista duplamente ligada</b> é o livro-razão de cada nó da blockchain (percurso nos dois sentidos). A <b>árvore binária de busca</b> indexa as ocorrências por valor: inserção e percursos recursivos, busca por faixa ~9× mais rápida que <code>filter</code> com 10 mil valores.', 'lista-duplamente-ligada.js · arvore-binaria.js · tests/', OK],
         ['Estrutura reescrita com class', 'A <b>fila</b> foi reescrita com <code>class</code> e campos privados. A mesma bateria de testes roda contra as duas versões. Medido: a versão com <code>class</code> foi ~1,8× mais lenta (campos privados), ambas O(1). Comparação no README §5.1.', 'src/estruturas/fila-classe.js · tests/fila.test.js', OK],
         ['Revisão da solução com IA e comparação', 'Opcional; a critério do grupo.', '', GRUPO],
+      ]},
+      { nome: 'Usabilidade', itens: [
+        ['1. Cliques demais para analisar cada caso', '<b>Análise contínua</b>: decidiu, o próximo abre. Atalhos <kbd>1</kbd>–<kbd>9</kbd>, <kbd>Enter</kbd>, <kbd>→</kbd>, <kbd>Esc</kbd>. De ~4 cliques para 2 teclas por caso.', 'Investigações → ⚡ Começar análise da fila', OK],
+        ['2. Descartar sem motivo', '<b>Motivos padronizados obrigatórios</b>, validados no servidor e registrados no histórico e na blockchain; gráfico de motivos em Relatórios.', 'src/ocorrencias/ · Relatórios', OK],
+        ['3. Sem visão por fornecedor', 'Aba <b>Fornecedores</b>: ranking, concentração e ficha de cada fornecedor.', 'Pedidos → Fornecedores', OK],
+        ['4. Sem ação em lote', 'Seleção múltipla com <b>decisão em lote</b> e motivo.', 'Investigações', OK],
+        ['5. Fila sem idade nem responsável', 'Colunas <b>Detectada em</b> e <b>Responsável</b>, filtro <b>Só as minhas</b>.', 'Investigações', OK],
+        ['6. Jargão técnico nas telas de negócio', 'Linguagem de negócio (“ordem de chegada”, “acertos”, “alarmes falsos”); termos técnicos entre parênteses ou no título do campo.', 'public/js/app.js', OK],
+        ['7. Recuperação fora do menu', 'Aba <b>Recuperação</b> em Investigações, com o menu aceso corretamente.', 'Investigações → Recuperação', OK],
+        ['8. Início sem números', 'Selos com números reais nos cards, sem mudar o desenho da referência.', 'Início', OK],
+        ['9. Sem busca global', '<b>Ctrl+K</b> busca pedido, fornecedor, caso, bloco e hash.', 'Topo da plataforma', OK],
+        ['10. Celular difícil de usar', 'Fila primeiro, tabelas em cartões e dicas por toque.', 'Celular', OK],
+        ['11. Contraste abaixo de AA', 'Texto secundário de 3,6:1 para ≥ 4,8:1 em todos os fundos.', 'public/css/app.css', OK],
+        ['12. Filtros fora do endereço', 'Filtros e base no endereço: recarregar e compartilhar o link mantêm a busca.', 'Investigações · Pedidos · Fornecedores', OK],
+        ['Extra: contestação ao fornecedor', 'Documento para imprimir ou salvar em PDF, com prova de integridade da blockchain.', 'public/contestacao.html', OK],
       ]},
       { nome: 'Escopo ampliado', itens: [
         ['Analisar até 10 mil registros', 'Base sintética de 10.000 pedidos e amostra real de 10.000 casos.', 'gerador.js · bpi-importador.js', OK],
