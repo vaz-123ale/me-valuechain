@@ -27,8 +27,18 @@ const CATEGORIAS_OCORRENCIA = {
   data_inconsistente: 'Data de evento inconsistente',
 };
 
+// Data do último documento do pedido (nota, pagamento ou evento): é quando a divergência pôde ser detectada.
+function dataDeteccao(pedido) {
+  const datas = [];
+  (pedido.faturas || []).forEach((f) => datas.push(f.data));
+  (pedido.pagamentos || []).forEach((p) => datas.push(p.data));
+  (pedido.eventos || []).forEach((e) => datas.push(String(e.data).slice(0, 10)));
+  return datas.length ? datas.reduce((a, b) => (b > a ? b : a)) : pedido.dataPedido;
+}
+
 function criarOcorrencia(pedido, categoria, valorCentavos, evidencia) {
   return {
+    detectadaEm: dataDeteccao(pedido),
     id: pedido.id + ':' + categoria,
     pedidoId: pedido.id,
     fonte: pedido.fonte,

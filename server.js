@@ -6,6 +6,7 @@ const { execFile } = require('child_process');
 const { criarSistema, lerJson, RAIZ } = require('./src/sistema');
 const { criarAuth } = require('./src/auth/auth');
 const { buscarVersaoVigente } = require('./src/indice/contratos');
+const { MOTIVOS } = require('./src/ocorrencias/ocorrencias');
 
 const PORTA = Number(process.env.PORT || 3000);
 const PUBLICO = path.join(RAIZ, 'public');
@@ -107,6 +108,7 @@ function filtrarOcorrencias(f, q) {
   }
   if (q.categoria) itens = itens.filter((o) => o.categoria === q.categoria);
   if (q.estado) itens = itens.filter((o) => o.estado === q.estado);
+  if (q.minhas === '1' && q.usuario) itens = itens.filter((o) => o.responsavel === q.usuario);
   if (q.busca) {
     const b = String(q.busca).toLowerCase();
     itens = itens.filter((o) => o.pedidoId.toLowerCase().includes(b) || (o.fornecedorId || '').toLowerCase().includes(b) || o.rotulo.toLowerCase().includes(b));
@@ -195,7 +197,15 @@ async function api(req, res, url, usuario) {
     return d ? json(res, 200, d) : json(res, 404, { erro: 'Pedido não encontrado.' });
   }
 
-  if (rota === '/api/ocorrencias' && metodo === 'GET') return json(res, 200, Object.assign(paginar(filtrarOcorrencias(f, q), q.pagina, q.porPagina), { fila: f.gestor.tamanhoFila(), proxima: f.gestor.proximaDaFila() || null, alturaArvore: f.gestor.alturaArvore() }));
+  if (rota === '/api/ocorrencias' && metodo === 'GET') return json(res, 200, Object.assign(paginar(filtrarOcorrencias(f, Object.assign({}, q, { usuario: usuario.email })), q.pagina, q.porPagina), { fila: f.gestor.tamanhoFila(), proxima: f.gestor.proximaDaFila() || null, alturaArvore: f.gestor.alturaArvore() }));
+  if (rota === '/api/motivos' && metodo === 'GET') return json(res, 200, MOTIVOS);
+  if (rota === '/api/ocorrencias/lote' && metodo === 'POST') {
+    const corpo = await lerCorpo(req);
+    const ids = Array.isArray(corpo.ids) ? corpo.ids.slice(0, 500).map(String) : [];
+    if (!ids.length) return json(res, 400, { erro: 'Nenhuma ocorrência selecionada.' });
+    const r = f.gestor.mudarEmLote(ids, String(corpo.estado), { usuario: usuario.email, nota: String(corpo.nota || '').slice(0, 500), motivo: corpo.motivo });
+    return json(res, r.ok ? 200 : 400, Object.assign(r, { erro: r.ok ? undefined : (r.falhas[0] && r.falhas[0].erro) }));
+  }
   if (rota === '/api/ocorrencias/proxima' && metodo === 'POST') {
     const r = f.gestor.proximaParaAnalise(usuario.email);
     return r.ok ? json(res, 200, r) : json(res, 409, r);
@@ -203,7 +213,7 @@ async function api(req, res, url, usuario) {
   const mEstado = rota.match(/^\/api\/ocorrencias\/(.+)\/estado$/);
   if (mEstado && metodo === 'POST') {
     const corpo = await lerCorpo(req);
-    const r = f.gestor.mudarEstado(decodeURIComponent(mEstado[1]), String(corpo.estado), { usuario: usuario.email, nota: String(corpo.nota || '').slice(0, 500), valorRecuperadoCentavos: corpo.valorRecuperadoCentavos });
+    const r = f.gestor.mudarEstado(decodeURIComponent(mEstado[1]), String(corpo.estado), { usuario: usuario.email, nota: String(corpo.nota || '').slice(0, 500), valorRecuperadoCentavos: corpo.valorRecuperadoCentavos, motivo: corpo.motivo });
     return r.ok ? json(res, 200, r) : json(res, 400, r);
   }
   const mOc = rota.match(/^\/api\/ocorrencias\/(.+)$/);
