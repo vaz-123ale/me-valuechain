@@ -436,6 +436,11 @@ tbody tr.selecionada { background: rgba(163,110,234,.1); }
 .barra-lote { position: sticky; top: 8px; z-index: 6; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--roxo-borda); background: #2a2440; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .barra-lote .campo { min-width: 280px; }
 
+/* fornecedores */
+.mini-barra { height: 8px; border-radius: 0 4px 4px 0; background: rgba(255,255,255,.04); margin-bottom: 4px; }
+.mini-barra i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--roxo); }
+.mono-valor { font-variant-numeric: tabular-nums; font-size: 13.5px; }
+
 /* blockchain */
 .rede-nos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; position: relative; }
 .no-rede { position: relative; border-radius: 16px; padding: 16px; background: linear-gradient(160deg, #2a2836, #201f28); border: 1.5px solid #3d3a4c; transition: .3s; }
