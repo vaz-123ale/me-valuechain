@@ -1,0 +1,8 @@
+# Fica fora do envio para a Vercel (a versão online não precisa disto)
+data/raw/
+data/estado/
+data/sintetico/
+node_modules/
+tests/
+.devcontainer/
+.env*

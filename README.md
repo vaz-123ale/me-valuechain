@@ -20,6 +20,7 @@
 </p>
 
 <p align="center">
+  <a href="https://me-valuechain.vercel.app"><b>🚀 Abrir a plataforma</b></a> ·
   <a href="https://vaz-123ale.github.io/me-valuechain/"><b>📄 Documentação visual</b></a> ·
   <a href="#testar-online"><b>🌐 Testar online</b></a> ·
   <a href="#como-rodar"><b>▶️ Como rodar</b></a> ·
@@ -72,19 +73,31 @@ Também tem: **login** com cadastro · **tour guiado** de 22 passos · página e
 ## 🌐 Testar sem instalar nada
 
 <p>
-  <a href="https://codespaces.new/vaz-123ale/me-valuechain?quickstart=1"><img alt="Abrir no GitHub Codespaces" src="https://github.com/codespaces/badge.svg" height="32"></a>
+  <a href="https://me-valuechain.vercel.app"><img alt="Abrir a plataforma na Vercel" src="https://img.shields.io/badge/abrir%20a%20plataforma-me--valuechain.vercel.app-8b5cf6?style=for-the-badge&logo=vercel&logoColor=white"></a>
 </p>
 
-Clique no botão acima, entre com a sua conta do GitHub e aguarde cerca de 1 minuto: a plataforma sobe na nuvem e abre sozinha numa aba de pré-visualização. Se a aba não abrir, vá em **Portas → 3000 → 🌐**. O GitHub oferece horas gratuitas de Codespaces por mês em cada conta pessoal.
+**👉 [me-valuechain.vercel.app](https://me-valuechain.vercel.app)**: abra o link e clique em **Preencher automaticamente** para entrar com a conta de demonstração (`auditor@valuechain.local` · `ValueChain@2026`). Não precisa instalar nada nem ter conta.
+
+Como funciona a versão online:
+
+- **Tudo da plataforma está lá:** as duas bases (sintética e real BPI 2019), análise das ocorrências, histórico verificável, blockchain com demonstração guiada, relatórios e a [documentação](https://me-valuechain.vercel.app/docs/).
+- **É uma demonstração:** a Vercel roda o servidor como função *serverless* (`api/index.js` + `vercel.json`). As decisões de análise ficam guardadas enquanto a instância está ativa; depois de um tempo sem acesso, tudo volta ao estado inicial. O primeiro acesso depois disso leva alguns segundos a mais.
+- **Desligado online:** criar conta e rodar o benchmark (leva minutos). Os dois funcionam ao rodar localmente.
 
 <details>
-<summary><b>Link fixo para qualquer pessoa (Render)</b></summary>
+<summary><b>Outras opções: GitHub Codespaces ou Render</b></summary>
 
-O repositório já traz o `render.yaml`. Para publicar com um endereço fixo, sem exigir conta do GitHub de quem testa:
+**GitHub Codespaces** (servidor completo, com a sua conta do GitHub):
+
+<a href="https://codespaces.new/vaz-123ale/me-valuechain?quickstart=1"><img alt="Abrir no GitHub Codespaces" src="https://github.com/codespaces/badge.svg" height="32"></a>
+
+Aguarde cerca de 1 minuto: a plataforma sobe na nuvem e abre sozinha numa aba de pré-visualização. Se a aba não abrir, vá em **Portas → 3000 → 🌐**.
+
+**Render** (o repositório já traz o `render.yaml`):
 
 <a href="https://render.com/deploy?repo=https://github.com/vaz-123ale/me-valuechain"><img alt="Publicar no Render" src="https://render.com/images/deploy-to-render-button.svg"></a>
 
-No plano gratuito, o serviço “dorme” após 15 minutos sem acesso; o primeiro acesso depois disso leva cerca de 1 minuto. Cadastros e decisões voltam ao zero quando ele reinicia.
+No plano gratuito, o serviço “dorme” após 15 minutos sem acesso; o primeiro acesso depois disso leva cerca de 1 minuto.
 </details>
 
 <a id="como-rodar"></a>
