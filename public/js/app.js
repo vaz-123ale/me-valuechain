@@ -10,9 +10,9 @@
   const botaoPularConteudo = $('#pularConteudo');
 
   if (botaoPularConteudo) {
-  botaoPularConteudo.addEventListener('click', () => {
-    const titulo = $('#vista h1');
-    if (titulo) titulo.focus();
+    botaoPularConteudo.addEventListener('click', () => {
+      const titulo = $('#vista h1');
+      if (titulo) titulo.focus();
     });
   }
 
