@@ -83,6 +83,7 @@ Como funciona a versão online:
 - **Tudo da plataforma está lá:** as duas bases (sintética e real BPI 2019), análise das ocorrências, histórico verificável, blockchain com demonstração guiada, relatórios e a [documentação](https://me-valuechain.vercel.app/docs/).
 - **É uma demonstração:** a Vercel roda o servidor como função *serverless* (`api/index.js` + `vercel.json`). As decisões de análise ficam guardadas enquanto a instância está ativa; depois de um tempo sem acesso, tudo volta ao estado inicial. O primeiro acesso depois disso leva alguns segundos a mais.
 - **Desligado online:** criar conta e rodar o benchmark (leva minutos). Os dois funcionam ao rodar localmente.
+- **Atualização automática:** cada merge na `main` publica uma nova versão; cada Pull Request ganha um link de prévia, comentado pela Vercel no próprio PR.
 
 <details>
 <summary><b>Outras opções: GitHub Codespaces ou Render</b></summary>
