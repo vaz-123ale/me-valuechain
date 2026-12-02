@@ -417,14 +417,20 @@ const servidor = http.createServer(async (req, res) => {
     // Proteção simples contra CSRF: POST só com JSON e mesma origem.
     if (req.method === 'POST') {
       const origem = req.headers.origin;
-      if (origem && new URL(origem).host !== req.headers.host) return json(res, 403, { erro: 'Origem não permitida.' });
+      // Atrás de proxy (Render, Codespaces) o endereço público chega em X-Forwarded-Host.
+      const hostsAceitos = [req.headers.host, req.headers['x-forwarded-host']].filter(Boolean).flatMap((h) => String(h).split(',').map((x) => x.trim()));
+      if (origem && hostsAceitos.indexOf(new URL(origem).host) === -1) return json(res, 403, { erro: 'Origem não permitida.' });
       if (!String(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { erro: 'Use application/json.' });
     }
+    // Verificação de saúde para a hospedagem (sem login).
+    if (url.pathname === '/saude') return json(res, 200, { ok: true, bases: { sintetico: !!sistema.obter('sintetico'), bpi: !!sistema.obter('bpi') } });
+    // Em HTTPS (hospedagem), o cookie de sessão só trafega por conexão segura.
+    const seguro = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : '';
     if (url.pathname === '/api/login' && req.method === 'POST') {
       const c = await lerCorpo(req);
       const r = auth.entrar(c.email, c.senha, ip);
       if (!r.ok) return json(res, r.status || 401, { erro: r.erro });
-      return json(res, 200, { usuario: r.usuario }, { 'Set-Cookie': `${COOKIE}=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${r.maxAge}` });
+      return json(res, 200, { usuario: r.usuario }, { 'Set-Cookie': `${COOKIE}=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${r.maxAge}${seguro}` });
     }
     if (url.pathname === '/api/cadastro' && req.method === 'POST') {
       const c = await lerCorpo(req);
@@ -433,7 +439,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/logout' && req.method === 'POST') {
       auth.sair(token);
-      return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0` });
+      return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${seguro}` });
     }
     if (url.pathname.startsWith('/api/')) {
       if (!usuario) return json(res, 401, { erro: 'Sessão expirada. Faça login novamente.' });

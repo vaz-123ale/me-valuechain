@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="https://vaz-123ale.github.io/me-valuechain/"><b>📄 Documentação visual</b></a> ·
+  <a href="#testar-online"><b>🌐 Testar online</b></a> ·
   <a href="#como-rodar"><b>▶️ Como rodar</b></a> ·
   <a href="https://vaz-123ale.github.io/me-valuechain/#checklist"><b>✅ Checklist da tarefa</b></a> ·
   <a href="#blockchain"><b>⛓️ Blockchain</b></a>
@@ -65,6 +66,26 @@ Empresas negociam **preço, desconto e frete** com fornecedores, mas a nota fisc
 </table>
 
 Também tem: **login** com cadastro · **tour guiado** de 22 passos · página explicativa para cada **etapa do fluxo** · **recuperação de valor** (apontado → confirmado → recuperado) · **relatórios** com validação e desempenho · alternância entre base **sintética** e **real**.
+
+<a id="testar-online"></a>
+
+## 🌐 Testar sem instalar nada
+
+<p>
+  <a href="https://codespaces.new/vaz-123ale/me-valuechain?quickstart=1"><img alt="Abrir no GitHub Codespaces" src="https://github.com/codespaces/badge.svg" height="32"></a>
+</p>
+
+Clique no botão acima, entre com a sua conta do GitHub e aguarde cerca de 1 minuto: a plataforma sobe na nuvem e abre sozinha numa aba de pré-visualização. Se a aba não abrir, vá em **Portas → 3000 → 🌐**. O GitHub oferece horas gratuitas de Codespaces por mês em cada conta pessoal.
+
+<details>
+<summary><b>Link fixo para qualquer pessoa (Render)</b></summary>
+
+O repositório já traz o `render.yaml`. Para publicar com um endereço fixo, sem exigir conta do GitHub de quem testa:
+
+<a href="https://render.com/deploy?repo=https://github.com/vaz-123ale/me-valuechain"><img alt="Publicar no Render" src="https://render.com/images/deploy-to-render-button.svg"></a>
+
+No plano gratuito, o serviço “dorme” após 15 minutos sem acesso; o primeiro acesso depois disso leva cerca de 1 minuto. Cadastros e decisões voltam ao zero quando ele reinicia.
+</details>
 
 <a id="como-rodar"></a>
 
