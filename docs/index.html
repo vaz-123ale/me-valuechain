@@ -27,8 +27,9 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background
 .marca img { width: 44px; }
 .marca b { font-size: 20px; font-weight: 600; letter-spacing: -.2px; }
 .marca small { display: block; font-size: 11.5px; color: var(--texto2); margin-top: -4px; }
-.barra nav { display: flex; gap: 4px; flex-wrap: wrap; }
-.barra nav a { color: var(--texto2); text-decoration: none; font-size: 14.5px; padding: 6px 11px; border-radius: 8px; transition: .15s; }
+.barra nav { display: flex; gap: 2px; flex-wrap: nowrap; }
+@media (max-width: 1180px) { .barra nav a:nth-child(n+6) { display: none; } }
+.barra nav a { color: var(--texto2); text-decoration: none; font-size: 14px; padding: 6px 9px; white-space: nowrap; border-radius: 8px; transition: .15s; }
 .barra nav a:hover, .barra nav a.ativo { color: #fff; background: rgba(163,110,234,.14); }
 
 /* hero */
@@ -180,6 +181,14 @@ h3 { font-size: 21px; margin: 0 0 8px; font-weight: 600; }
 .terminal .c { color: #7c7987; } .terminal .p { color: #a36eea; }
 
 footer { margin-top: 90px; padding: 40px 0 60px; border-top: 1px solid #23222c; color: var(--texto3); font-size: 14px; }
+.btn-entrar { height: 38px; padding: 0 16px; font-size: 14.5px; white-space: nowrap; }
+.modal-entrar { position: fixed; inset: 0; z-index: 100; background: rgba(8,8,12,.7); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 20px; }
+.modal-entrar[hidden] { display: none; }
+.caixa-entrar { position: relative; width: min(560px, 100%); background: #1f1e27; border: 1px solid #45425a; border-radius: 20px; padding: 30px 30px 26px; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: aparecer .3s ease; }
+.caixa-entrar h3 { font-size: 22px; margin: 6px 0 8px; }
+.caixa-entrar p { color: var(--texto2); margin: 0 0 14px; font-size: 15.5px; }
+.robo-entrar { width: 84px; position: absolute; top: -46px; right: 26px; filter: drop-shadow(0 10px 20px rgba(0,0,0,.5)); animation: flutuar 5s ease-in-out infinite; }
+.fechar-entrar { position: absolute; top: 12px; left: 14px; background: none; border: 0; color: var(--texto2); font-size: 16px; cursor: pointer; }
 footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
 
 /* revelar ao rolar */
@@ -193,6 +202,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
   .corrente { grid-template-columns: repeat(2, 1fr); }
   .elo:nth-child(2)::after { display: none; }
   .barra nav { display: none; }
+  .btn-entrar { padding: 0 12px; font-size: 13.5px; }
 }
 @media (max-width: 600px) {
   .g2, .g3, .g4, .kpis, .corrente, .nos { grid-template-columns: 1fr; }
@@ -209,8 +219,9 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
   <div class="envolve">
     <a class="marca" href="#topo"><img src="assets/logo-me.png" alt=""><span><b>ValueChain</b><small>Documentação</small></span></a>
     <nav aria-label="Seções">
-      <a href="#dor">A dor</a><a href="#como">Como funciona</a><a href="#telas">Plataforma</a><a href="#dentro">Por dentro</a><a href="#corrente">Histórico</a><a href="#blockchain">Blockchain</a><a href="#resultados">Resultados</a><a href="#checklist">Checklist</a><a href="#executar">Executar</a>
+      <a href="#dor">A dor</a><a href="#como">Como funciona</a><a href="#telas">Plataforma</a><a href="#dentro">Por dentro</a><a href="#corrente">Histórico</a><a href="#blockchain">Blockchain</a><a href="#resultados">Resultados</a><a href="#checklist">Checklist</a>
     </nav>
+    <a class="btn primario btn-entrar" href="/login" data-entrar>Entrar na plataforma →</a>
   </div>
 </header>
 
@@ -223,7 +234,8 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       <h1>Cada compra conferida.<br><span>Nenhum centavo esquecido.</span></h1>
       <p class="lead">O <b>ME ValueChain</b> compara o que foi <b>negociado</b> com o que foi <b>entregue, cobrado e pago</b>, aponta onde a empresa está pagando a mais e guarda um histórico que denuncia qualquer alteração no passado.</p>
       <div class="botoes">
-        <a class="btn primario" href="#telas">Conhecer a plataforma →</a>
+        <a class="btn primario" href="/login" data-entrar>Entrar na plataforma →</a>
+        <a class="btn" href="#telas">Conhecer a plataforma</a>
         <a class="btn" href="#checklist">Checklist da tarefa</a>
         <a class="btn" href="https://github.com/vaz-123ale/me-valuechain">Código no GitHub</a>
       </div>
@@ -514,9 +526,23 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
 <footer>
   <div class="envolve">
     <div><b style="color:#fff">ME ValueChain</b> · Projeto integrador PDS · Fundamentos de JavaScript · Ada Tech<br>Proposta acadêmica contextualizada no ecossistema do Mercado Eletrônico; não é produto oficial da empresa.</div>
-    <a class="btn" href="https://github.com/vaz-123ale/me-valuechain">Ver código no GitHub</a>
+    <span class="botoes"><a class="btn primario" href="/login" data-entrar>Entrar na plataforma →</a><a class="btn" href="https://github.com/vaz-123ale/me-valuechain">Ver código no GitHub</a></span>
   </div>
 </footer>
+
+<div class="modal-entrar" id="modalEntrar" hidden role="dialog" aria-modal="true" aria-labelledby="tituloEntrar">
+  <div class="caixa-entrar">
+    <button class="fechar-entrar" aria-label="Fechar" data-fechar>✕</button>
+    <img src="assets/robo.png" alt="" class="robo-entrar">
+    <h3 id="tituloEntrar">A plataforma roda no seu computador</h3>
+    <p>Esta documentação está no GitHub Pages, que só publica páginas estáticas. A plataforma precisa do servidor Node. Leva um minuto:</p>
+    <div class="terminal"><div class="topo"><i></i><i></i><i></i></div><pre><span class="p">$</span> git clone https://github.com/vaz-123ale/me-valuechain
+<span class="p">$</span> cd me-valuechain
+<span class="p">$</span> npm start</pre></div>
+    <p style="margin-top:14px">Login de demonstração: <code>auditor@valuechain.local</code> · <code>ValueChain@2026</code></p>
+    <div class="botoes" style="margin-top:16px"><a class="btn primario" href="http://localhost:3000/login">Já está rodando? Abrir o login →</a><button class="btn" data-fechar>Fechar</button></div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -525,6 +551,19 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
   const fmt = (n, d) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
   const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   function el(tag, attrs, html) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (html !== undefined) e.innerHTML = html; return e; }
+
+  // ---------- "Entrar na plataforma" ----------
+  // Servida pela própria plataforma (/docs/) → vai direto ao login. No GitHub Pages
+  // (só páginas estáticas) → explica como rodar e oferece o login local.
+  const naPlataforma = location.pathname.indexOf('/docs') === 0 && location.hostname.indexOf('github.io') === -1;
+  const modal = document.getElementById('modalEntrar');
+  document.querySelectorAll('[data-entrar]').forEach((a) => {
+    if (naPlataforma) { a.setAttribute('href', '/login'); return; }
+    a.setAttribute('href', 'http://localhost:3000/login');
+    a.addEventListener('click', (e) => { e.preventDefault(); modal.hidden = false; modal.querySelector('.btn.primario').focus(); });
+  });
+  modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('[data-fechar]')) modal.hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.hidden = true; });
 
   // ---------- revelar ao rolar + contadores ----------
   const obs = new IntersectionObserver((entradas) => entradas.forEach((e) => {
