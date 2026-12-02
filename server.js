@@ -208,6 +208,27 @@ async function api(req, res, url, usuario) {
     });
   }
 
+  // Busca global (Ctrl+K): pedidos, fornecedores, ocorrências e blocos.
+  if (rota === '/api/busca' && metodo === 'GET') {
+    const termo = String(q.q || '').trim();
+    if (termo.length < 2) return json(res, 200, { pedidos: [], fornecedores: [], ocorrencias: [], blocos: [] });
+    const t = termo.toLowerCase();
+    const exato = pedidoPorId(f, termo) || pedidoPorId(f, termo.toUpperCase()); // Map: O(1)
+    const pedidos = exato ? [exato] : listaPedidos(f).filter((p) => p.id.toLowerCase().indexOf(t) === 0).slice(0, 5);
+    const vistos = new Set();
+    const fornecedores = [];
+    for (const p of listaPedidos(f)) {
+      if (fornecedores.length >= 5) break;
+      const nome = f.fonte === 'bpi' ? p.fornecedorNome : f.indices.fornecedores.get(p.fornecedorId).nome;
+      if (!vistos.has(p.fornecedorId) && (p.fornecedorId.toLowerCase().indexOf(t) !== -1 || String(nome).toLowerCase().indexOf(t) !== -1)) { vistos.add(p.fornecedorId); fornecedores.push({ id: p.fornecedorId, nome }); }
+    }
+    const ocorrencias = f.gestor.todas().filter((o) => o.pedidoId.toLowerCase().indexOf(t) === 0 || o.rotulo.toLowerCase().indexOf(t) !== -1).slice(0, 5).map((o) => ({ id: o.id, pedidoId: o.pedidoId, rotulo: o.rotulo, valorCentavos: o.valorCentavos, estado: o.estado }));
+    return json(res, 200, {
+      pedidos: pedidos.map((p) => { const l = linhaPedido(f, p); return { id: l.id, fornecedor: l.fornecedor, status: l.status, divergenciaCentavos: l.divergenciaCentavos }; }),
+      fornecedores, ocorrencias, blocos: f.rede.buscar(termo, 5),
+    });
+  }
+
   if (rota === '/api/fornecedores' && metodo === 'GET') {
     let lista = agregarFornecedores(f);
     const totalValor = lista.reduce((s, a) => s + a.valorCentavos, 0);

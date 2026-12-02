@@ -293,6 +293,26 @@ function criarRede(identidades, opcoes) {
     return saida;
   }
 
+  // Busca por altura do bloco ou prefixo de hash (de bloco ou de transação).
+  function buscar(termo, limite) {
+    const t = String(termo || '').trim().toLowerCase();
+    const saida = [];
+    if (!t) return saida;
+    const no = nos.get(noCanonicoId());
+    if (/^\d+$/.test(t)) {
+      const n = no.livro.noNaPosicao(Number(t));
+      if (n) saida.push({ tipo: 'bloco', altura: n.valor.altura, hash: n.valor.hash, validador: n.valor.validador });
+    }
+    if (t.length >= 6 && /^[0-9a-f]+$/.test(t)) {
+      no.livro.percorrer((b) => {
+        if (saida.length >= limite) return;
+        if (b.hash.indexOf(t) === 0) saida.push({ tipo: 'bloco', altura: b.altura, hash: b.hash, validador: b.validador });
+        b.transacoes.forEach((tx) => { if (saida.length < limite && tx.hash.indexOf(t) === 0) saida.push({ tipo: 'transacao', altura: b.altura, hash: tx.hash, pedidoId: tx.pedidoId }); });
+      });
+    }
+    return saida.slice(0, limite);
+  }
+
   function estado() {
     return {
       quorum, tamanhoBloco, mempool: mempool.tamanho(),
@@ -306,7 +326,7 @@ function criarRede(identidades, opcoes) {
 
   function marcarAdulterado(noId) { nos.get(noId).adulterado = true; }
 
-  return { submeter, fecharBloco, fecharTudo, criarGenese, verificarNo, verificarRede, adulterar, ressincronizar, tentarBlocoMalicioso, prova, blocos, estado, marcarAdulterado, validadores, quorum };
+  return { buscar, submeter, fecharBloco, fecharTudo, criarGenese, verificarNo, verificarRede, adulterar, ressincronizar, tentarBlocoMalicioso, prova, blocos, estado, marcarAdulterado, validadores, quorum };
 }
 
 // Ancora cada pedido na blockchain: a transação guarda a raiz de Merkle dos
