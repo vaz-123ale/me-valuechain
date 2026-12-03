@@ -17,7 +17,6 @@ const CATEGORIAS_OCORRENCIA = {
   pagamento_duplicado: 'Pagamento duplicado',
   reajuste_irregular: 'Reajuste irregular',
   quantidade_divergente: 'Quantidade divergente',
-  nota_antes_pedido: 'Nota emitida antes do pedido',
   // Categorias observáveis na base real BPI 2019:
   alteracao_preco_posterior: 'Alteração posterior de preço',
   alteracao_quantidade_posterior: 'Alteração posterior de quantidade',
@@ -98,13 +97,6 @@ function auditarPedido(pedido, indices) {
     }
     faturadoPorRecebimento.set(f.recebimentoRef, f);
     faturasValidas.add(f.id);
-
-    // Nota emitida ANTES do pedido: não há compra que a justifique. Mesma data é permitida (pedido e nota no mesmo dia).
-    // Fatura sem data não é sinalizada aqui (é problema de qualidade de dados, não de cronologia).
-    const dataNota = f.data ? String(f.data).slice(0, 10) : '';
-    if (dataNota && pedido.dataPedido && dataNota < pedido.dataPedido && Number.isFinite(f.total)) {
-      somar('nota_antes_pedido', f.total, `Fatura ${f.id} emitida em ${dataNota}, antes do pedido (${pedido.dataPedido}).`);
-    }
     freteCobrado += f.freteCentavos;
 
     const rec = recebimentos.get(f.recebimentoRef);

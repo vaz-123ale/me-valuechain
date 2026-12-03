@@ -1,16 +1,12 @@
 // CAMADA 6 — Servidor HTTP (Node.js puro, módulo http) que expõe a API e a interface.
-// Roda de dois jeitos: `node server.js` (local, Render, Codespaces) ou como
-// função da Vercel (api/index.js importa `tratarRequisicao`).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
-const JSZip = require('jszip');
-const { criarSistema, lerJson, RAIZ, NA_VERCEL } = require('./src/sistema');
+const { criarSistema, lerJson, RAIZ } = require('./src/sistema');
 const { criarAuth } = require('./src/auth/auth');
 const { buscarVersaoVigente } = require('./src/indice/contratos');
 const { MOTIVOS } = require('./src/ocorrencias/ocorrencias');
-const { paginar, normalizarPeriodo, filtrarPorPeriodo } = require('./src/ocorrencias/consulta');
 
 const PORTA = Number(process.env.PORT || 3000);
 const PUBLICO = path.join(RAIZ, 'public');
@@ -43,13 +39,6 @@ function json(res, status, dados, extras) {
 }
 
 function lerCorpo(req) {
-  // Na Vercel o corpo JSON já chega lido em req.body.
-  if (NA_VERCEL && req.body !== undefined) {
-    const b = req.body;
-    if (b === null || b === '') return Promise.resolve({});
-    if (typeof b === 'object' && !Buffer.isBuffer(b)) return Promise.resolve(b);
-    try { return Promise.resolve(JSON.parse(String(b))); } catch (e) { return Promise.reject(e); }
-  }
   return new Promise((resolve, reject) => {
     let tamanho = 0;
     const partes = [];
@@ -69,6 +58,12 @@ function servirArquivo(res, arquivo, base) {
   });
 }
 
+function paginar(lista, pagina, porPagina) {
+  const total = lista.length;
+  const p = Math.max(1, Number(pagina) || 1);
+  const pp = Math.min(200, Math.max(5, Number(porPagina) || 20));
+  return { total, pagina: p, porPagina: pp, paginas: Math.max(1, Math.ceil(total / pp)), itens: lista.slice((p - 1) * pp, p * pp) };
+}
 
 // ---------- montagem de respostas ----------
 function linhaPedido(f, p) {
@@ -143,8 +138,6 @@ function filtrarOcorrencias(f, q) {
   }
   if (q.categoria) itens = itens.filter((o) => o.categoria === q.categoria);
   if (q.estado) itens = itens.filter((o) => o.estado === q.estado);
-  const periodo = normalizarPeriodo(q.periodoInicio, q.periodoFim); // período inválido é barrado antes, na rota
-  if (!periodo.erro) itens = filtrarPorPeriodo(itens, periodo.inicio, periodo.fim);
   if (q.minhas === '1' && q.usuario) itens = itens.filter((o) => o.responsavel === q.usuario);
   if (q.busca) {
     const b = String(q.busca).toLowerCase();
@@ -156,45 +149,12 @@ function filtrarOcorrencias(f, q) {
   return itens.map((o) => Object.assign({}, o, { posicaoFila: posicao.get(o.id) || null, historicoEstados: undefined, ultimoEstado: o.historicoEstados[o.historicoEstados.length - 1] || null }));
 }
 
-function escaparCsv(valor) {
-  return '"' + String(valor === undefined || valor === null ? '' : valor)
-    .replace(/"/g, '""') + '"';
-}
 function csvOcorrencias(f) {
   const cab = ['id', 'pedido', 'fonte', 'categoria', 'estado', 'nivel', 'valor', 'valor_recuperado', 'evidencia'];
-  const linhas = f.gestor.todas().map((o) =>
-    [o.id, o.pedidoId, o.fonte, o.rotulo, o.estado, o.nivel, (o.valorCentavos / 100).toFixed(2), (o.valorRecuperadoCentavos / 100).toFixed(2), o.evidencia]
-      .map(escaparCsv)
-      .join(';')
-  );
+  const esc = (v) => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+  const linhas = f.gestor.todas().map((o) => [o.id, o.pedidoId, o.fonte, o.rotulo, o.estado, o.nivel, (o.valorCentavos / 100).toFixed(2), (o.valorRecuperadoCentavos / 100).toFixed(2), o.evidencia].map(esc).join(';'));
   return '﻿' + cab.join(';') + '\n' + linhas.join('\n');
 }
-
-function csvFornecedor(f, fornecedor, secao) {
-  const id = fornecedor.id;
-  const dinheiro = (centavos) => (Number(centavos || 0) / 100).toFixed(2);
-  let cabecalho, linhas;
-
-  if (secao === 'ocorrencias') {
-    cabecalho = ['ocorrencia_id', 'pedido_id', 'fornecedor_id', 'fornecedor_nome', 'tipo', 'situacao', 'nivel', 'valor', 'valor_recuperado', 'detectada_em', 'responsavel', 'evidencia'];
-    const ocorrencias = f.gestor.porImpacto(f.gestor.todas().filter((o) => o.fornecedorId === id));
-    linhas = ocorrencias.map((o) => [o.id, o.pedidoId, fornecedor.id, fornecedor.nome, o.rotulo, o.estado, o.nivel, dinheiro(o.valorCentavos), dinheiro(o.valorRecuperadoCentavos), o.detectadaEm, o.responsavel, o.evidencia]);
-  } else if (secao === 'pedidos') {
-    cabecalho = ['pedido_id', 'fornecedor_id', 'fornecedor_nome', 'data', 'categoria', 'produto', 'valor_negociado', 'valor_faturado', 'divergencia', 'status'];
-    const pedidos = listaPedidos(f)
-      .filter((p) => p.fornecedorId === id)
-      .map((p) => linhaPedido(f, p))
-      .sort((a, b) => b.divergenciaCentavos - a.divergenciaCentavos);
-    linhas = pedidos.map((p) => [p.id, fornecedor.id, fornecedor.nome, p.data, p.categoria, p.produto, dinheiro(p.esperadoCentavos), dinheiro(p.faturadoCentavos), dinheiro(p.divergenciaCentavos), p.status]);
-  } else {
-    cabecalho = ['fornecedor_id', 'fornecedor_nome', 'uf', 'total_pedidos', 'percentual_com_problema', 'total_ocorrencias', 'volume_negociado', 'valor_em_jogo', 'erros_confirmados', 'valor_recuperado'];
-    linhas = [[fornecedor.id, fornecedor.nome, fornecedor.uf, fornecedor.pedidos, (fornecedor.taxa * 100).toFixed(2), fornecedor.ocorrencias, dinheiro(fornecedor.volumeCentavos), dinheiro(fornecedor.valorCentavos), fornecedor.confirmadas, dinheiro(fornecedor.recuperadoCentavos)]];
-  }
-
-  const conteudo = linhas.map((linha) => linha.map(escaparCsv).join(';'));
-  return '\uFEFF' + cabecalho.join(';') + '\n' + conteudo.join('\n');
-}
-
 
 let benchmarkRodando = false;
 
@@ -281,45 +241,6 @@ async function api(req, res, url, usuario) {
     lista.sort(criterios[q.ordem] || criterios.valor);
     return json(res, 200, Object.assign(paginar(lista.map((a) => Object.assign({}, a, { porCategoria: undefined })), q.pagina, q.porPagina), { resumo }));
   }
-  const exportacaoFornecedor = rota.match(/^\/api\/fornecedores\/([^/]+)\/exportar\.(csv|zip)$/);
-  if (exportacaoFornecedor && metodo === 'GET') {
-    const id = decodeURIComponent(exportacaoFornecedor[1]);
-    const formato = exportacaoFornecedor[2];
-    const secoesValidas = ['resumo', 'ocorrencias', 'pedidos'];
-    const secoes = formato === 'zip'
-      ? Array.from(new Set(String(q.secoes || '').split(',').filter(Boolean)))
-      : [q.secao || 'resumo'];
-    if (!secoes.length || secoes.some((secao) => secoesValidas.indexOf(secao) === -1)) return json(res, 400, { erro: 'Seleção de exportação inválida.' });
-    if (formato === 'zip' && secoes.length < 2) return json(res, 400, { erro: 'Selecione ao menos duas seções para gerar o ZIP.' });
-
-    const fornecedor = agregarFornecedores(f).find((item) => item.id === id);
-    if (!fornecedor) return json(res, 404, { erro: 'Fornecedor não encontrado.' });
-    const nomeArquivo = fornecedor.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Fornecedor';
-    const nomesSecao = { resumo: 'Dados-gerais', ocorrencias: 'Ocorrencias', pedidos: 'Pedidos' };
-
-    if (formato === 'zip') {
-      const zip = new JSZip();
-      secoes.forEach((secao) => zip.file(`${nomeArquivo}_${nomesSecao[secao]}.csv`, csvFornecedor(f, fornecedor, secao)));
-      const conteudo = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      const secoesArquivo = secoes.map((secao) => nomesSecao[secao]).join('_');
-      res.writeHead(200, {
-        'Content-Type': 'application/zip',
-        'Content-Disposition': `attachment; filename="${nomeArquivo}_${secoesArquivo}.zip"`,
-        'Content-Length': conteudo.length,
-        'Cache-Control': 'no-store',
-      });
-      return res.end(conteudo);
-    }
-
-    const secao = secoes[0];
-    const conteudo = csvFornecedor(f, fornecedor, secao);
-    res.writeHead(200, {
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${nomeArquivo}_${nomesSecao[secao]}.csv"`,
-      'Cache-Control': 'no-store',
-    });
-    return res.end(conteudo);
-  }
   if (rota.startsWith('/api/fornecedores/') && metodo === 'GET') {
     const id = decodeURIComponent(rota.slice('/api/fornecedores/'.length));
     const a = agregarFornecedores(f).find((x) => x.id === id);
@@ -348,10 +269,6 @@ async function api(req, res, url, usuario) {
     return d ? json(res, 200, d) : json(res, 404, { erro: 'Pedido não encontrado.' });
   }
 
-  if (rota === '/api/ocorrencias' && metodo === 'GET') {
-    const periodo = normalizarPeriodo(q.periodoInicio, q.periodoFim);
-    if (periodo.erro) return json(res, 400, { erro: periodo.erro });
-  }
   if (rota === '/api/ocorrencias' && metodo === 'GET') return json(res, 200, Object.assign(paginar(filtrarOcorrencias(f, Object.assign({}, q, { usuario: usuario.email })), q.pagina, q.porPagina), { fila: f.gestor.tamanhoFila(), proxima: f.gestor.proximaDaFila() || null, alturaArvore: f.gestor.alturaArvore() }));
   if (rota === '/api/motivos' && metodo === 'GET') return json(res, 200, MOTIVOS);
   if (rota === '/api/ocorrencias/lote' && metodo === 'POST') {
@@ -467,7 +384,6 @@ async function api(req, res, url, usuario) {
     });
   }
   if (rota === '/api/relatorios/benchmark' && metodo === 'POST') {
-    if (NA_VERCEL) return json(res, 501, { erro: 'Na versão online o benchmark não roda (leva minutos). Os resultados exibidos são da última execução; para medir de novo, rode localmente: npm run benchmark.' });
     if (benchmarkRodando) return json(res, 409, { erro: 'Benchmark já em execução.' });
     benchmarkRodando = true;
     execFile(process.execPath, ['--expose-gc', path.join(RAIZ, 'scripts', 'benchmark.js')], { cwd: RAIZ, timeout: 300000 }, (err) => {
@@ -492,30 +408,23 @@ async function api(req, res, url, usuario) {
 }
 
 // ---------- servidor ----------
-async function tratarRequisicao(req, res) {
+const servidor = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const token = lerCookies(req)[COOKIE];
   const usuario = auth.validar(token);
-  // Atrás do proxy da Vercel o IP real do visitante vem em X-Forwarded-For.
-  const ip = (NA_VERCEL && String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()) || (req.socket && req.socket.remoteAddress) || '';
+  const ip = req.socket.remoteAddress || '';
   try {
     // Proteção simples contra CSRF: POST só com JSON e mesma origem.
     if (req.method === 'POST') {
       const origem = req.headers.origin;
-      // Atrás de proxy (Render, Codespaces) o endereço público chega em X-Forwarded-Host.
-      const hostsAceitos = [req.headers.host, req.headers['x-forwarded-host']].filter(Boolean).flatMap((h) => String(h).split(',').map((x) => x.trim()));
-      if (origem && hostsAceitos.indexOf(new URL(origem).host) === -1) return json(res, 403, { erro: 'Origem não permitida.' });
+      if (origem && new URL(origem).host !== req.headers.host) return json(res, 403, { erro: 'Origem não permitida.' });
       if (!String(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { erro: 'Use application/json.' });
     }
-    // Verificação de saúde para a hospedagem (sem login).
-    if (url.pathname === '/saude') return json(res, 200, { ok: true, bases: { sintetico: !!sistema.obter('sintetico'), bpi: !!sistema.obter('bpi') } });
-    // Em HTTPS (hospedagem), o cookie de sessão só trafega por conexão segura.
-    const seguro = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : '';
     if (url.pathname === '/api/login' && req.method === 'POST') {
       const c = await lerCorpo(req);
       const r = auth.entrar(c.email, c.senha, ip);
       if (!r.ok) return json(res, r.status || 401, { erro: r.erro });
-      return json(res, 200, { usuario: r.usuario }, { 'Set-Cookie': `${COOKIE}=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${r.maxAge}${seguro}` });
+      return json(res, 200, { usuario: r.usuario }, { 'Set-Cookie': `${COOKIE}=${r.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${r.maxAge}` });
     }
     if (url.pathname === '/api/cadastro' && req.method === 'POST') {
       const c = await lerCorpo(req);
@@ -524,7 +433,7 @@ async function tratarRequisicao(req, res) {
     }
     if (url.pathname === '/api/logout' && req.method === 'POST') {
       auth.sair(token);
-      return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${seguro}` });
+      return json(res, 200, { ok: true }, { 'Set-Cookie': `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0` });
     }
     if (url.pathname.startsWith('/api/')) {
       if (!usuario) return json(res, 401, { erro: 'Sessão expirada. Faça login novamente.' });
@@ -549,13 +458,9 @@ async function tratarRequisicao(req, res) {
     console.error(e);
     return json(res, 400, { erro: 'Requisição inválida.' });
   }
-}
+});
 
-module.exports = { tratarRequisicao };
-
-if (require.main === module) {
-  http.createServer(tratarRequisicao).listen(PORTA, () => {
-    console.log(`\nME ValueChain rodando em http://localhost:${PORTA}`);
-    console.log(`Login de demonstração: ${auth.USUARIO_DEMO.email} / ${auth.USUARIO_DEMO.senha}\n`);
-  });
-}
+servidor.listen(PORTA, () => {
+  console.log(`\nME ValueChain rodando em http://localhost:${PORTA}`);
+  console.log(`Login de demonstração: ${auth.USUARIO_DEMO.email} / ${auth.USUARIO_DEMO.senha}\n`);
+});
