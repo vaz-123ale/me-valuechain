@@ -5,11 +5,11 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
-const JSZip = require('jszip');
 const { criarSistema, lerJson, RAIZ, NA_VERCEL } = require('./src/sistema');
 const { criarAuth } = require('./src/auth/auth');
 const { buscarVersaoVigente } = require('./src/indice/contratos');
 const { MOTIVOS } = require('./src/ocorrencias/ocorrencias');
+const { criarZip } = require('./src/util/zip');
 const { paginar, normalizarPeriodo, filtrarPorPeriodo } = require('./src/ocorrencias/consulta');
 
 const PORTA = Number(process.env.PORT || 3000);
@@ -298,9 +298,8 @@ async function api(req, res, url, usuario) {
     const nomesSecao = { resumo: 'Dados-gerais', ocorrencias: 'Ocorrencias', pedidos: 'Pedidos' };
 
     if (formato === 'zip') {
-      const zip = new JSZip();
-      secoes.forEach((secao) => zip.file(`${nomeArquivo}_${nomesSecao[secao]}.csv`, csvFornecedor(f, fornecedor, secao)));
-      const conteudo = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      // ZIP montado com zlib (nativo do Node), sem dependência externa.
+      const conteudo = criarZip(secoes.map((secao) => ({ nome: `${nomeArquivo}_${nomesSecao[secao]}.csv`, conteudo: csvFornecedor(f, fornecedor, secao) })));
       const secoesArquivo = secoes.map((secao) => nomesSecao[secao]).join('_');
       res.writeHead(200, {
         'Content-Type': 'application/zip',
