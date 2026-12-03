@@ -19,7 +19,6 @@ const ERROS_POR_10K = {
   reajuste_irregular: 100,
   quantidade_divergente: 100,
   pagamento_duplicado: 50,
-  nota_antes_pedido: 50,
 };
 
 // Exceções legítimas que o auditor NÃO deve sinalizar (armadilhas de validação).
@@ -176,13 +175,6 @@ function inserirErro(rnd, tipo, pedido, contrato) {
       pedido.faturas.push(dup);
       pedido.pagamentos.push({ id: 'PG' + pedido.id.slice(1) + '-D', faturaId: dup.id, valor: dup.total, data: fat.data });
       return { pedidoId: pedido.id, categoria: tipo, valorCentavos: dup.total };
-    }
-    case 'nota_antes_pedido': {
-      // Fatura datada de 1 a 10 dias ANTES do pedido (dias derivados do id: não consome o gerador aleatório).
-      const dias = (Number(pedido.id.slice(1)) % 10) + 1;
-      const dataPedidoMs = Date.parse(pedido.dataPedido + 'T00:00:00Z');
-      fat.data = new Date(dataPedidoMs - dias * DIA_MS).toISOString().slice(0, 10);
-      return { pedidoId: pedido.id, categoria: tipo, valorCentavos: fat.total };
     }
     case 'pagamento_duplicado': {
       const pg = pedido.pagamentos[0];

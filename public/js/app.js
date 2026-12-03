@@ -7,18 +7,6 @@
   const $ = (sel, raiz) => (raiz || document).querySelector(sel);
   const $$ = (sel, raiz) => Array.from((raiz || document).querySelectorAll(sel));
   const vista = $('#vista');
-  const botaoPularConteudo = $('#pularConteudo');
-  const avisoLeitor = $('#avisoLeitor');
-  const alertaLeitor = $('#alertaLeitor');
-  const timersAnuncio = { comum: null, urgente: null };
-
-  if (botaoPularConteudo) {
-    botaoPularConteudo.addEventListener('click', () => {
-      const titulo = $('#vista h1');
-      if (titulo) titulo.focus();
-    });
-  }
-
   const estado = {
     fonte: localStorage.getItem('vc_fonte') === 'bpi' ? 'bpi' : 'sintetico',
     usuario: null,
@@ -71,27 +59,17 @@
   const selo = (classe, texto) => `<span class="selo ${esc(classe)}">${esc(texto)}</span>`;
   const seloEstado = (e) => selo(e, ROTULO_ESTADO[e] || e);
 
-  function anunciar(msg, urgente) {
-    const alvo = urgente ? alertaLeitor : avisoLeitor;
-    const tipo = urgente ? 'urgente' : 'comum';
-    if (!alvo || !msg) return;
-    clearTimeout(timersAnuncio[tipo]);
-    alvo.textContent = '';
-    timersAnuncio[tipo] = setTimeout(() => { alvo.textContent = String(msg); }, 50);
-  }
-
   function toast(msg, tipo) {
     const t = document.createElement('div');
     t.className = 'toast ' + (tipo || '');
-    t.setAttribute('aria-hidden', 'true');
+    t.setAttribute('role', 'status');
     t.textContent = msg;
     document.body.appendChild(t);
-    anunciar(msg, tipo === 'erro');
     setTimeout(() => t.remove(), 3800);
   }
 
   function carregando() { vista.innerHTML = '<div class="carregando"><div class="giro"></div></div>'; }
-  function falha(err) { vista.innerHTML = `<div class="alerta erro" style="margin-top:0">${esc(err.message)}</div>`; anunciar(err.message, true); }
+  function falha(err) { vista.innerHTML = `<div class="alerta erro" style="margin-top:0">${esc(err.message)}</div>`; }
 
   // Tooltip das barras.
   const dica = $('#dica');
@@ -144,13 +122,6 @@
       </div>`).join('') + '</div>';
   }
 
-  // "2025-03" -> "mar/2025"
-  function rotuloMes(chave) {
-    const nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-    const [ano, mes] = String(chave).split('-');
-    return (nomes[Number(mes) - 1] || mes) + '/' + ano;
-  }
-
   function seletorFonte() {
     const bpiOk = estado.resumo.disponivelBpi !== false;
     return `<div class="segmentado" role="group" aria-label="Fonte de dados">
@@ -174,52 +145,30 @@
 
   function abasInvestigacoes(ativa) {
     return `<div class="segmentado" role="tablist" aria-label="Visão">
-      <button data-abainv="fila" class="${ativa === 'fila' ? 'ativo' : ''}" role="tab" aria-selected="${ativa === 'fila'}" tabindex="${ativa === 'fila' ? '0' : '-1'}">Fila de análise</button>
-      <button data-abainv="recuperacao" class="${ativa === 'recuperacao' ? 'ativo' : ''}" role="tab" aria-selected="${ativa === 'recuperacao'}" tabindex="${ativa === 'recuperacao' ? '0' : '-1'}">Recuperação</button>
+      <button data-abainv="fila" class="${ativa === 'fila' ? 'ativo' : ''}" role="tab">Fila de análise</button>
+      <button data-abainv="recuperacao" class="${ativa === 'recuperacao' ? 'ativo' : ''}" role="tab">Recuperação</button>
     </div>`;
   }
-  function ligarGrupoAbas(seletor, aoAtivar) {
-    const abas = $$(seletor);
-    abas.forEach((aba, indice) => {
-      aba.addEventListener('click', () => aoAtivar(aba));
-      aba.addEventListener('keydown', (e) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-        e.preventDefault();
-        let proximo = indice;
-        if (e.key === 'ArrowLeft') proximo = (indice - 1 + abas.length) % abas.length;
-        if (e.key === 'ArrowRight') proximo = (indice + 1) % abas.length;
-        if (e.key === 'Home') proximo = 0;
-        if (e.key === 'End') proximo = abas.length - 1;
-        abas[proximo].focus();
-        abas[proximo].click();
-      });
-    });
-  }
   function ligarAbasInvestigacoes() {
-    ligarGrupoAbas('[data-abainv]', (b) => { location.hash = b.dataset.abainv === 'recuperacao' ? '#/investigacoes?aba=recuperacao' : '#/investigacoes'; });
+    $$('[data-abainv]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.abainv === 'recuperacao' ? '#/investigacoes?aba=recuperacao' : '#/investigacoes'; }));
   }
 
   function cabecalho(titulo, descricao, acoesHtml) {
-    return `<div class="pagina-cab"><div><div class="linha"></div><h1 tabindex="-1">${esc(titulo)}</h1><p>${esc(descricao)}</p></div><div class="acoes">${acoesHtml || ''}</div></div>`;
+    return `<div class="pagina-cab"><div><div class="linha"></div><h1>${esc(titulo)}</h1><p>${esc(descricao)}</p></div><div class="acoes">${acoesHtml || ''}</div></div>`;
   }
 
   function kpi(rotulo, valor, sub, destaque) {
     return `<div class="kpi ${destaque ? 'destaque' : ''}"><div class="rot">${esc(rotulo)}</div><div class="val">${esc(valor)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>`;
   }
 
-  // 'tamanho' é opcional: { opcoes: [10, 15, ...], aoMudar(n) }. Sem ele, a tabela não mostra o seletor de itens por página.
-  function paginacao(d, aoIr, tamanho) {
+  function paginacao(d, aoIr) {
     const id = 'pg' + Math.random().toString(36).slice(2, 7);
     setTimeout(() => {
       const raiz = document.getElementById(id);
       if (!raiz) return;
       $$('[data-pg]', raiz).forEach((b) => b.addEventListener('click', () => aoIr(Number(b.dataset.pg))));
-      const sel = raiz.querySelector('[data-tamanho]');
-      if (sel && tamanho) sel.addEventListener('change', () => tamanho.aoMudar(Number(sel.value)));
     });
-    const seletor = tamanho ? `<label class="tamanho-pagina">Itens por página
-        <select class="campo" data-tamanho aria-label="Itens por página">${tamanho.opcoes.map((n) => `<option value="${n}" ${n === d.porPagina ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : '';
-    return `<div class="paginacao" id="${id}"><span>${fmtN(d.total)} registro(s) · página ${d.pagina} de ${d.paginas}</span>${seletor}
+    return `<div class="paginacao" id="${id}"><span>${fmtN(d.total)} registro(s) · página ${d.pagina} de ${d.paginas}</span>
       <span class="acoes"><button class="btn pequeno" data-pg="1" ${d.pagina <= 1 ? 'disabled' : ''}>« Primeira</button>
       <button class="btn pequeno" data-pg="${d.pagina - 1}" ${d.pagina <= 1 ? 'disabled' : ''}>‹ Anterior</button>
       <button class="btn pequeno" data-pg="${d.pagina + 1}" ${d.pagina >= d.paginas ? 'disabled' : ''}>Próxima ›</button>
@@ -227,42 +176,6 @@
   }
 
   function debounce(fn, ms) { let t; return function () { const a = arguments; clearTimeout(t); t = setTimeout(() => fn.apply(null, a), ms); }; }
-
-  const SELETOR_FOCO = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-  function focaveis(raiz) {
-    return $$(SELETOR_FOCO, raiz).filter((el) => !el.hidden && el.getAttribute('aria-hidden') !== 'true' && el.getClientRects().length);
-  }
-  function prenderFoco(camada, focoInicial) {
-    const focoAnterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const aoTeclar = (e) => {
-      if (e.key !== 'Tab') return;
-      const itens = focaveis(camada);
-      if (!itens.length) { e.preventDefault(); return; }
-      const primeiro = itens[0], ultimo = itens[itens.length - 1];
-      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
-      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
-    };
-    camada.addEventListener('keydown', aoTeclar);
-    camada._liberarFoco = () => {
-      camada.removeEventListener('keydown', aoTeclar);
-      if (focoAnterior && document.contains(focoAnterior)) focoAnterior.focus();
-    };
-    requestAnimationFrame(() => {
-      const alvo = focoInicial || focaveis(camada)[0];
-      if (alvo) alvo.focus();
-    });
-  }
-  function nomearDialogo(dialogo) {
-    const titulo = $('h1, h2, h3', dialogo);
-    if (!titulo) { dialogo.setAttribute('aria-label', 'Janela de informações'); return; }
-    if (!titulo.id) titulo.id = `tituloDialogo${Date.now()}`;
-    dialogo.setAttribute('aria-labelledby', titulo.id);
-  }
-  function fecharModal(fundo) {
-    if (!fundo) return;
-    if (fundo._liberarFoco) fundo._liberarFoco();
-    fundo.remove();
-  }
 
   // ---------------------------------------------------------------- gaveta / modal
   function abrirGaveta(html) {
@@ -277,43 +190,24 @@
     fundo.addEventListener('click', fecharGaveta);
     $('.fechar', g).addEventListener('click', fecharGaveta);
     document.body.append(fundo, g);
-    nomearDialogo(g);
-    prenderFoco(g, $('.fechar', g));
     return g;
   }
-  function fecharGaveta() {
-    const g = $('.gaveta');
-    if (g && g._liberarFoco) g._liberarFoco();
-    $$('.gaveta, .gaveta-fundo').forEach((e) => e.remove());
-    if (typeof soltarTeclasGaveta === 'function') soltarTeclasGaveta();
-  }
+  function fecharGaveta() { $$('.gaveta, .gaveta-fundo').forEach((e) => e.remove()); if (typeof soltarTeclasGaveta === 'function') soltarTeclasGaveta(); }
 
   function abrirModal(html) {
     const f = document.createElement('div');
     f.className = 'modal-fundo';
     f.innerHTML = `<div class="modal" role="dialog" aria-modal="true"><button class="btn pequeno fechar" aria-label="Fechar">✕</button>${html}</div>`;
-    f.addEventListener('click', (e) => { if (e.target === f || e.target.closest('.fechar')) fecharModal(f); });
+    f.addEventListener('click', (e) => { if (e.target === f || e.target.closest('.fechar')) f.remove(); });
     document.body.appendChild(f);
-    const dialogo = $('.modal', f);
-    nomearDialogo(dialogo);
-    prenderFoco(f, $('.fechar', f));
     return f;
   }
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !tour.ativo) { fecharGaveta(); $$('.modal-fundo').forEach(fecharModal); fecharMenus(true); }
+    if (e.key === 'Escape' && !tour.ativo) { fecharGaveta(); $$('.modal-fundo').forEach((m) => m.remove()); fecharMenus(); }
   });
 
   // ---------------------------------------------------------------- topo (sino e avatar)
-  function fecharMenus(devolverFoco) {
-    const notificacoesAbertas = !$('#menuNotificacoes').hidden;
-    const usuarioAberto = !$('#menuUsuario').hidden;
-    $('#menuNotificacoes').hidden = true;
-    $('#menuUsuario').hidden = true;
-    $('#btnSino').setAttribute('aria-expanded', 'false');
-    $('#btnAvatar').setAttribute('aria-expanded', 'false');
-    if (devolverFoco && notificacoesAbertas) $('#btnSino').focus();
-    else if (devolverFoco && usuarioAberto) $('#btnAvatar').focus();
-  }
+  function fecharMenus() { $('#menuNotificacoes').hidden = true; $('#menuUsuario').hidden = true; }
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.menu-suspenso') && !e.target.closest('#btnSino') && !e.target.closest('#btnAvatar')) fecharMenus();
   });
@@ -328,27 +222,22 @@
 
   $('#btnSino').addEventListener('click', async () => {
     const m = $('#menuNotificacoes');
-    if (!m.hidden) { fecharMenus(); return; }
-    fecharMenus();
+    if (!m.hidden) { m.hidden = true; return; }
+    $('#menuUsuario').hidden = true;
     m.hidden = false;
-    $('#btnSino').setAttribute('aria-expanded', 'true');
-    m.setAttribute('aria-busy', 'true');
     m.innerHTML = '<div class="carregando" style="padding:20px"><div class="giro"></div></div>';
     const n = await atualizarSino();
-    if (!n) { m.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; m.setAttribute('aria-busy', 'false'); return; }
+    if (!n) { m.innerHTML = '<div class="vazio">Não foi possível carregar.</div>'; return; }
     m.innerHTML = `<h4>Notificações</h4>
       ${n.historicoAlterado ? '<a class="item" href="#/historico"><b style="color:#ffb0b0">Alteração simulada ativa no histórico</b><small>Restaure a cadeia na página Histórico Verificável.</small></a>' : ''}
       <a class="item" href="#/investigacoes"><b>${fmtN(n.pendentes)} ocorrência(s) pendente(s) na fila</b><small>${fmtN(n.emAnalise)} em análise · base sintética</small></a>
       ${n.maioresImpactos.map((o) => `<a class="item" href="#/investigacoes?id=${encodeURIComponent(o.id)}">${esc(o.rotulo)} · ${esc(o.pedidoId)}<small>${fmtDinheiro(o.valorCentavos, 'sintetico')} — maior impacto pendente</small></a>`).join('')}`;
-    m.setAttribute('aria-busy', 'false');
-    const primeiro = $(SELETOR_FOCO, m);
-    if (primeiro) primeiro.focus();
   });
 
   $('#btnAvatar').addEventListener('click', () => {
     const m = $('#menuUsuario');
-    if (!m.hidden) { fecharMenus(); return; }
-    fecharMenus();
+    if (!m.hidden) { m.hidden = true; return; }
+    $('#menuNotificacoes').hidden = true;
     const u = estado.usuario || {};
     m.innerHTML = `<h4>${esc(u.nome)}</h4><div class="item" style="cursor:default"><small>${esc(u.email)}</small></div>
       <button class="item" id="btnTourMenu">Tour guiado: como usar a plataforma</button>
@@ -357,21 +246,14 @@
       <a class="item" href="#/relatorios">Relatórios e desempenho</a>
       <button class="item" id="btnSair">Sair</button>`;
     m.hidden = false;
-    $('#btnAvatar').setAttribute('aria-expanded', 'true');
     $('#btnTourMenu').addEventListener('click', () => iniciarTour(PASSOS_TOUR));
     $('#btnSair').addEventListener('click', async () => {
       await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin' });
       location.href = '/login';
     });
-    $('#btnTourMenu').focus();
   });
 
-  $('#btnMenu').addEventListener('click', (e) => {
-    const aberto = $('#sidebar').classList.toggle('aberta');
-    e.currentTarget.setAttribute('aria-expanded', String(aberto));
-    e.currentTarget.setAttribute('aria-label', aberto ? 'Fechar menu principal' : 'Abrir menu principal');
-    if (aberto) $('.nav a').focus();
-  });
+  $('#btnMenu').addEventListener('click', () => $('#sidebar').classList.toggle('aberta'));
   $('#btnBusca').addEventListener('click', () => abrirBusca());
   $('#btnBase').addEventListener('click', () => {
     const nova = estado.fonte === 'bpi' ? 'sintetico' : 'bpi';
@@ -433,38 +315,29 @@
     f.id = 'paletaBusca';
     f.innerHTML = `<div class="paleta" role="dialog" aria-modal="true" aria-label="Busca global">
       <div class="paleta-campo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="paletaInput" role="combobox" aria-autocomplete="list" aria-controls="paletaRes" aria-expanded="true" placeholder="Busque pedido, fornecedor, tipo de problema, bloco ou hash…" autocomplete="off" aria-label="Termo de busca"><kbd>Esc</kbd></div>
-      <div class="paleta-res" id="paletaRes" role="listbox" aria-label="Resultados da busca"></div>
+        <input id="paletaInput" placeholder="Busque pedido, fornecedor, tipo de problema, bloco ou hash…" autocomplete="off" aria-label="Termo de busca"><kbd>Esc</kbd></div>
+      <div class="paleta-res" id="paletaRes" role="listbox"></div>
       <div class="paleta-rodape"><span><kbd>↑</kbd><kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span>${esc(ROTULO_FONTE[estado.fonte])}</span></div>
     </div>`;
     document.body.appendChild(f);
     const input = $('#paletaInput');
     let itens = [];
     let ativo = 0;
-    const fechar = () => fecharModal(f);
+    const fechar = () => f.remove();
     f.addEventListener('click', (e) => { if (e.target === f) fechar(); });
 
-    function desenhar(grupos, avisar) {
+    function desenhar(grupos) {
       itens = [];
       const html = grupos.filter((g) => g.itens.length).map((g) => `<div class="paleta-grupo">${esc(g.titulo)}</div>` + g.itens.map((it) => {
         const i = itens.push(it) - 1;
-        return `<button class="paleta-item" id="opcaoBusca${i}" data-i="${i}" role="option" aria-selected="false"><span class="pi-ic" aria-hidden="true">${it.icone}</span><span class="pi-txt"><b>${esc(it.titulo)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`;
+        return `<button class="paleta-item" data-i="${i}" role="option"><span class="pi-ic">${it.icone}</span><span class="pi-txt"><b>${esc(it.titulo)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span></button>`;
       }).join('')).join('');
       $('#paletaRes').innerHTML = html || '<div class="vazio" style="padding:22px">Nada encontrado.</div>';
       ativo = 0;
       marcar();
       $$('.paleta-item', f).forEach((b) => b.addEventListener('click', () => abrir(itens[Number(b.dataset.i)])));
-      if (avisar) anunciar(!itens.length ? 'Nenhum resultado encontrado na busca.' : itens.length === 1 ? '1 resultado encontrado na busca.' : `${fmtN(itens.length)} resultados encontrados na busca.`);
     }
-    function marcar() {
-      $$('.paleta-item', f).forEach((b, i) => {
-        const selecionado = i === ativo;
-        b.classList.toggle('ativo', selecionado);
-        b.setAttribute('aria-selected', String(selecionado));
-        if (selecionado) { input.setAttribute('aria-activedescendant', b.id); b.scrollIntoView({ block: 'nearest' }); }
-      });
-      if (!itens.length) input.removeAttribute('aria-activedescendant');
-    }
+    function marcar() { $$('.paleta-item', f).forEach((b, i) => { b.classList.toggle('ativo', i === ativo); if (i === ativo) b.scrollIntoView({ block: 'nearest' }); }); }
     function abrir(it) {
       if (!it) return;
       fechar();
@@ -476,7 +349,7 @@
     };
     const buscar = debounce(async (texto) => {
       const navs = nav(texto);
-      if (texto.trim().length < 2) { desenhar([{ titulo: 'Páginas', itens: navs }], true); return; }
+      if (texto.trim().length < 2) { desenhar([{ titulo: 'Páginas', itens: navs }]); return; }
       let r;
       try { r = await api(comFonte('/api/busca?q=' + encodeURIComponent(texto.trim()))); } catch (e) { return; }
       if (input.value !== texto) return;
@@ -486,7 +359,7 @@
         { titulo: 'Ocorrências', itens: r.ocorrencias.map((o) => ({ icone: '⚠️', titulo: `${o.rotulo} · ${o.pedidoId}`, sub: `${fmtDinheiro(o.valorCentavos)} · ${ROTULO_ESTADO[o.estado]}`, acao: () => detalheOcorrencia(o.id) })) },
         { titulo: 'Blockchain', itens: r.blocos.map((b) => ({ icone: '⛓️', titulo: b.tipo === 'bloco' ? `Bloco ${fmtN(b.altura)}` : `Transação do pedido ${b.pedidoId}`, sub: `${b.hash.slice(0, 24)}… · bloco ${fmtN(b.altura)}`, acao: () => { location.hash = '#/historico?aba=blockchain&altura=' + b.altura; } })) },
         { titulo: 'Páginas', itens: navs },
-      ], true);
+      ]);
     }, 160);
     input.addEventListener('input', () => buscar(input.value));
     input.addEventListener('keydown', (e) => {
@@ -496,7 +369,7 @@
       else if (e.key === 'Escape') { e.preventDefault(); fechar(); }
     });
     desenhar([{ titulo: 'Páginas', itens: nav('') }]);
-    prenderFoco(f, input);
+    input.focus();
   }
 
   document.addEventListener('keydown', (e) => {
@@ -526,7 +399,7 @@
       <img class="robo" src="/assets/robo.png" alt="Assistente robô do ME ValueChain acenando">
 
       <section class="hero">
-        <h1 tabindex="-1"><span class="ola">Olá! <span class="mao" aria-hidden="true">👋</span></span><span class="boas">Bem-vindo ao ME ValueChain</span></h1>
+        <h1><span class="ola">Olá! <span class="mao" aria-hidden="true">👋</span></span><span class="boas">Bem-vindo ao ME ValueChain</span></h1>
         <p>A central de inteligência que protege o valor das suas negociações.</p>
       </section>
 
@@ -549,7 +422,7 @@
         <div class="banner-texto">
           <div class="linha"></div>
           <h2>Da negociação ao<br>valor recuperado</h2>
-          <p>Rastreie compras, valide divergências e recupere valores.</p>
+          <p>Rastreie, valide e recupere valor em toda a cadeia de compras.</p>
           <button class="btn-contorno" id="btnComoFunciona">Ver como funciona <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
         <div class="fluxo-area">
@@ -597,12 +470,12 @@
     { rota: 'pedidos', alvo: '.grade-kpi', titulo: '1. Pedidos: tudo o que foi comprado', texto: 'O sistema já conferiu todas as compras. Aqui você vê quantas estão <b>conformes</b> (tudo certo) e quantas têm <b>suspeita</b> de cobrança errada.' },
     { rota: 'pedidos', alvo: '.filtros', titulo: 'Encontrar uma compra', texto: 'Digite o número do pedido (ex.: <b>P000033</b>) ou o nome do fornecedor. Também dá para filtrar só as compras com suspeita ou ordenar pela <b>maior diferença</b>.' },
     { rota: 'pedidos', alvo: '.gaveta .tabela-wrap', titulo: 'Combinado × cobrado', antes: async () => { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); }, texto: 'Ao <b>clicar numa linha</b> da tabela, abre este painel. A primeira linha é o que diz o <b>contrato</b>; as de baixo são as <b>notas fiscais</b>. O que está <b style="color:#ffa3a3">em vermelho</b> não bate com o combinado.' },
-    { rota: 'pedidos', alvo: '.gaveta .evidencia', titulo: 'A explicação do problema', antes: async () => { if (!$('.gaveta')) { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); } }, texto: 'O sistema explica <b>em português</b> o que encontrou e qual é o impacto financeiro. Isso ainda é uma <b>suspeita</b>: quem decide se é erro é uma pessoa, na tela de Investigações.' },
+    { rota: 'pedidos', alvo: '.gaveta .evidencia', titulo: 'A explicação do problema', antes: async () => { if (!$('.gaveta')) { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); } }, texto: 'O sistema explica <b>em português</b> o que encontrou e quanto custou. Isso ainda é uma <b>suspeita</b>: quem decide se é erro é uma pessoa, na tela de Investigações.' },
     { rota: 'pedidos?aba=fornecedores', alvo: '#tabelaForn', titulo: 'Fornecedores: quem mais erra', texto: 'Na aba <b>Fornecedores</b>, o ranking mostra quem concentra mais valor cobrado diferente do combinado e o problema mais comum de cada um. Clique numa linha para abrir a <b>ficha</b> do fornecedor, útil para renegociar ou contestar.' },
     { rota: 'investigacoes', alvo: '.grade-kpi', titulo: '2. Investigações: a fila de trabalho', texto: 'Cada problema encontrado entra numa <b>fila</b>, por ordem de chegada. Aqui você vê quantos existem, quantos esperam análise e quanto dinheiro está em jogo.' },
     { rota: 'investigacoes', alvo: '#btnProxima', titulo: 'Como trabalhar a fila', texto: 'Clique em <b>“⚡ Começar análise da fila”</b>. Abre o primeiro caso com a evidência; você escolhe o <b>motivo</b> (teclas <b>1</b> a <b>9</b>) e aperta <b>Enter</b>: o próximo caso já abre sozinho.<br>• Motivos 1–4: <b>é erro</b> (confirma);<br>• Motivos 5–9: <b>não é erro</b> (descarta);<br>• <b>→</b> pula · <b>Esc</b> sai.' },
     { rota: 'investigacoes', alvo: '[data-ordem="impacto"]', titulo: 'Priorizar o que vale mais', texto: 'Quer começar pelos casos mais caros? Clique em <b>“Maior impacto”</b>. A tabela é reordenada pelo valor, sem bagunçar a fila.' },
-    { rota: 'investigacoes', alvo: '#tabelaOc', titulo: 'Todos os casos', texto: 'Também dá para clicar em <b>qualquer linha</b> para analisar um caso específico, ou <b>marcar várias</b> e decidir em lote com um motivo. A coluna <b>Situação</b> mostra o estado atual de cada caso: pendente, em análise, erro confirmado, descartado ou resolvido.' },
+    { rota: 'investigacoes', alvo: '#tabelaOc', titulo: 'Todos os casos', texto: 'Também dá para clicar em <b>qualquer linha</b> para analisar um caso específico, ou <b>marcar várias</b> e decidir em lote com um motivo. A coluna <b>Situação</b> mostra em que pé ele está: pendente, em análise, erro confirmado, descartado ou resolvido.' },
     { rota: 'investigacoes?aba=recuperacao', alvo: '.grade-kpi', titulo: '3. Recuperação: o dinheiro de volta', texto: 'Depois de confirmar um erro, a empresa cobra o fornecedor. Aqui ficam separados: o valor <b>apontado</b>, o <b>confirmado</b> e o <b>recuperado</b>, para ninguém confundir suspeita com perda.' },
     { rota: 'investigacoes?aba=recuperacao', alvo: '.painel:last-of-type', titulo: 'Registrar quanto voltou', texto: 'Os erros confirmados aparecem nesta lista. Clique em <b>“Registrar recuperação”</b> e informe quanto o fornecedor devolveu.' },
     { rota: 'historico', alvo: '.grade-kpi', titulo: '4. Histórico Verificável: prova de que ninguém mexeu', texto: 'Toda compra, nota, pagamento e decisão do analista fica gravada numa corrente em que <b>cada registro depende do anterior</b>. Se alguém alterar algo do passado, a corrente “quebra”.' },
@@ -640,7 +513,6 @@
         <div class="tour-botoes"><button class="btn" data-tour="voltar">‹ Anterior</button><button class="btn primario" data-tour="avancar">Próximo ›</button></div>
       </div>`;
     document.body.appendChild(camada);
-    prenderFoco(camada, $('[data-tour="avancar"]', camada));
     $('.tour-sair', camada).addEventListener('click', encerrarTour);
     $('[data-tour="voltar"]', camada).addEventListener('click', () => irPasso(tour.i - 1));
     $('[data-tour="avancar"]', camada).addEventListener('click', async (e) => {
@@ -729,7 +601,7 @@
     if (tour.passos === PASSOS_TOUR) localStorage.setItem('vc_tour_visto', '1');
     fecharMenus();
     fecharGaveta();
-    $$('.modal-fundo').forEach(fecharModal);
+    $$('.modal-fundo').forEach((m) => m.remove());
     montarTour();
     tour.ativo = true;
     document.body.classList.add('tour-ligado');
@@ -743,7 +615,7 @@
     document.body.classList.remove('tour-ligado');
     fecharGaveta();
     const c = $('#tourCamada');
-    if (c) { if (c._liberarFoco) c._liberarFoco(); c.remove(); }
+    if (c) c.remove();
   }
 
   window.addEventListener('resize', posicionarTour);
@@ -770,13 +642,11 @@
   }
 
   // ---------------------------------------------------------------- INVESTIGAÇÕES
-  const OPCOES_POR_PAGINA = [10, 15, 25, 50, 100];
-  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, porPagina: 15, valorMin: '', valorMax: '', periodoInicio: '', periodoFim: '', minhas: false, selecionadas: new Set() };
+  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, valorMin: '', valorMax: '', minhas: false, selecionadas: new Set() };
 
   async function paginaInvestigacoes(params) {
     if (params && params.get('aba') === 'recuperacao') return paginaRecuperacao(params);
-    if (params) ['busca', 'categoria', 'estado', 'ordem', 'valorMin', 'valorMax', 'periodoInicio', 'periodoFim'].forEach((k) => { if (params.get(k) !== null) filtrosOc[k] = params.get(k); });
-    if (params && params.get('porPagina') !== null) { const pp = Number(params.get('porPagina')); filtrosOc.porPagina = OPCOES_POR_PAGINA.indexOf(pp) !== -1 ? pp : 15; }
+    if (params) ['busca', 'categoria', 'estado', 'ordem', 'valorMin', 'valorMax'].forEach((k) => { if (params.get(k) !== null) filtrosOc[k] = params.get(k); });
     if (params && params.get('minhas') !== null) filtrosOc.minhas = params.get('minhas') === '1';
     if (params && params.get('pagina')) filtrosOc.pagina = Math.max(1, Number(params.get('pagina')) || 1);
     carregando();
@@ -804,17 +674,14 @@
         <div class="painel painel-fila">
           <h3>Ocorrências</h3><p class="desc">Na ordem de chegada ou priorizadas pelo maior valor. A priorização não muda a ordem da fila.</p>
           <div class="filtros">
-            <input class="campo" id="fBusca" type="search" aria-label="Buscar ocorrências" placeholder="Buscar pedido, fornecedor ou tipo" value="${esc(filtrosOc.busca)}" style="flex:1;min-width:220px">
-            <select class="campo" id="fCategoria" aria-label="Filtrar por tipo de ocorrência"><option value="">Todos os tipos</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosOc.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
-            <select class="campo" id="fEstado" aria-label="Filtrar por situação"><option value="">Todas as situações</option>${Object.keys(ROTULO_ESTADO).map((e) => `<option value="${e}" ${filtrosOc.estado === e ? 'selected' : ''}>${ROTULO_ESTADO[e]}</option>`).join('')}</select>
+            <input class="campo" id="fBusca" type="search" placeholder="Buscar pedido, fornecedor ou tipo" value="${esc(filtrosOc.busca)}" style="flex:1;min-width:220px">
+            <select class="campo" id="fCategoria"><option value="">Todos os tipos</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosOc.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
+            <select class="campo" id="fEstado"><option value="">Todas as situações</option>${Object.keys(ROTULO_ESTADO).map((e) => `<option value="${e}" ${filtrosOc.estado === e ? 'selected' : ''}>${ROTULO_ESTADO[e]}</option>`).join('')}</select>
             <input class="campo campo-valor" id="fMin" type="number" min="0" step="0.01" placeholder="R$ mín." value="${esc(filtrosOc.valorMin)}" aria-label="Valor mínimo">
             <input class="campo campo-valor" id="fMax" type="number" min="0" step="0.01" placeholder="R$ máx." value="${esc(filtrosOc.valorMax)}" aria-label="Valor máximo">
-            <label class="campo-periodo">De <input class="campo" id="fDe" type="date" value="${esc(filtrosOc.periodoInicio)}" aria-label="Detectada a partir de"></label>
-            <label class="campo-periodo">até <input class="campo" id="fAte" type="date" value="${esc(filtrosOc.periodoFim)}" aria-label="Detectada até"></label>
-            <button class="btn ${filtrosOc.minhas ? 'primario' : ''}" id="fMinhas" aria-pressed="${filtrosOc.minhas}" title="Somente os casos em que você é o responsável"><span aria-hidden="true">👤</span> Só as minhas</button>
-            <div class="segmentado" role="group" aria-label="Ordenar ocorrências"><button data-ordem="fila" class="${filtrosOc.ordem === 'fila' ? 'ativo' : ''}" aria-pressed="${filtrosOc.ordem === 'fila'}">Ordem da fila</button><button data-ordem="impacto" class="${filtrosOc.ordem === 'impacto' ? 'ativo' : ''}" aria-pressed="${filtrosOc.ordem === 'impacto'}">Maior impacto</button></div>
+            <button class="btn ${filtrosOc.minhas ? 'primario' : ''}" id="fMinhas" aria-pressed="${filtrosOc.minhas}" title="Somente os casos em que você é o responsável">👤 Só as minhas</button>
+            <div class="segmentado"><button data-ordem="fila" class="${filtrosOc.ordem === 'fila' ? 'ativo' : ''}">Ordem da fila</button><button data-ordem="impacto" class="${filtrosOc.ordem === 'impacto' ? 'ativo' : ''}">Maior impacto</button></div>
           </div>
-          <p class="nota-fonte" id="msgPeriodo" role="alert" style="margin:0 0 10px;color:#ffb0b0" hidden></p>
           <div id="barraLote"></div>
           <div id="tabelaOc"></div>
         </div>
@@ -828,25 +695,17 @@
           atualizarSino();
           tabelaOcorrencias();
           detalheOcorrencia(r.ocorrencia.id, null, { continuo: true, contagem: 0 });
-        } catch (e) { toast(e.message, e.message.indexOf('Fila vazia') === 0 ? 'ok' : 'erro'); }
+        } catch (e) { toast(e.message, 'erro'); }
       });
-      $('#fBusca').addEventListener('input', debounce((e) => { filtrosOc.busca = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(true); }, 250));
-      $('#fCategoria').addEventListener('change', (e) => { filtrosOc.categoria = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(true); });
-      $('#fMinhas').addEventListener('click', (e) => { filtrosOc.minhas = !filtrosOc.minhas; e.currentTarget.classList.toggle('primario', filtrosOc.minhas); e.currentTarget.setAttribute('aria-pressed', filtrosOc.minhas); filtrosOc.pagina = 1; tabelaOcorrencias(true); });
-      ['fMin', 'fMax'].forEach((idc) => $('#' + idc).addEventListener('input', debounce((e) => { filtrosOc[idc === 'fMin' ? 'valorMin' : 'valorMax'] = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(true); }, 350)));
-      $('#fEstado').addEventListener('change', (e) => { filtrosOc.estado = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(true); });
-      // Período: só é aplicado quando válido (início não pode ser depois do fim); caso contrário, avisa e mantém a lista atual.
-      ['fDe', 'fAte'].forEach((idc) => $('#' + idc).addEventListener('change', () => {
-        const ini = $('#fDe').value, fim = $('#fAte').value;
-        const msg = $('#msgPeriodo');
-        if (ini && fim && ini > fim) { msg.textContent = 'Período inválido: a data inicial é posterior à data final.'; msg.hidden = false; return; }
-        msg.hidden = true;
-        filtrosOc.periodoInicio = ini; filtrosOc.periodoFim = fim; filtrosOc.pagina = 1; tabelaOcorrencias(true);
-      }));
+      $('#fBusca').addEventListener('input', debounce((e) => { filtrosOc.busca = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); }, 250));
+      $('#fCategoria').addEventListener('change', (e) => { filtrosOc.categoria = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
+      $('#fMinhas').addEventListener('click', (e) => { filtrosOc.minhas = !filtrosOc.minhas; e.currentTarget.classList.toggle('primario', filtrosOc.minhas); e.currentTarget.setAttribute('aria-pressed', filtrosOc.minhas); filtrosOc.pagina = 1; tabelaOcorrencias(); });
+      ['fMin', 'fMax'].forEach((idc) => $('#' + idc).addEventListener('input', debounce((e) => { filtrosOc[idc === 'fMin' ? 'valorMin' : 'valorMax'] = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); }, 350)));
+      $('#fEstado').addEventListener('change', (e) => { filtrosOc.estado = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
       $$('[data-ordem]').forEach((b) => b.addEventListener('click', () => {
         filtrosOc.ordem = b.dataset.ordem; filtrosOc.pagina = 1;
-        $$('[data-ordem]').forEach((x) => { const ativo = x === b; x.classList.toggle('ativo', ativo); x.setAttribute('aria-pressed', String(ativo)); });
-        tabelaOcorrencias(true);
+        $$('[data-ordem]').forEach((x) => x.classList.toggle('ativo', x === b));
+        tabelaOcorrencias();
       }));
       await tabelaOcorrencias();
       if (params && params.get('id')) detalheOcorrencia(params.get('id'));
@@ -886,13 +745,12 @@
     });
   }
 
-  async function tabelaOcorrencias(anunciarResultados) {
+  async function tabelaOcorrencias() {
     const alvo = $('#tabelaOc');
     if (!alvo) return;
-    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: filtrosOc.porPagina, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, periodoInicio: filtrosOc.periodoInicio, periodoFim: filtrosOc.periodoFim, minhas: filtrosOc.minhas ? '1' : '' });
-    sincronizarURL('investigacoes', { busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem === 'fila' ? '' : filtrosOc.ordem, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, periodoInicio: filtrosOc.periodoInicio, periodoFim: filtrosOc.periodoFim, minhas: filtrosOc.minhas, porPagina: filtrosOc.porPagina === 15 ? '' : filtrosOc.porPagina, pagina: filtrosOc.pagina });
+    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: 15, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, minhas: filtrosOc.minhas ? '1' : '' });
+    sincronizarURL('investigacoes', { busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem === 'fila' ? '' : filtrosOc.ordem, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, minhas: filtrosOc.minhas, pagina: filtrosOc.pagina });
     const d = await api(comFonte('/api/ocorrencias?' + qs));
-    if (anunciarResultados) anunciar(d.total === 1 ? '1 ocorrência encontrada.' : `${fmtN(d.total)} ocorrências encontradas.`);
     const prox = $('#proximaFila');
     if (prox) {
       prox.innerHTML = d.proxima
@@ -903,24 +761,27 @@
     if (!d.itens.length) { alvo.innerHTML = notaFaixa + '<div class="vazio">Nenhuma ocorrência com esses filtros.</div>'; return; }
     alvo.innerHTML = notaFaixa + `<div class="tabela-wrap"><table>
       <thead><tr><th class="col-sel"><input type="checkbox" id="selPagina" aria-label="Selecionar todos desta página"></th><th>Fila</th><th>Pedido</th><th>Tipo</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Valor'}</th><th>Situação</th><th>Detectada</th><th>Responsável</th><th>Evidência</th></tr></thead>
-      <tbody>${d.itens.map((o) => `<tr class="${filtrosOc.selecionadas.has(o.id) ? 'selecionada' : ''}">
+      <tbody>${d.itens.map((o) => `<tr class="clicavel ${filtrosOc.selecionadas.has(o.id) ? 'selecionada' : ''}" data-oc="${esc(o.id)}" tabindex="0">
         <td class="col-sel"><input type="checkbox" data-sel="${esc(o.id)}" ${filtrosOc.selecionadas.has(o.id) ? 'checked' : ''} ${o.estado === 'resolvida' ? 'disabled' : ''} aria-label="Selecionar ${esc(o.pedidoId)}"></td>
         <td class="num">${o.posicaoFila ? '#' + fmtN(o.posicaoFila) : '—'}</td>
-        <td class="mono"><button class="tabela-acao" data-oc="${esc(o.id)}" aria-label="Abrir ocorrência do pedido ${esc(o.pedidoId)}">${esc(o.pedidoId)}</button></td>
+        <td class="mono">${esc(o.pedidoId)}</td>
         <td>${selo('cat', o.rotulo)}</td>
         <td class="num">${fmtDinheiro(o.valorCentavos)}</td>
         <td>${seloEstado(o.estado)}</td>
         <td>${fmtData(o.detectadaEm)}</td>
         <td>${esc(nomeCurto(o.responsavel))}</td>
         <td style="max-width:320px;color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.evidencia)}</td>
-      </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosOc.pagina = p; tabelaOcorrencias(true); }, { opcoes: OPCOES_POR_PAGINA, aoMudar: (n) => { filtrosOc.porPagina = n; filtrosOc.pagina = 1; tabelaOcorrencias(true); } });
+      </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosOc.pagina = p; tabelaOcorrencias(); });
     $$('[data-sel]', alvo).forEach((cb) => {
       cb.addEventListener('click', (e) => e.stopPropagation());
       cb.addEventListener('change', () => { if (cb.checked) filtrosOc.selecionadas.add(cb.dataset.sel); else filtrosOc.selecionadas.delete(cb.dataset.sel); cb.closest('tr').classList.toggle('selecionada', cb.checked); desenharBarraLote(); });
     });
     $('#selPagina', alvo).addEventListener('change', (e) => { $$('[data-sel]:not(:disabled)', alvo).forEach((cb) => { cb.checked = e.target.checked; cb.dispatchEvent(new Event('change')); }); });
     desenharBarraLote();
-    $$('[data-oc]', alvo).forEach((botao) => botao.addEventListener('click', () => detalheOcorrencia(botao.dataset.oc)));
+    $$('[data-oc]', alvo).forEach((tr) => {
+      tr.addEventListener('click', () => detalheOcorrencia(tr.dataset.oc));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') detalheOcorrencia(tr.dataset.oc); });
+    });
   }
 
   // ---------- motivos padronizados e decisão (gaveta) ----------
@@ -976,7 +837,7 @@
       <h4>Evidência</h4><div class="evidencia">${esc(o.evidencia)}</div>
       ${decidindo ? `<h4>Sua decisão</h4>
         ${grupo('É erro do fornecedor: confirmar', 'confirmada')}
-        ${grupo('Não é um erro confirmado: descartar', 'descartada')}` : ''}
+        ${grupo('Não é erro: descartar', 'descartada')}` : ''}
       ${o.estado === 'confirmada' ? `<h4>Registrar recuperação</h4>
         <label class="rotulo-campo" for="valorRec">Valor recuperado (simulado)</label><input class="campo" id="valorRec" type="number" min="0" step="0.01" value="${(o.valorCentavos / 100).toFixed(2)}">
         ${grupo('Como o valor voltou', 'resolvida')}` : ''}
@@ -1084,41 +945,43 @@
         </div>
         <div class="painel">
           <div class="filtros">
-            <input class="campo" id="pBusca" type="search" aria-label="Buscar pedidos" placeholder="Número do pedido ou nome do fornecedor" value="${esc(filtrosPed.busca)}" style="flex:1;min-width:240px">
-            <select class="campo" id="pStatus" aria-label="Filtrar pedidos por situação"><option value="">Todas as situações</option><option value="conforme" ${filtrosPed.status === 'conforme' ? 'selected' : ''}>Conforme</option><option value="suspeita" ${filtrosPed.status === 'suspeita' ? 'selected' : ''}>Inconsistência suspeita</option></select>
-            <select class="campo" id="pCategoria" aria-label="Filtrar pedidos por tipo"><option value="">Qualquer tipo</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosPed.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
-            <select class="campo" id="pOrdem" aria-label="Ordenar pedidos"><option value="">Ordem de registro</option><option value="divergencia" ${filtrosPed.ordem === 'divergencia' ? 'selected' : ''}>Maior divergência</option></select>
+            <input class="campo" id="pBusca" type="search" placeholder="Número do pedido ou nome do fornecedor" value="${esc(filtrosPed.busca)}" style="flex:1;min-width:240px">
+            <select class="campo" id="pStatus"><option value="">Todas as situações</option><option value="conforme" ${filtrosPed.status === 'conforme' ? 'selected' : ''}>Conforme</option><option value="suspeita" ${filtrosPed.status === 'suspeita' ? 'selected' : ''}>Inconsistência suspeita</option></select>
+            <select class="campo" id="pCategoria"><option value="">Qualquer tipo</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosPed.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
+            <select class="campo" id="pOrdem"><option value="">Ordem de registro</option><option value="divergencia" ${filtrosPed.ordem === 'divergencia' ? 'selected' : ''}>Maior divergência</option></select>
           </div>
           <div id="tabelaPed"></div>
         </div>${notaFonte()}`;
       ligarSeletorFonte(() => { filtrosPed.pagina = 1; filtrosPed.categoria = ''; paginaPedidos(); });
       ligarAbasPedidos();
-      $('#pBusca').addEventListener('input', debounce((e) => { filtrosPed.busca = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(true); }, 250));
-      $('#pStatus').addEventListener('change', (e) => { filtrosPed.status = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(true); });
-      $('#pCategoria').addEventListener('change', (e) => { filtrosPed.categoria = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(true); });
-      $('#pOrdem').addEventListener('change', (e) => { filtrosPed.ordem = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(true); });
+      $('#pBusca').addEventListener('input', debounce((e) => { filtrosPed.busca = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); }, 250));
+      $('#pStatus').addEventListener('change', (e) => { filtrosPed.status = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); });
+      $('#pCategoria').addEventListener('change', (e) => { filtrosPed.categoria = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); });
+      $('#pOrdem').addEventListener('change', (e) => { filtrosPed.ordem = e.target.value; filtrosPed.pagina = 1; tabelaPedidos(); });
       await tabelaPedidos();
       if (params && params.get('id')) detalhePedido(params.get('id'));
     } catch (e) { falha(e); }
   }
 
-  async function tabelaPedidos(anunciarResultados) {
+  async function tabelaPedidos() {
     const alvo = $('#tabelaPed');
     if (!alvo) return;
     const qs = new URLSearchParams({ busca: filtrosPed.busca, status: filtrosPed.status, categoria: filtrosPed.categoria, ordem: filtrosPed.ordem, pagina: filtrosPed.pagina, porPagina: 15 });
     sincronizarURL('pedidos', { busca: filtrosPed.busca, status: filtrosPed.status, categoria: filtrosPed.categoria, ordem: filtrosPed.ordem, pagina: filtrosPed.pagina });
     const d = await api(comFonte('/api/pedidos?' + qs));
-    if (anunciarResultados) anunciar(d.total === 1 ? '1 pedido encontrado.' : `${fmtN(d.total)} pedidos encontrados.`);
     if (!d.itens.length) { alvo.innerHTML = '<div class="vazio">Nenhum pedido encontrado.</div>'; return; }
     const bpi = estado.fonte === 'bpi';
     alvo.innerHTML = `<div class="tabela-wrap"><table>
       <thead><tr><th>Pedido</th><th>Data</th><th>Fornecedor</th><th>${bpi ? 'Área de gasto' : 'Categoria'}</th>${bpi ? '<th class="num">Eventos</th><th class="num">Valor do item</th>' : '<th class="num">Qtd.</th><th class="num">Negociado</th><th class="num">Faturado</th>'}<th class="num">${bpi ? 'Exposição' : 'Divergência'}</th><th>Situação</th></tr></thead>
-      <tbody>${d.itens.map((p) => `<tr>
-        <td class="mono"><button class="tabela-acao" data-ped="${esc(p.id)}" aria-label="Abrir detalhes do pedido ${esc(p.id)}">${esc(p.id)}</button></td><td>${fmtData(p.data)}</td><td>${esc(p.fornecedor)}</td><td>${esc(p.categoria)}</td>
+      <tbody>${d.itens.map((p) => `<tr class="clicavel" data-ped="${esc(p.id)}" tabindex="0">
+        <td class="mono">${esc(p.id)}</td><td>${fmtData(p.data)}</td><td>${esc(p.fornecedor)}</td><td>${esc(p.categoria)}</td>
         ${bpi ? `<td class="num">${fmtN(p.eventos)}</td><td class="num">${fmtDinheiro(p.esperadoCentavos)}</td>` : `<td class="num">${fmtN(p.quantidade)}</td><td class="num">${fmtDinheiro(p.esperadoCentavos)}</td><td class="num">${fmtDinheiro(p.faturadoCentavos)}</td>`}
         <td class="num" style="color:${p.divergenciaCentavos > 0 ? '#f0c977' : 'var(--texto-3)'}">${p.divergenciaCentavos > 0 ? fmtDinheiro(p.divergenciaCentavos) : '—'}</td>
-        <td>${selo(p.status, ROTULO_STATUS[p.status])}</td></tr>`).join('')}</tbody></table></div>` + paginacao(d, (pg) => { filtrosPed.pagina = pg; tabelaPedidos(true); });
-    $$('[data-ped]', alvo).forEach((botao) => botao.addEventListener('click', () => detalhePedido(botao.dataset.ped)));
+        <td>${selo(p.status, ROTULO_STATUS[p.status])}</td></tr>`).join('')}</tbody></table></div>` + paginacao(d, (pg) => { filtrosPed.pagina = pg; tabelaPedidos(); });
+    $$('[data-ped]', alvo).forEach((tr) => {
+      tr.addEventListener('click', () => detalhePedido(tr.dataset.ped));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') detalhePedido(tr.dataset.ped); });
+    });
   }
 
   function blocoIntegridade(integ) {
@@ -1178,15 +1041,12 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px">${selo(l.status, ROTULO_STATUS[l.status])}${l.divergenciaCentavos ? selo('cat', (d.caso ? 'Exposição ' : 'Divergência ') + fmtDinheiro(l.divergenciaCentavos)) : ''}</div>
       ${corpo}
       <h4>Ocorrências (${d.ocorrencias.length})</h4>
-      ${d.ocorrencias.length ? d.ocorrencias.map((o) => `<div class="evidencia" style="margin-bottom:10px;cursor:pointer" data-oc="${esc(o.id)}" tabindex="0" role="button" aria-label="Abrir ocorrência ${esc(o.rotulo)} do pedido ${esc(l.id)}"><b>${esc(o.rotulo)}</b> · ${fmtDinheiro(o.valorCentavos)} · ${seloEstado(o.estado)}<br>${esc(o.evidencia)}</div>`).join('') : '<div class="alerta ok">Nenhuma divergência encontrada: operação conforme.</div>'}
+      ${d.ocorrencias.length ? d.ocorrencias.map((o) => `<div class="evidencia" style="margin-bottom:10px;cursor:pointer" data-oc="${esc(o.id)}"><b>${esc(o.rotulo)}</b> · ${fmtDinheiro(o.valorCentavos)} · ${seloEstado(o.estado)}<br>${esc(o.evidencia)}</div>`).join('') : '<div class="alerta ok">Nenhuma divergência encontrada: operação conforme.</div>'}
       <h4>Histórico verificável do pedido</h4>
       ${blocoIntegridade(d.integridade)}
       ${linhaTempoEventos(d.integridade.eventos, d.integridade)}
     `);
-    $$('[data-oc]', g).forEach((el) => {
-      el.addEventListener('click', () => detalheOcorrencia(el.dataset.oc));
-      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); detalheOcorrencia(el.dataset.oc); } });
-    });
+    $$('[data-oc]', g).forEach((el) => el.addEventListener('click', () => detalheOcorrencia(el.dataset.oc)));
   }
 
   // ---------------------------------------------------------------- FORNECEDORES (aba de Pedidos)
@@ -1194,12 +1054,12 @@
 
   function abasPedidos(ativa) {
     return `<div class="segmentado" role="tablist" aria-label="Visão">
-      <button data-abaped="pedidos" class="${ativa === 'pedidos' ? 'ativo' : ''}" role="tab" aria-selected="${ativa === 'pedidos'}" tabindex="${ativa === 'pedidos' ? '0' : '-1'}">Pedidos</button>
-      <button data-abaped="fornecedores" class="${ativa === 'fornecedores' ? 'ativo' : ''}" role="tab" aria-selected="${ativa === 'fornecedores'}" tabindex="${ativa === 'fornecedores' ? '0' : '-1'}">Fornecedores</button>
+      <button data-abaped="pedidos" class="${ativa === 'pedidos' ? 'ativo' : ''}" role="tab">Pedidos</button>
+      <button data-abaped="fornecedores" class="${ativa === 'fornecedores' ? 'ativo' : ''}" role="tab">Fornecedores</button>
     </div>`;
   }
   function ligarAbasPedidos() {
-    ligarGrupoAbas('[data-abaped]', (b) => { location.hash = b.dataset.abaped === 'fornecedores' ? '#/pedidos?aba=fornecedores' : '#/pedidos'; });
+    $$('[data-abaped]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.abaped === 'fornecedores' ? '#/pedidos?aba=fornecedores' : '#/pedidos'; }));
   }
 
   async function paginaFornecedores(params) {
@@ -1218,7 +1078,7 @@
         </div>
         <div class="painel">
           <div class="filtros">
-            <input class="campo" id="fbBusca" type="search" aria-label="Buscar fornecedores" placeholder="Buscar fornecedor (nome ou código)" value="${esc(filtrosForn.busca)}" style="flex:1;min-width:240px">
+            <input class="campo" id="fbBusca" type="search" placeholder="Buscar fornecedor (nome ou código)" value="${esc(filtrosForn.busca)}" style="flex:1;min-width:240px">
             <select class="campo" id="fbOrdem" aria-label="Ordenar por">
               <option value="valor" ${filtrosForn.ordem === 'valor' ? 'selected' : ''}>Maior valor em jogo</option>
               <option value="taxa" ${filtrosForn.ordem === 'taxa' ? 'selected' : ''}>Maior % de pedidos com problema</option>
@@ -1231,37 +1091,39 @@
         </div>${notaFonte()}`;
       ligarAbasPedidos();
       ligarSeletorFonte(() => { filtrosForn.pagina = 1; paginaFornecedores(); });
-      $('#fbBusca').addEventListener('input', debounce((e) => { filtrosForn.busca = e.target.value; filtrosForn.pagina = 1; tabelaFornecedores(true); }, 250));
-      $('#fbOrdem').addEventListener('change', (e) => { filtrosForn.ordem = e.target.value; filtrosForn.pagina = 1; tabelaFornecedores(true); });
-      $('#fbSo').addEventListener('click', (e) => { filtrosForn.somenteComDivergencia = !filtrosForn.somenteComDivergencia; e.currentTarget.classList.toggle('primario', filtrosForn.somenteComDivergencia); e.currentTarget.setAttribute('aria-pressed', String(filtrosForn.somenteComDivergencia)); filtrosForn.pagina = 1; tabelaFornecedores(true); });
+      $('#fbBusca').addEventListener('input', debounce((e) => { filtrosForn.busca = e.target.value; filtrosForn.pagina = 1; tabelaFornecedores(); }, 250));
+      $('#fbOrdem').addEventListener('change', (e) => { filtrosForn.ordem = e.target.value; filtrosForn.pagina = 1; tabelaFornecedores(); });
+      $('#fbSo').addEventListener('click', (e) => { filtrosForn.somenteComDivergencia = !filtrosForn.somenteComDivergencia; e.currentTarget.classList.toggle('primario', filtrosForn.somenteComDivergencia); filtrosForn.pagina = 1; tabelaFornecedores(); });
       await tabelaFornecedores();
       if (params && params.get('id')) detalheFornecedor(params.get('id'));
     } catch (e) { falha(e); }
   }
 
-  async function tabelaFornecedores(anunciarResultados) {
+  async function tabelaFornecedores() {
     const alvo = $('#tabelaForn');
     if (!alvo) return;
     const qs = new URLSearchParams({ busca: filtrosForn.busca, ordem: filtrosForn.ordem, pagina: filtrosForn.pagina, porPagina: 15, somenteComDivergencia: filtrosForn.somenteComDivergencia ? '1' : '' });
     sincronizarURL('pedidos', { aba: 'fornecedores', busca: filtrosForn.busca, ordem: filtrosForn.ordem === 'valor' ? '' : filtrosForn.ordem, todos: !filtrosForn.somenteComDivergencia, pagina: filtrosForn.pagina });
     const d = await api(comFonte('/api/fornecedores?' + qs));
-    if (anunciarResultados) anunciar(d.total === 1 ? '1 fornecedor encontrado.' : `${fmtN(d.total)} fornecedores encontrados.`);
     if (!d.itens.length) { alvo.innerHTML = '<div class="vazio">Nenhum fornecedor encontrado.</div>'; return; }
     const inicio = (d.pagina - 1) * d.porPagina;
     const maxValor = Math.max.apply(null, d.itens.map((a) => a.valorCentavos)) || 1;
     alvo.innerHTML = `<div class="tabela-wrap"><table>
       <thead><tr><th class="num">#</th><th>Fornecedor</th><th class="num">Pedidos</th><th class="num">Com problema</th><th class="num">Ocorrências</th><th>${estado.fonte === 'bpi' ? 'Exposição' : 'Valor em jogo'}</th><th>Problema mais comum</th><th class="num">Confirmados</th></tr></thead>
-      <tbody>${d.itens.map((a, i) => `<tr>
+      <tbody>${d.itens.map((a, i) => `<tr class="clicavel" data-forn="${esc(a.id)}" tabindex="0">
         <td class="num">${fmtN(inicio + i + 1)}</td>
-        <td><button class="tabela-acao" data-forn="${esc(a.id)}" aria-label="Abrir ficha do fornecedor ${esc(a.nome)}"><b>${esc(a.nome)}</b></button><br><span class="mono" style="color:var(--texto-3)">${esc(a.id)}${a.uf ? ' · ' + esc(a.uf) : ''}</span></td>
+        <td><b>${esc(a.nome)}</b><br><span class="mono" style="color:var(--texto-3)">${esc(a.id)}${a.uf ? ' · ' + esc(a.uf) : ''}</span></td>
         <td class="num">${fmtN(a.pedidos)}</td>
         <td class="num">${fmtPct(a.taxa)}</td>
         <td class="num">${fmtN(a.ocorrencias)}</td>
         <td style="min-width:190px"><div class="mini-barra"><i style="width:${Math.max(1, a.valorCentavos / maxValor * 100)}%"></i></div><span class="mono-valor">${fmtDinheiro(a.valorCentavos)}</span></td>
         <td>${a.tipoPrincipal ? selo('cat', a.tipoPrincipal) : '—'}</td>
         <td class="num">${fmtN(a.confirmadas)}</td>
-      </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosForn.pagina = p; tabelaFornecedores(true); });
-    $$('[data-forn]', alvo).forEach((botao) => botao.addEventListener('click', () => detalheFornecedor(botao.dataset.forn)));
+      </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosForn.pagina = p; tabelaFornecedores(); });
+    $$('[data-forn]', alvo).forEach((tr) => {
+      tr.addEventListener('click', () => detalheFornecedor(tr.dataset.forn));
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') detalheFornecedor(tr.dataset.forn); });
+    });
   }
 
   async function detalheFornecedor(id) {
@@ -1270,18 +1132,6 @@
     const a = d.fornecedor;
     const cats = Object.keys(a.porCategoria).map((k) => ({ nome: k, valor: a.porCategoria[k], texto: fmtN(a.porCategoria[k]) })).sort((x, y) => y.valor - x.valor);
     const g = abrirGaveta(`
-      <div class="fornecedor-exportacao">
-        <button class="btn primario pequeno" id="btnExportarFornecedor" type="button" aria-expanded="false" aria-controls="opcoesExportacao">Baixar ficha em CSV</button>
-        <div class="exportacao-fornecedor" id="opcoesExportacao" hidden>
-          <fieldset>
-            <legend>Escolha uma ou mais seções da ficha</legend>
-            <label><input type="checkbox" name="exportSecao" value="resumo" checked><span><b>Dados gerais e indicadores</b><small>Identificação, pedidos, valores e resultados da análise</small></span></label>
-            <label><input type="checkbox" name="exportSecao" value="ocorrencias" checked><span><b>Histórico de ocorrências</b><small>Pedido relacionado, tipo, situação e valor</small></span></label>
-            <label><input type="checkbox" name="exportSecao" value="pedidos" checked><span><b>Histórico de pedidos</b><small>Data, categoria, valores e divergência</small></span></label>
-          </fieldset>
-          <div class="acoes"><button class="btn primario pequeno" id="btnBaixarFornecedor" type="button">Baixar</button></div>
-        </div>
-      </div>
       <div style="color:var(--texto-2);font-size:14px">Ficha do fornecedor</div>
       <h2>${esc(a.nome)}</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px"><span class="selo cat mono">${esc(a.id)}</span>${a.uf ? selo('cat', a.uf) : ''}${a.ocorrencias ? selo('suspeita', fmtN(a.ocorrencias) + ' ocorrência(s)') : selo('conforme', 'Sem divergências')}</div>
@@ -1293,59 +1143,13 @@
       </div>
       ${cats.length ? `<h4>Tipos de problema</h4>${graficoBarras(cats)}` : ''}
       <h4>Ocorrências (${fmtN(d.ocorrencias.length)}), da maior para a menor</h4>
-      ${d.ocorrencias.length ? `<div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Tipo</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${d.ocorrencias.slice(0, 30).map((o) => `<tr><td class="mono"><button class="tabela-acao" data-oc="${esc(o.id)}" aria-label="Abrir ocorrência ${esc(o.rotulo)} do pedido ${esc(o.pedidoId)}">${esc(o.pedidoId)}</button></td><td>${selo('cat', o.rotulo)}</td><td class="num">${fmtDinheiro(o.valorCentavos)}</td><td>${seloEstado(o.estado)}</td></tr>`).join('')}</tbody></table></div>${d.ocorrencias.length > 30 ? `<p class="nota-fonte">Mostrando 30 de ${fmtN(d.ocorrencias.length)}. Veja todas em Investigações, buscando por <b>${esc(a.id)}</b>.</p>` : ''}` : '<div class="alerta ok">Nenhuma divergência encontrada para este fornecedor.</div>'}
+      ${d.ocorrencias.length ? `<div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Tipo</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${d.ocorrencias.slice(0, 30).map((o) => `<tr class="clicavel" data-oc="${esc(o.id)}"><td class="mono">${esc(o.pedidoId)}</td><td>${selo('cat', o.rotulo)}</td><td class="num">${fmtDinheiro(o.valorCentavos)}</td><td>${seloEstado(o.estado)}</td></tr>`).join('')}</tbody></table></div>${d.ocorrencias.length > 30 ? `<p class="nota-fonte">Mostrando 30 de ${fmtN(d.ocorrencias.length)}. Veja todas em Investigações, buscando por <b>${esc(a.id)}</b>.</p>` : ''}` : '<div class="alerta ok">Nenhuma divergência encontrada para este fornecedor.</div>'}
       <h4>Pedidos com maior diferença</h4>
-      <div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Data</th><th class="num">${estado.fonte === 'bpi' ? 'Valor do item' : 'Negociado'}</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Divergência'}</th></tr></thead><tbody>${d.pedidos.slice(0, 10).map((p) => `<tr><td class="mono"><button class="tabela-acao" data-ped="${esc(p.id)}" aria-label="Abrir detalhes do pedido ${esc(p.id)}">${esc(p.id)}</button></td><td>${fmtData(p.data)}</td><td class="num">${fmtDinheiro(p.esperadoCentavos)}</td><td class="num">${p.divergenciaCentavos ? fmtDinheiro(p.divergenciaCentavos) : '—'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="tabela-wrap"><table><thead><tr><th>Pedido</th><th>Data</th><th class="num">${estado.fonte === 'bpi' ? 'Valor do item' : 'Negociado'}</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Divergência'}</th></tr></thead><tbody>${d.pedidos.slice(0, 10).map((p) => `<tr class="clicavel" data-ped="${esc(p.id)}"><td class="mono">${esc(p.id)}</td><td>${fmtData(p.data)}</td><td class="num">${fmtDinheiro(p.esperadoCentavos)}</td><td class="num">${p.divergenciaCentavos ? fmtDinheiro(p.divergenciaCentavos) : '—'}</td></tr>`).join('')}</tbody></table></div>
       <div class="acoes" style="margin-top:16px"><a class="btn" href="#/investigacoes?busca=${encodeURIComponent(a.id)}">Ver casos em Investigações</a></div>
     `);
-    const botaoExportar = $('#btnExportarFornecedor', g);
-    const opcoesExportacao = $('#opcoesExportacao', g);
-    let timerFecharExportacao = null;
-    function abrirOpcoesExportacao() {
-      clearTimeout(timerFecharExportacao);
-      opcoesExportacao.classList.remove('fechando');
-      opcoesExportacao.hidden = false;
-      botaoExportar.setAttribute('aria-expanded', 'true');
-    }
-    function fecharOpcoesExportacao() {
-      clearTimeout(timerFecharExportacao);
-      botaoExportar.setAttribute('aria-expanded', 'false');
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        opcoesExportacao.hidden = true;
-        opcoesExportacao.classList.remove('fechando');
-        return;
-      }
-      opcoesExportacao.classList.add('fechando');
-      timerFecharExportacao = setTimeout(() => {
-        opcoesExportacao.hidden = true;
-        opcoesExportacao.classList.remove('fechando');
-      }, 130);
-    }
-    botaoExportar.addEventListener('click', () => {
-      if (opcoesExportacao.hidden || opcoesExportacao.classList.contains('fechando')) abrirOpcoesExportacao();
-      else fecharOpcoesExportacao();
-    });
-    g.addEventListener('click', (e) => {
-      if (opcoesExportacao.hidden || opcoesExportacao.classList.contains('fechando')) return;
-      if (!e.target.closest('.fornecedor-exportacao')) fecharOpcoesExportacao();
-    });
-    $('#btnBaixarFornecedor', g).addEventListener('click', () => {
-      const selecionadas = $$('[name="exportSecao"]:checked', g).map((campo) => campo.value);
-      if (!selecionadas.length) { toast('Escolha ao menos uma seção para exportar.', 'erro'); return; }
-      const multipla = selecionadas.length > 1;
-      const parametros = new URLSearchParams({ fonte: estado.fonte });
-      parametros.set(multipla ? 'secoes' : 'secao', multipla ? selecionadas.join(',') : selecionadas[0]);
-      const link = document.createElement('a');
-      link.href = `/api/fornecedores/${encodeURIComponent(a.id)}/exportar.${multipla ? 'zip' : 'csv'}?${parametros}`;
-      link.download = '';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      toast(multipla ? 'Download do arquivo ZIP iniciado.' : 'Download do arquivo CSV iniciado.', 'ok');
-      fecharOpcoesExportacao();
-    });
-    $$('[data-oc]', g).forEach((botao) => botao.addEventListener('click', () => detalheOcorrencia(botao.dataset.oc)));
-    $$('[data-ped]', g).forEach((botao) => botao.addEventListener('click', () => detalhePedido(botao.dataset.ped)));
+    $$('[data-oc]', g).forEach((tr) => tr.addEventListener('click', () => detalheOcorrencia(tr.dataset.oc)));
+    $$('[data-ped]', g).forEach((tr) => tr.addEventListener('click', () => detalhePedido(tr.dataset.ped)));
   }
 
   // ---------------------------------------------------------------- HISTÓRICO
@@ -1359,12 +1163,12 @@
 
   function abasHistorico(ativa) {
     return `<div class="segmentado" role="tablist" aria-label="Modo do histórico">
-      <button data-aba="corrente" class="${ativa === 'corrente' ? 'ativo' : ''}" role="tab" aria-selected="${ativa === 'corrente'}" tabindex="${ativa === 'corrente' ? '0' : '-1'}">Corrente de hashes</button>
-      <button data-aba="blockchain" class="${ativa === 'blockchain' ? 'ativo' : ''}" role="tab" aria-selected="${ativa === 'blockchain'}" tabindex="${ativa === 'blockchain' ? '0' : '-1'}">Blockchain · rede de 4 nós</button>
+      <button data-aba="corrente" class="${ativa === 'corrente' ? 'ativo' : ''}" role="tab">Corrente de hashes</button>
+      <button data-aba="blockchain" class="${ativa === 'blockchain' ? 'ativo' : ''}" role="tab">Blockchain · rede de 4 nós</button>
     </div>`;
   }
   function ligarAbasHistorico() {
-    ligarGrupoAbas('[data-aba]', (b) => { location.hash = b.dataset.aba === 'blockchain' ? '#/historico?aba=blockchain' : '#/historico'; });
+    $$('[data-aba]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.aba === 'blockchain' ? '#/historico?aba=blockchain' : '#/historico'; }));
   }
 
   function cartaoNo(p, rel) {
@@ -1734,11 +1538,6 @@
         <p class="nota-fonte">Também foram ignorados ${fmtN(rs.reprocessadosIgnorados)} evento(s) de fatura reprocessados (mesmo identificador), controlados com Set. Resultado obtido em cenário controlado, em que as regras do auditor conhecem os tipos de erro simulados; não representa a precisão esperada em operações reais.</p>
       </div>`;
 
-      const meses = (rs.porMes && rs.porMes.meses) || [];
-      html += `<div class="painel"><h3>Ocorrências por mês</h3><p class="desc">Quantidade de ocorrências por mês de detecção (base sintética). Meses sem ocorrência aparecem com zero. Passe o mouse ou toque numa barra para ver o valor.</p>
-        ${graficoBarras(meses.map((x) => ({ nome: rotuloMes(x.mes), valor: x.qtd, texto: fmtN(x.qtd), dica: `${rotuloMes(x.mes)}: ${fmtN(x.qtd)} ocorrência(s) · ${fmtDinheiro(x.valorCentavos, 'sintetico')}` })))}
-        ${rs.porMes && rs.porMes.semData ? `<p class="nota-fonte">${fmtN(rs.porMes.semData)} ocorrência(s) sem data de detecção válida ficaram fora deste gráfico.</p>` : ''}</div>`;
-
       const motivosLista = Object.keys(rs.porMotivo || {}).map((k) => rs.porMotivo[k]).sort((x, y) => y.qtd - x.qtd);
       html += `<div class="painel"><h3>Por que os casos foram decididos</h3><p class="desc">Motivos escolhidos pelos analistas ao confirmar ou descartar (base sintética). Ajuda a corrigir a origem dos erros e a afinar as regras de auditoria.</p>
         ${motivosLista.length ? graficoBarras(motivosLista.map((m) => ({ nome: m.rotulo, valor: m.qtd, texto: fmtN(m.qtd) + ' · ' + (m.decisao === 'descartada' ? 'descarte' : 'erro'), classe: m.decisao === 'descartada' ? 's2' : '', dica: `${m.rotulo}: ${fmtN(m.qtd)} caso(s), ${fmtDinheiro(m.valorCentavos, 'sintetico')}` })))
@@ -1932,9 +1731,9 @@
         </div>
         <div class="duas-col" style="margin-bottom:22px">
           ${blocoTexto('O que acontece nesta etapa', `
-            <p>Com o erro confirmado, a empresa <b>cobra o fornecedor</b>: solicita estorno, desconto em notas futuras ou reembolso do valor pago indevidamente. Quando o dinheiro volta, o analista registra o <b>valor recuperado</b>.</p>
-            <p>O sistema mostra os três números separadamente: o valor <b>apontado</b> não significa perda comprovada, e o valor <b>confirmado</b> não representa dinheiro já devolvido.</p>
-            <p class="destaque-etapa">Pergunta que esta etapa responde: <b>“Quanto valor foi efetivamente recuperado pela empresa?”</b></p>`)}
+            <p>Com o erro confirmado, a empresa <b>cobra o fornecedor</b>: pede estorno, desconto na próxima nota ou devolução do pagamento em dobro. Quando o dinheiro volta, o analista registra o <b>valor recuperado</b>.</p>
+            <p>O sistema mostra os três números separados para não enganar ninguém: <b>apontado</b> não é perda comprovada; <b>confirmado</b> não é dinheiro de volta.</p>
+            <p class="destaque-etapa">Pergunta que esta etapa responde: <b>“Quanto dinheiro a empresa protegeu de fato?”</b></p>`)}
           ${blocoTexto('Do apontado ao recuperado', graficoBarras([
             { nome: 'Apontado', valor: r.sinalizadoCentavos, texto: fmtCompacto(r.sinalizadoCentavos) },
             { nome: 'Confirmado', valor: r.confirmadoCentavos, texto: fmtCompacto(r.confirmadoCentavos) },
@@ -1977,9 +1776,7 @@
     etapa: paginaEtapa,
   };
 
-  let navegacaoAtual = 0;
-  async function rotear() {
-    const idNavegacao = ++navegacaoAtual;
+  function rotear() {
     const hash = location.hash.replace(/^#\/?/, '') || 'inicio';
     const [caminho, qs] = hash.split('?');
     const fonteURL = new URLSearchParams(qs || '').get('fonte');
@@ -1989,8 +1786,6 @@
     fecharGaveta();
     fecharMenus();
     $('#sidebar').classList.remove('aberta');
-    $('#btnMenu').setAttribute('aria-expanded', 'false');
-    $('#btnMenu').setAttribute('aria-label', 'Abrir menu principal');
     $$('.nav a').forEach((a) => {
       const ativo = a.dataset.rota === rota || (rota === 'etapa' && a.dataset.rota === 'inicio') || (rota === 'recuperacao' && a.dataset.rota === 'investigacoes');
       a.classList.toggle('ativo', ativo);
@@ -1999,10 +1794,7 @@
     document.title = (rota === 'inicio' || rota === 'etapa' ? '' : $(`.nav a[data-rota="${rota}"]`) ? $(`.nav a[data-rota="${rota}"]`).textContent.trim() + ' — ' : 'Recuperação — ') + 'ME ValueChain';
     window.scrollTo(0, 0);
     atualizarSeloBase();
-    await ROTAS[rota](new URLSearchParams(qs || ''), sub);
-    if (idNavegacao !== navegacaoAtual || tour.ativo) return;
-    const titulo = $('#vista h1');
-    if (titulo) anunciar(`Página ${rota === 'inicio' ? 'Início' : titulo.textContent.trim().replace(/\s+/g, ' ')} carregada.`);
+    ROTAS[rota](new URLSearchParams(qs || ''), sub);
   }
 
   async function iniciar() {
