@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  <b>Cada compra conferida. Nenhum centavo esquecido.</b><br>
+  <b>Cada compra conferida. Nenhum valor contratado passa despercebido.</b><br>
   Auditoria, recuperação de valor e rastreabilidade de compras corporativas B2B
 </p>
 
@@ -20,7 +20,9 @@
 </p>
 
 <p align="center">
+  <a href="https://me-valuechain.vercel.app"><b>🚀 Abrir a plataforma</b></a> ·
   <a href="https://vaz-123ale.github.io/me-valuechain/"><b>📄 Documentação visual</b></a> ·
+  <a href="#testar-online"><b>🌐 Testar online</b></a> ·
   <a href="#como-rodar"><b>▶️ Como rodar</b></a> ·
   <a href="https://vaz-123ale.github.io/me-valuechain/#checklist"><b>✅ Checklist da tarefa</b></a> ·
   <a href="#blockchain"><b>⛓️ Blockchain</b></a>
@@ -34,9 +36,9 @@
 
 ---
 
-## 💸 A dor
+## 💸 Problemática
 
-Empresas negociam **preço, desconto e frete** com fornecedores, mas a nota fiscal que chega nem sempre respeita o combinado. Cada diferença é pequena; somadas em milhares de notas por mês, viram dinheiro perdido. Esse fenômeno é conhecido como ***Contract Value Leakage***, e conferir tudo à mão é inviável.
+Empresas negociam **preço, desconto e frete** com fornecedores, mas os documentos fiscais recebidos nem sempre respeitam o que foi negociado. Cada diferença é pequena; somadas em milhares de notas por mês, podem gerar perdas financeiras. Esse fenômeno é conhecido como ***Contract Value Leakage***, e conferir tudo à mão é inviável.
 
 | Exemplo fictício | Negociado | Faturado |
 |---|---:|---:|
@@ -45,7 +47,7 @@ Empresas negociam **preço, desconto e frete** com fornecedores, mas a nota fisc
 | Frete | grátis | **R$ 2.500,00** |
 | **Total** | **R$ 95.000,00** | **R$ 107.500,00** |
 
-**Cobrado a mais: R$ 12.500,00.** O ME ValueChain encontra esse tipo de diferença automaticamente, pede a decisão de uma pessoa e acompanha o dinheiro até ele voltar. Nenhuma divergência é tratada como fraude: ela nasce como **suspeita** e só vira **erro confirmado** depois da análise humana.
+**Cobrado a mais: R$ 12.500,00.** O ME ValueChain encontra esse tipo de diferença automaticamente, pede a decisão de uma pessoa e acompanha o dinheiro até ele voltar. Uma divergência não é considerada fraude automaticamente: ela nasce como **suspeita** e só vira **erro confirmado** depois da análise humana.
 
 ## ✨ O que tem na plataforma
 
@@ -65,6 +67,39 @@ Empresas negociam **preço, desconto e frete** com fornecedores, mas a nota fisc
 </table>
 
 Também tem: **login** com cadastro · **tour guiado** de 22 passos · página explicativa para cada **etapa do fluxo** · **recuperação de valor** (apontado → confirmado → recuperado) · **relatórios** com validação e desempenho · alternância entre base **sintética** e **real**.
+
+<a id="testar-online"></a>
+
+## 🌐 Testar sem instalar nada
+
+<p>
+  <a href="https://me-valuechain.vercel.app"><img alt="Abrir a plataforma na Vercel" src="https://img.shields.io/badge/abrir%20a%20plataforma-me--valuechain.vercel.app-8b5cf6?style=for-the-badge&logo=vercel&logoColor=white"></a>
+</p>
+
+**👉 [me-valuechain.vercel.app](https://me-valuechain.vercel.app)**: abra o link e clique em **Preencher automaticamente** para entrar com a conta de demonstração (`auditor@valuechain.local` · `ValueChain@2026`). Não precisa instalar nada nem ter conta.
+
+Como funciona a versão online:
+
+- **Tudo da plataforma está lá:** as duas bases (sintética e real BPI 2019), análise das ocorrências, histórico verificável, blockchain com demonstração guiada, relatórios e a [documentação](https://me-valuechain.vercel.app/docs/).
+- **É uma demonstração:** a Vercel roda o servidor como função *serverless* (`api/index.js` + `vercel.json`). As decisões de análise ficam guardadas enquanto a instância está ativa; depois de um tempo sem acesso, tudo volta ao estado inicial. O primeiro acesso depois disso leva alguns segundos a mais.
+- **Desligado online:** criar conta e rodar o benchmark (leva minutos). Os dois funcionam ao rodar localmente.
+- **Atualização automática:** cada merge na `main` publica uma nova versão; cada Pull Request ganha um link de prévia, comentado pela Vercel no próprio PR.
+
+<details>
+<summary><b>Outras opções: GitHub Codespaces ou Render</b></summary>
+
+**GitHub Codespaces** (servidor completo, com a sua conta do GitHub):
+
+<a href="https://codespaces.new/vaz-123ale/me-valuechain?quickstart=1"><img alt="Abrir no GitHub Codespaces" src="https://github.com/codespaces/badge.svg" height="32"></a>
+
+Aguarde cerca de 1 minuto: a plataforma sobe na nuvem e abre sozinha numa aba de pré-visualização. Se a aba não abrir, vá em **Portas → 3000 → 🌐**.
+
+**Render** (o repositório já traz o `render.yaml`):
+
+<a href="https://render.com/deploy?repo=https://github.com/vaz-123ale/me-valuechain"><img alt="Publicar no Render" src="https://render.com/images/deploy-to-render-button.svg"></a>
+
+No plano gratuito, o serviço “dorme” após 15 minutos sem acesso; o primeiro acesso depois disso leva cerca de 1 minuto.
+</details>
 
 <a id="como-rodar"></a>
 
@@ -168,7 +203,7 @@ server.js · public/  6 · API e interface
 
 | Camada | O que garante |
 |---|---|
-| **Corrente de hashes** | Cada evento guarda o SHA-256 do anterior, numa **lista ligada**. Alterar o passado quebra a corrente. Três tipos de adulteração são detectados, inclusive a reescrita completa, por uma **âncora**. |
+| **Corrente de hashes** | Cada evento guarda o SHA-256 do anterior, numa **lista ligada**. Alterar o passado quebra a corrente. Três tipos de adulteração são detectados, inclusive alterações completas, por meio de uma **âncora criptográfica**. |
 | **Blockchain permissionada** | **4 participantes** (compradora, fornecedores, auditoria e Mercado Eletrônico), cada um com a **sua cópia** numa **lista duplamente ligada**. Transações e blocos **assinados com Ed25519**, **árvore de Merkle** e **consenso 3 de 4**. A cópia adulterada é isolada e ressincronizada; blocos fraudulentos são recusados. |
 
 O botão **“Iniciar demonstração guiada”** (Histórico → aba Blockchain) mostra, em 15 passos, uma fraude sendo pega e consertada. **Limite:** os 4 nós rodam no mesmo servidor, por fins didáticos. Assinaturas, votos e detecção são reais; numa implantação real, cada participante rodaria o seu nó.
