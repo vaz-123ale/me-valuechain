@@ -43,6 +43,19 @@
     atalhosTecladoAtivos = ativado;
     localStorage.setItem('vc_atalhos_teclado', String(atalhosTecladoAtivos));
   }
+  // Tamanho do texto: amplia a interface inteira (texto, botões e espaçamentos juntos).
+  const TAMANHOS_TEXTO = { normal: 1, grande: 1.125, maior: 1.25 };
+  let tamanhoTexto = TAMANHOS_TEXTO[localStorage.getItem('vc_tamanho_texto')] ? localStorage.getItem('vc_tamanho_texto') : 'normal';
+  function aplicarTamanhoTexto(novo) {
+    tamanhoTexto = TAMANHOS_TEXTO[novo] ? novo : 'normal';
+    document.documentElement.style.setProperty('--escala', TAMANHOS_TEXTO[tamanhoTexto]);
+    document.documentElement.dataset.tamanhoTexto = tamanhoTexto;
+    localStorage.setItem('vc_tamanho_texto', tamanhoTexto);
+  }
+  aplicarTamanhoTexto(tamanhoTexto);
+  // Com o texto ampliado (zoom no body), coordenadas da tela precisam ser divididas
+  // pela escala antes de virar left/top de elementos dentro do body.
+  const escalaUI = () => TAMANHOS_TEXTO[tamanhoTexto] || 1;
   aplicarTema(tema);
   aplicarReducaoAnimacoes(reduzirAnimacoes);
   aplicarAtalhosTeclado(atalhosTecladoAtivos);
@@ -122,8 +135,9 @@
     if (!alvo) { dica.hidden = true; return; }
     dica.hidden = false;
     dica.textContent = alvo.getAttribute('data-dica');
-    dica.style.left = Math.min(window.innerWidth - 290, e.clientX + 14) + 'px';
-    dica.style.top = e.clientY + 14 + 'px';
+    const z = escalaUI();
+    dica.style.left = Math.min(window.innerWidth / z - 290, (e.clientX + 14) / z) + 'px';
+    dica.style.top = (e.clientY + 14) / z + 'px';
   });
 
   // Copia o título de cada coluna para as células (data-rotulo): no celular a tabela vira cartões.
@@ -149,8 +163,9 @@
   function mostrarDica(el, x, y, ms) {
     dica.hidden = false;
     dica.textContent = el.getAttribute('data-dica');
-    dica.style.left = Math.min(window.innerWidth - 290, x + 14) + 'px';
-    dica.style.top = y + 14 + 'px';
+    const z = escalaUI();
+    dica.style.left = Math.min(window.innerWidth / z - 290, (x + 14) / z) + 'px';
+    dica.style.top = (y + 14) / z + 'px';
     clearTimeout(mostrarDica.t);
     if (ms) mostrarDica.t = setTimeout(() => { dica.hidden = true; }, ms);
   }
@@ -706,7 +721,8 @@
     if (!tour.ativo) return;
     const foco = $('.tour-foco'), cartao = $('.tour-cartao');
     if (!foco || !cartao) return;
-    const vw = window.innerWidth, vh = window.innerHeight, m = 10;
+    const z = escalaUI();
+    const vw = window.innerWidth / z, vh = window.innerHeight / z, m = 10;
     const cw = cartao.offsetWidth, ch = cartao.offsetHeight;
     const el = tour.el;
     if (!el || !document.body.contains(el)) {
@@ -715,7 +731,8 @@
       cartao.style.top = Math.max(12, (vh - ch) / 2) + 'px';
       return;
     }
-    const r = el.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    const r = { top: b.top / z, left: b.left / z, width: b.width / z, height: b.height / z };
     const top = Math.max(4, r.top - m), left = Math.max(4, r.left - m);
     const w = Math.min(vw - left - 4, r.width + m * 2), h = Math.min(vh - top - 4, r.height + m * 2);
     foco.hidden = false;
@@ -1854,54 +1871,89 @@
 
   function paginaConfiguracoes() {
     const opcoesTema = [
-      { valor: 'escuro', nome: 'Tema padrão', descricao: 'Aparência escura original do ME ValueChain.' },
-      { valor: 'claro', nome: 'Tema claro', descricao: 'Fundo claro e texto escuro para ambientes bem iluminados.' },
-      { valor: 'alto-contraste', nome: 'Alto contraste', descricao: 'Contraste reforçado para facilitar a leitura.' },
+      { valor: 'escuro', nome: 'Escuro', descricao: 'A aparência original do ME ValueChain.' },
+      { valor: 'claro', nome: 'Claro', descricao: 'Fundo claro para ambientes bem iluminados.' },
+      { valor: 'alto-contraste', nome: 'Alto contraste', descricao: 'Preto, branco e amarelo, com bordas fortes.' },
     ];
-    vista.innerHTML = cabecalho('Configurações', 'Personalize a aparência da plataforma e escolha a opção mais confortável para você.') + `
-      <section class="painel configuracoes-painel" aria-labelledby="temaTitulo">
-        <h2 id="temaTitulo">Acessibilidade</h2>
-        <p class="desc">Escolha um tema. A preferência fica salva neste navegador e será aplicada nas próximas visitas.</p>
-        <fieldset class="opcoes-tema">
-          <legend>Tema da plataforma</legend>
-          ${opcoesTema.map((opcao) => `<label class="opcao-tema">
-            <input type="radio" name="tema" value="${opcao.valor}" ${tema === opcao.valor ? 'checked' : ''}>
-            <span><strong>${opcao.nome}</strong><small>${opcao.descricao}</small></span>
-          </label>`).join('')}
-        </fieldset>
-        <p class="tema-status" id="temaStatus" role="status" aria-live="polite">Tema atual: ${opcoesTema.find((opcao) => opcao.valor === tema).nome}.</p>
-      </section>
-      <section class="painel configuracoes-painel" aria-labelledby="movimentoTitulo">
-        <h2 id="movimentoTitulo">Animações</h2>
-        <p class="desc">Reduza os efeitos animados da interface. A preferência de movimento reduzido do sistema também é respeitada.</p>
-        <label class="opcao-tema opcao-movimento" for="reduzirAnimacoes">
-          <input type="checkbox" id="reduzirAnimacoes" ${reduzirAnimacoes ? 'checked' : ''}>
-          <span><strong>Reduzir animações</strong><small>Desativa os efeitos animados e as transições da plataforma.</small></span>
-        </label>
-        <p class="tema-status" id="animacoesStatus" role="status" aria-live="polite">${reduzirAnimacoes ? 'Animações reduzidas.' : 'Animações padrão.'}</p>
-      </section>
-      <section class="painel configuracoes-painel" aria-labelledby="atalhosTitulo">
-        <h2 id="atalhosTitulo">Atalhos de teclado</h2>
-        <p class="desc">Ative ou desative atalhos globais de busca, análise e navegação do tour. A navegação padrão dos campos e controles continua disponível.</p>
-        <label class="opcao-tema opcao-movimento" for="atalhosTeclado">
-          <input type="checkbox" id="atalhosTeclado" ${atalhosTecladoAtivos ? 'checked' : ''}>
-          <span><strong>Habilitar atalhos de teclado</strong><small>Inclui Ctrl/Cmd+K, /, teclas de análise contínua e setas do tour.</small></span>
-        </label>
-        <p class="tema-status" id="atalhosStatus" role="status" aria-live="polite">${atalhosTecladoAtivos ? 'Atalhos de teclado habilitados.' : 'Atalhos de teclado desabilitados.'}</p>
-      </section>`;
+    const opcoesTamanho = [
+      { valor: 'normal', nome: 'Normal', amostra: 'Aa' },
+      { valor: 'grande', nome: 'Grande', amostra: 'Aa' },
+      { valor: 'maior', nome: 'Maior', amostra: 'Aa' },
+    ];
+    const nomeTema = () => opcoesTema.find((o) => o.valor === tema).nome;
+    const chave = (id, rotulo, descricao, ligado) => `<label class="config-chave" for="${id}">
+        <span class="config-chave-texto"><strong>${rotulo}</strong><small>${descricao}</small></span>
+        <input type="checkbox" role="switch" id="${id}" ${ligado ? 'checked' : ''}><span class="interruptor" aria-hidden="true"></span>
+      </label>`;
+
+    vista.innerHTML = cabecalho('Configurações', 'Deixe a plataforma do jeito mais confortável para você. As escolhas ficam salvas neste navegador.',
+      '<button class="btn" id="btnRestaurarConfig">Restaurar o padrão</button>') + `
+      <div class="config-grade">
+        <section class="painel config-bloco config-largo" aria-labelledby="temaTitulo">
+          <h2 id="temaTitulo"><span aria-hidden="true">🎨</span> Tema</h2>
+          <p class="desc">Escolha as cores da interface.</p>
+          <fieldset class="config-temas">
+            <legend class="sr-only">Tema da plataforma</legend>
+            ${opcoesTema.map((o) => `<label class="config-tema">
+              <input type="radio" name="tema" value="${o.valor}" ${tema === o.valor ? 'checked' : ''}>
+              <span class="previa previa-${o.valor}" aria-hidden="true"><i class="pv-lateral"></i><i class="pv-titulo"></i><i class="pv-linha"></i><i class="pv-linha curta"></i><i class="pv-botao"></i></span>
+              <span class="config-tema-nome"><strong>${o.nome}</strong><small>${o.descricao}</small></span>
+            </label>`).join('')}
+          </fieldset>
+        </section>
+        <section class="painel config-bloco" aria-labelledby="textoTitulo">
+          <h2 id="textoTitulo"><span aria-hidden="true">🔠</span> Tamanho do texto</h2>
+          <p class="desc">Amplia textos, botões e espaços da plataforma inteira.</p>
+          <fieldset class="config-tamanhos">
+            <legend class="sr-only">Tamanho do texto</legend>
+            ${opcoesTamanho.map((o, i) => `<label class="config-tamanho">
+              <input type="radio" name="tamanhoTexto" value="${o.valor}" ${tamanhoTexto === o.valor ? 'checked' : ''}>
+              <span class="amostra" style="font-size:${16 + i * 5}px" aria-hidden="true">${o.amostra}</span><span>${o.nome}</span>
+            </label>`).join('')}
+          </fieldset>
+          <p class="config-exemplo"><b>Exemplo:</b> a fatura NF000033-1 cobrou <b>R$ 221,52</b> a mais do que o contrato permite.</p>
+        </section>
+        <section class="painel config-bloco" aria-labelledby="usoTitulo">
+          <h2 id="usoTitulo"><span aria-hidden="true">⚙️</span> Movimento e teclado</h2>
+          <p class="desc">Preferências de uso.</p>
+          ${chave('reduzirAnimacoes', 'Reduzir animações', 'Desliga transições e efeitos. A preferência do sistema também é respeitada.', reduzirAnimacoes)}
+          ${chave('atalhosTeclado', 'Atalhos de teclado', 'Ctrl+K e / para buscar, teclas 1–9 e Enter na análise, setas no tour. Esc e Tab funcionam sempre.', atalhosTecladoAtivos)}
+        </section>
+      </div>
+      <p class="config-resumo" id="configResumo"></p>`;
+
+    function resumir() {
+      const tam = opcoesTamanho.find((o) => o.valor === tamanhoTexto).nome.toLowerCase();
+      $('#configResumo').textContent = `Agora: tema ${nomeTema().toLowerCase()} · texto ${tam} · animações ${reduzirAnimacoes ? 'reduzidas' : 'normais'} · atalhos ${atalhosTecladoAtivos ? 'ligados' : 'desligados'}.`;
+    }
+    resumir();
 
     $$('input[name="tema"]', vista).forEach((input) => input.addEventListener('change', () => {
       if (!input.checked || !temasDisponiveis.includes(input.value)) return;
       aplicarTema(input.value);
-      $('#temaStatus').textContent = `Tema atual: ${opcoesTema.find((opcao) => opcao.valor === tema).nome}.`;
+      resumir();
+      anunciar(`Tema ${nomeTema()} aplicado.`);
+    }));
+    $$('input[name="tamanhoTexto"]', vista).forEach((input) => input.addEventListener('change', () => {
+      if (!input.checked) return;
+      aplicarTamanhoTexto(input.value);
+      resumir();
+      anunciar(`Tamanho do texto: ${opcoesTamanho.find((o) => o.valor === tamanhoTexto).nome}.`);
     }));
     $('#reduzirAnimacoes').addEventListener('change', (event) => {
       aplicarReducaoAnimacoes(event.currentTarget.checked);
-      $('#animacoesStatus').textContent = reduzirAnimacoes ? 'Animações reduzidas.' : 'Animações padrão.';
+      resumir();
+      anunciar(reduzirAnimacoes ? 'Animações reduzidas.' : 'Animações normais.');
     });
     $('#atalhosTeclado').addEventListener('change', (event) => {
       aplicarAtalhosTeclado(event.currentTarget.checked);
-      $('#atalhosStatus').textContent = atalhosTecladoAtivos ? 'Atalhos de teclado habilitados.' : 'Atalhos de teclado desabilitados.';
+      resumir();
+      anunciar(atalhosTecladoAtivos ? 'Atalhos de teclado ligados.' : 'Atalhos de teclado desligados.');
+    });
+    $('#btnRestaurarConfig').addEventListener('click', () => {
+      aplicarTema('escuro'); aplicarTamanhoTexto('normal'); aplicarReducaoAnimacoes(false); aplicarAtalhosTeclado(true);
+      paginaConfiguracoes();
+      toast('Configurações restauradas para o padrão.', 'ok');
     });
   }
 
