@@ -41,6 +41,10 @@ button, input, select, textarea { font-family: inherit; }
 a { color: inherit; }
 img { display: block; }
 [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+:where(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid #c6a3ff; outline-offset: 3px; }
+.tabela-acao { padding: 2px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; cursor: pointer; }
+.tabela-acao:hover, .tabela-acao:focus-visible { color: #d8c2ff; text-decoration-color: currentColor; }
 
 /* ===================== LAYOUT ===================== */
 .app { display: flex; min-height: 100vh; }
