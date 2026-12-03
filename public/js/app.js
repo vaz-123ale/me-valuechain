@@ -2125,6 +2125,41 @@
     ligarSeletorFonte(() => paginaEtapa(params, chave));
   }
 
+  // ---------------------------------------------------------------- glossário
+  // Os termos ficam em public/js/glossario.js (window.GLOSSARIO); aqui só desenhamos a página e a busca.
+  function paginaGlossario() {
+    const grupos = window.GLOSSARIO || [];
+    const total = grupos.reduce((soma, g) => soma + g.termos.length, 0);
+    const semAcento = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    vista.innerHTML = cabecalho('Glossário', 'O que significa cada termo usado na plataforma, em linguagem simples.') + `
+      <div class="filtros">
+        <input class="campo" id="gBusca" type="search" aria-label="Buscar no glossário" placeholder="Buscar termo (ex.: hash, ocorrência, quórum)" style="flex:1;min-width:220px">
+      </div>
+      <div id="gLista"></div>`;
+
+    function desenhar(filtro) {
+      const f = semAcento(filtro || '');
+      const bate = (t) => !f || semAcento(t.termo + ' ' + t.definicao).includes(f);
+      const visiveis = grupos.map((g) => ({ grupo: g.grupo, termos: g.termos.filter(bate) })).filter((g) => g.termos.length);
+      const qtd = visiveis.reduce((soma, g) => soma + g.termos.length, 0);
+      $('#gLista').innerHTML = !qtd
+        ? '<div class="vazio">Nenhum termo encontrado.</div>'
+        : visiveis.map((g) => `<section class="painel" aria-label="${esc(g.grupo)}">
+            <h2 style="margin-top:0">${esc(g.grupo)}</h2>
+            <dl style="margin:0">${g.termos.map((t) => `
+              <dt style="font-weight:600;margin-top:14px">${esc(t.termo)}</dt>
+              <dd style="margin:4px 0 0;color:var(--texto-2)">${esc(t.definicao)}${t.onde ? ` <span style="color:var(--texto-3)">· Onde ver: ${esc(t.onde)}</span>` : ''}</dd>`).join('')}
+            </dl>
+          </section>`).join('');
+      return qtd;
+    }
+    desenhar('');
+    $('#gBusca').addEventListener('input', debounce((e) => {
+      const qtd = desenhar(e.target.value);
+      anunciar(qtd === 0 ? 'Nenhum termo encontrado.' : qtd === total ? `${total} termos.` : `${qtd} termo(s) encontrado(s).`);
+    }, 250));
+  }
+
   // ---------------------------------------------------------------- roteador
   const ROTAS = {
     inicio: paginaInicio,
@@ -2134,6 +2169,7 @@
     recuperacao: paginaRecuperacao,
     relatorios: paginaRelatorios,
     configuracoes: paginaConfiguracoes,
+    glossario: paginaGlossario,
     etapa: paginaEtapa,
   };
 
@@ -2157,7 +2193,7 @@
       if (ativo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     const tituloRota = $(`.nav a[data-rota="${rota}"]`);
-    document.title = (rota === 'inicio' || rota === 'etapa' ? '' : tituloRota ? tituloRota.textContent.trim() + ' — ' : rota === 'configuracoes' ? 'Configurações — ' : 'Recuperação — ') + 'ME ValueChain';
+    document.title = (rota === 'inicio' || rota === 'etapa' ? '' : tituloRota ? tituloRota.textContent.trim() + ' — ' : rota === 'configuracoes' ? 'Configurações — ' : rota === 'glossario' ? 'Glossário — ' : 'Recuperação — ') + 'ME ValueChain';
     window.scrollTo(0, 0);
     atualizarSeloBase();
     await ROTAS[rota](new URLSearchParams(qs || ''), sub);
