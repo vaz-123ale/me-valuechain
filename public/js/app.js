@@ -846,7 +846,7 @@
       estado.resumo = resumo;
       const cats = Object.keys(resumo.porCategoria).map((k) => Object.assign({ chave: k }, resumo.porCategoria[k])).sort((a, b) => b.qtd - a.qtd);
       vista.innerHTML = cabecalho('Investigações', 'Divergências entre o negociado e o faturado, numa fila por ordem de chegada. Nenhuma divergência é tratada automaticamente como fraude ou prejuízo comprovado.',
-        abasInvestigacoes('fila') + seletorFonte() + `<a class="btn" href="${comFonte('/api/exportar/ocorrencias.csv')}">Exportar CSV</a><button class="btn primario" id="btnProxima" title="Abre o próximo caso e segue para o seguinte a cada decisão">⚡ Começar análise da fila</button>`) + `
+        abasInvestigacoes('fila') + seletorFonte() + `<a class="btn" href="${comFonte('/api/exportar/ocorrencias.csv')}">Exportar CSV</a><button class="btn" id="btnDesfazer" title="Desfazer última decisão: volta a sua decisão mais recente (confirmar ou descartar) para em análise. Decisões em lote não se desfazem." aria-label="Desfazer última decisão">↩ Desfazer</button><button class="btn primario" id="btnProxima" title="Abre o próximo caso e segue para o seguinte a cada decisão">⚡ Começar análise da fila</button>`) + `
         <div class="grade-kpi">
           ${kpi('Pedidos auditados', fmtN(resumo.pedidos), fmtN(resumo.conformes) + ' conformes · ' + fmtN(resumo.suspeitos) + ' com suspeita')}
           ${kpi('Ocorrências', fmtN(resumo.ocorrencias), fmtN(resumo.filaPendentes) + ' aguardando análise', true)}
@@ -890,6 +890,15 @@
           tabelaOcorrencias();
           detalheOcorrencia(r.ocorrencia.id, null, { continuo: true, contagem: 0 });
         } catch (e) { toast(e.message, e.message.indexOf('Fila vazia') === 0 ? 'ok' : 'erro'); }
+      });
+      // Desfazer: o servidor tira a última decisão do topo da pilha do usuário e volta o caso ao estado anterior.
+      $('#btnDesfazer').addEventListener('click', async () => {
+        try {
+          const r = await api(comFonte('/api/ocorrencias/desfazer'), { corpo: {} });
+          toast(`Decisão desfeita: o pedido ${r.ocorrencia.pedidoId} voltou para "${ROTULO_ESTADO[r.ocorrencia.estado]}".${r.aviso ? ' ' + r.aviso : ''}`, 'ok');
+          atualizarSino();
+          paginaInvestigacoes();
+        } catch (e) { toast(e.message, 'erro'); }
       });
       $('#fBusca').addEventListener('input', debounce((e) => { filtrosOc.busca = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(true); }, 250));
       $('#fCategoria').addEventListener('change', (e) => { filtrosOc.categoria = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(true); });
