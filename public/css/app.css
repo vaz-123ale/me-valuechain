@@ -764,3 +764,7 @@ tbody tr.selecionada { background: rgba(163,110,234,.1); }
 :root[data-tema="alto-contraste"] select:focus-visible,
 :root[data-tema="alto-contraste"] textarea:focus-visible { outline: 3px solid #ffeb3b; outline-offset: 3px; }
 :root[data-tema="alto-contraste"] .opcao-tema input { accent-color: #ffeb3b; }
+:root[data-reduzir-animacoes] { scroll-behavior: auto !important; }
+:root[data-reduzir-animacoes] *,
+:root[data-reduzir-animacoes] *::before,
+:root[data-reduzir-animacoes] *::after { animation: none !important; transition: none !important; }
