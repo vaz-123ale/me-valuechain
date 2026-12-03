@@ -23,13 +23,20 @@
   };
   const temasDisponiveis = ['escuro', 'claro', 'alto-contraste'];
   let tema = temasDisponiveis.includes(localStorage.getItem('vc_tema')) ? localStorage.getItem('vc_tema') : 'escuro';
+  let reduzirAnimacoes = localStorage.getItem('vc_reduzir_animacoes') === 'true';
 
   function aplicarTema(novoTema) {
     tema = novoTema;
     document.documentElement.dataset.tema = tema;
     localStorage.setItem('vc_tema', tema);
   }
+  function aplicarReducaoAnimacoes(ativado) {
+    reduzirAnimacoes = ativado;
+    document.documentElement.toggleAttribute('data-reduzir-animacoes', reduzirAnimacoes);
+    localStorage.setItem('vc_reduzir_animacoes', String(reduzirAnimacoes));
+  }
   aplicarTema(tema);
+  aplicarReducaoAnimacoes(reduzirAnimacoes);
 
   function esc(v) {
     return String(v === undefined || v === null ? '' : v)
@@ -1216,7 +1223,7 @@
     function fecharOpcoesExportacao() {
       clearTimeout(timerFecharExportacao);
       botaoExportar.setAttribute('aria-expanded', 'false');
-      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (reduzirAnimacoes || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         opcoesExportacao.hidden = true;
         opcoesExportacao.classList.remove('fechando');
         return;
@@ -1730,6 +1737,15 @@
           </label>`).join('')}
         </fieldset>
         <p class="tema-status" id="temaStatus" role="status" aria-live="polite">Tema atual: ${opcoesTema.find((opcao) => opcao.valor === tema).nome}.</p>
+      </section>
+      <section class="painel configuracoes-painel" aria-labelledby="movimentoTitulo">
+        <h2 id="movimentoTitulo">Animações</h2>
+        <p class="desc">Reduza os efeitos animados da interface. A preferência de movimento reduzido do sistema também é respeitada.</p>
+        <label class="opcao-tema opcao-movimento" for="reduzirAnimacoes">
+          <input type="checkbox" id="reduzirAnimacoes" ${reduzirAnimacoes ? 'checked' : ''}>
+          <span><strong>Reduzir animações</strong><small>Desativa os efeitos animados e as transições da plataforma.</small></span>
+        </label>
+        <p class="tema-status" id="animacoesStatus" role="status" aria-live="polite">${reduzirAnimacoes ? 'Animações reduzidas.' : 'Animações padrão.'}</p>
       </section>`;
 
     $$('input[name="tema"]', vista).forEach((input) => input.addEventListener('change', () => {
@@ -1737,6 +1753,10 @@
       aplicarTema(input.value);
       $('#temaStatus').textContent = `Tema atual: ${opcoesTema.find((opcao) => opcao.valor === tema).nome}.`;
     }));
+    $('#reduzirAnimacoes').addEventListener('change', (event) => {
+      aplicarReducaoAnimacoes(event.currentTarget.checked);
+      $('#animacoesStatus').textContent = reduzirAnimacoes ? 'Animações reduzidas.' : 'Animações padrão.';
+    });
   }
 
   // ---------------------------------------------------------------- ETAPAS DO FLUXO (páginas explicativas)
