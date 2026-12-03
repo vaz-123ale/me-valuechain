@@ -11,6 +11,7 @@ const { buscarVersaoVigente } = require('./src/indice/contratos');
 const { MOTIVOS } = require('./src/ocorrencias/ocorrencias');
 const { criarZip } = require('./src/util/zip');
 const { paginar, normalizarPeriodo, filtrarPorPeriodo } = require('./src/ocorrencias/consulta');
+const { criarDesfazer } = require('./src/ocorrencias/desfazer');
 
 const PORTA = Number(process.env.PORT || 3000);
 const PUBLICO = path.join(RAIZ, 'public');
@@ -198,6 +199,14 @@ function csvFornecedor(f, fornecedor, secao) {
 
 let benchmarkRodando = false;
 
+// Uma pilha de "desfazer" por gestor de ocorrências (base sintética, BPI ou base recarregada).
+// WeakMap: quando a base é recarregada, o gestor antigo e as pilhas dele são descartados juntos.
+const desfazerPorGestor = new WeakMap();
+function desfazerDe(f) {
+  if (!desfazerPorGestor.has(f.gestor)) desfazerPorGestor.set(f.gestor, criarDesfazer(f.gestor));
+  return desfazerPorGestor.get(f.gestor);
+}
+
 // ---------- rotas da API ----------
 async function api(req, res, url, usuario) {
   const metodo = req.method;
@@ -364,10 +373,15 @@ async function api(req, res, url, usuario) {
     const r = f.gestor.proximaParaAnalise(usuario.email);
     return r.ok ? json(res, 200, r) : json(res, 409, r);
   }
+  // Desfaz a última decisão (confirmar/descartar) do usuário logado, usando a pilha dele.
+  if (rota === '/api/ocorrencias/desfazer' && metodo === 'POST') {
+    const r = desfazerDe(f).desfazer(usuario.email);
+    return r.ok ? json(res, 200, r) : json(res, 409, r);
+  }
   const mEstado = rota.match(/^\/api\/ocorrencias\/(.+)\/estado$/);
   if (mEstado && metodo === 'POST') {
     const corpo = await lerCorpo(req);
-    const r = f.gestor.mudarEstado(decodeURIComponent(mEstado[1]), String(corpo.estado), { usuario: usuario.email, nota: String(corpo.nota || '').slice(0, 500), valorRecuperadoCentavos: corpo.valorRecuperadoCentavos, motivo: corpo.motivo });
+    const r = desfazerDe(f).decidir(decodeURIComponent(mEstado[1]), String(corpo.estado), { usuario: usuario.email, nota: String(corpo.nota || '').slice(0, 500), valorRecuperadoCentavos: corpo.valorRecuperadoCentavos, motivo: corpo.motivo });
     return r.ok ? json(res, 200, r) : json(res, 400, r);
   }
   const mOc = rota.match(/^\/api\/ocorrencias\/(.+)$/);

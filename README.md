@@ -221,6 +221,7 @@ O botão **“Iniciar demonstração guiada”** (Histórico → aba Blockchain)
 | **Lista ligada** ★ | histórico verificável | encadear registros |
 | **Lista duplamente ligada** ★ *extra* | cópia da blockchain em cada nó | navegar entre blocos nos dois sentidos |
 | **Árvore binária de busca** ★ *extra* | ocorrências por valor | filtro “de R$ X a R$ Y” sem percorrer tudo |
+| **Pilha** ★ | decisões de cada analista (botão “Desfazer”) | desfazer sempre a decisão mais recente (LIFO) em O(1) |
 
 ★ feitas do zero, **com funções e objetos, sem `class`**. Como extra, a fila também foi reescrita **com `class`** (`fila-classe.js`), passando nos mesmos testes. Medição: ~1,8× mais lenta (campos privados), ambas O(1).
 
@@ -245,6 +246,7 @@ O botão **“Iniciar demonstração guiada”** (Histórico → aba Blockchain)
 | Auditoria de n pedidos (com índices / sem) | O(n + m) / O(n · m) |
 | Versão vigente (busca binária recursiva) | O(log v) |
 | Enfileirar e retirar (fila ligada) / `Array.shift` | O(1) / O(n) |
+| Empilhar e desempilhar (pilha ligada) | O(1) |
 | Árvore binária: inserir / buscar faixa com k resultados | O(log r) médio / O(log r + k) médio; O(r) no pior caso |
 | Verificar o histórico de k registros | O(k) |
 | Raiz de Merkle / prova de inclusão (t transações) | O(t) / O(log t) |
@@ -296,6 +298,7 @@ Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, 
 - Na base real não há contrato: as ocorrências são padrões que merecem análise, não erros.
 - Valores do BPI são anonimizados; os sintéticos são hipotéticos. Contestação e recuperação são simuladas.
 - A blockchain é permissionada e roda num único servidor.
+- O “Desfazer” guarda as decisões numa pilha na memória do servidor: se ele reiniciar, a pilha zera (as decisões continuam salvas, só não dá mais para desfazê-las). Decisões em lote não se desfazem, e o caso desfeito sempre volta para “em análise”.
 
 ## 🤖 Registro de uso de IA
 
