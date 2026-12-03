@@ -652,3 +652,111 @@ tbody tr.selecionada { background: rgba(163,110,234,.1); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .etapas-trilha + .pagina-cab { margin-top: 0; }
+
+/* ===================== CONFIGURAÇÕES DE ACESSIBILIDADE ===================== */
+.configuracoes-painel h2 { margin: 0 0 4px; font-size: 21px; font-weight: 500; }
+.opcoes-tema { display: grid; gap: 10px; margin: 22px 0 0; padding: 0; border: 0; }
+.opcoes-tema legend { margin-bottom: 10px; font-weight: 600; }
+.opcao-tema {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px;
+  border: 1px solid var(--card-borda); border-radius: 12px; cursor: pointer;
+  background: var(--card-2);
+}
+.opcao-tema:has(input:checked) { border-color: var(--roxo); box-shadow: 0 0 0 1px var(--roxo); }
+.opcao-tema input { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--roxo); }
+.opcao-tema strong, .opcao-tema small { display: block; }
+.opcao-tema small { margin-top: 4px; color: var(--texto-2); }
+.tema-status { margin: 16px 0 0; color: var(--texto-2); font-size: 14px; }
+
+/* Tema claro */
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --bg: #f5f4f8;
+  --sidebar: #fff;
+  --sidebar-borda: #dedbe6;
+  --card: #fff;
+  --card-borda: #d7d3e0;
+  --card-2: #f1eff6;
+  --texto: #211d2b;
+  --texto-2: #514b5d;
+  --texto-3: #5c5668;
+  --roxo: #6536b5;
+  --roxo-forte: #6034ad;
+  --roxo-borda: #7951b9;
+}
+:root[data-tema="claro"] body { background: var(--bg); color: var(--texto); }
+:root[data-tema="claro"] .principal { background: var(--bg); }
+:root[data-tema="claro"] .marca-nome,
+:root[data-tema="claro"] .hero h1,
+:root[data-tema="claro"] .banner-texto h2 { color: var(--texto); }
+:root[data-tema="claro"] .marca-sub,
+:root[data-tema="claro"] .hero p,
+:root[data-tema="claro"] .card-texto span,
+:root[data-tema="claro"] .banner-texto p { color: var(--texto-2); }
+:root[data-tema="claro"] .nav a { color: var(--texto); }
+:root[data-tema="claro"] .nav a:hover { background: #eeebf4; }
+:root[data-tema="claro"] .nav a.ativo { color: #fff; }
+:root[data-tema="claro"] .card-acao,
+:root[data-tema="claro"] .kpi,
+:root[data-tema="claro"] .painel,
+:root[data-tema="claro"] .no-rede,
+:root[data-tema="claro"] .passo-mk,
+:root[data-tema="claro"] .segmentado,
+:root[data-tema="claro"] .opcao-tema { background: #fff; color: var(--texto); }
+:root[data-tema="claro"] .banner { background: linear-gradient(110deg, #eee9f6, #f8f6fb); border-color: var(--card-borda); }
+:root[data-tema="claro"] .no-fluxo { color: var(--texto); }
+:root[data-tema="claro"] .btn,
+:root[data-tema="claro"] .menu-suspenso { background: #fff; color: var(--texto); }
+:root[data-tema="claro"] .menu-suspenso { border-color: var(--card-borda); }
+:root[data-tema="claro"] .menu-suspenso .item:hover { background: #f1eff6; }
+:root[data-tema="claro"] .sino,
+:root[data-tema="claro"] .card-seta { color: var(--texto-2); }
+:root[data-tema="claro"] .avatar { background: #e7e1f1; color: var(--texto); }
+:root[data-tema="claro"] .tabela-wrap th { background: #eeebf4; color: var(--texto); }
+:root[data-tema="claro"] .tabela-wrap td { border-color: #e3dfeb; }
+:root[data-tema="claro"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-tema="claro"] select,
+:root[data-tema="claro"] textarea { background-color: #fff; color: var(--texto); }
+
+/* Tema de alto contraste */
+:root[data-tema="alto-contraste"] {
+  color-scheme: dark;
+  --bg: #000;
+  --sidebar: #000;
+  --sidebar-borda: #ffeb3b;
+  --card: #000;
+  --card-borda: #ffeb3b;
+  --card-2: #000;
+  --texto: #fff;
+  --texto-2: #fff;
+  --texto-3: #fff;
+  --roxo: #ffeb3b;
+  --roxo-forte: #ffeb3b;
+  --roxo-borda: #ffeb3b;
+}
+:root[data-tema="alto-contraste"] body,
+:root[data-tema="alto-contraste"] .principal { background: #000; color: #fff; }
+:root[data-tema="alto-contraste"] .principal { background-image: none; }
+:root[data-tema="alto-contraste"] .painel,
+:root[data-tema="alto-contraste"] .kpi,
+:root[data-tema="alto-contraste"] .card-acao,
+:root[data-tema="alto-contraste"] .segmentado,
+:root[data-tema="alto-contraste"] .btn,
+:root[data-tema="alto-contraste"] .menu-suspenso,
+:root[data-tema="alto-contraste"] .no-rede,
+:root[data-tema="alto-contraste"] .passo-mk,
+:root[data-tema="alto-contraste"] .bloco,
+:root[data-tema="alto-contraste"] .opcao-tema { background: #000; color: #fff; border-color: #ffeb3b; }
+:root[data-tema="alto-contraste"] .nav a,
+:root[data-tema="alto-contraste"] .no-fluxo,
+:root[data-tema="alto-contraste"] .hero h1,
+:root[data-tema="alto-contraste"] .banner-texto h2 { color: #fff; }
+:root[data-tema="alto-contraste"] .nav a.ativo { background: #000; border: 2px solid #ffeb3b; }
+:root[data-tema="alto-contraste"] .banner { background: #000; border-color: #ffeb3b; }
+:root[data-tema="alto-contraste"] a { color: #ffeb3b; }
+:root[data-tema="alto-contraste"] button:focus-visible,
+:root[data-tema="alto-contraste"] a:focus-visible,
+:root[data-tema="alto-contraste"] input:focus-visible,
+:root[data-tema="alto-contraste"] select:focus-visible,
+:root[data-tema="alto-contraste"] textarea:focus-visible { outline: 3px solid #ffeb3b; outline-offset: 3px; }
+:root[data-tema="alto-contraste"] .opcao-tema input { accent-color: #ffeb3b; }

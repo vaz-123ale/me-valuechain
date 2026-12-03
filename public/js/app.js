@@ -21,6 +21,15 @@
     usuario: null,
     resumo: {},
   };
+  const temasDisponiveis = ['escuro', 'claro', 'alto-contraste'];
+  let tema = temasDisponiveis.includes(localStorage.getItem('vc_tema')) ? localStorage.getItem('vc_tema') : 'escuro';
+
+  function aplicarTema(novoTema) {
+    tema = novoTema;
+    document.documentElement.dataset.tema = tema;
+    localStorage.setItem('vc_tema', tema);
+  }
+  aplicarTema(tema);
 
   function esc(v) {
     return String(v === undefined || v === null ? '' : v)
@@ -265,6 +274,7 @@
       <a class="item" href="/docs/" target="_blank" rel="noopener">📄 Documentação do projeto ↗</a>
       <a class="item" href="https://github.com/vaz-123ale/me-valuechain" target="_blank" rel="noopener">Código no GitHub ↗</a>
       <a class="item" href="#/relatorios">Relatórios e desempenho</a>
+      <a class="item" href="#/configuracoes">Configurações</a>
       <button class="item" id="btnSair">Sair</button>`;
     m.hidden = false;
     $('#btnTourMenu').addEventListener('click', () => iniciarTour(PASSOS_TOUR));
@@ -1702,6 +1712,33 @@
     } catch (e) { falha(e); }
   }
 
+  function paginaConfiguracoes() {
+    const opcoesTema = [
+      { valor: 'escuro', nome: 'Tema padrão', descricao: 'Aparência escura original do ME ValueChain.' },
+      { valor: 'claro', nome: 'Tema claro', descricao: 'Fundo claro e texto escuro para ambientes bem iluminados.' },
+      { valor: 'alto-contraste', nome: 'Alto contraste', descricao: 'Contraste reforçado para facilitar a leitura.' },
+    ];
+    vista.innerHTML = cabecalho('Configurações', 'Personalize a aparência da plataforma e escolha a opção mais confortável para você.') + `
+      <section class="painel configuracoes-painel" aria-labelledby="temaTitulo">
+        <h2 id="temaTitulo">Acessibilidade</h2>
+        <p class="desc">Escolha um tema. A preferência fica salva neste navegador e será aplicada nas próximas visitas.</p>
+        <fieldset class="opcoes-tema">
+          <legend>Tema da plataforma</legend>
+          ${opcoesTema.map((opcao) => `<label class="opcao-tema">
+            <input type="radio" name="tema" value="${opcao.valor}" ${tema === opcao.valor ? 'checked' : ''}>
+            <span><strong>${opcao.nome}</strong><small>${opcao.descricao}</small></span>
+          </label>`).join('')}
+        </fieldset>
+        <p class="tema-status" id="temaStatus" role="status" aria-live="polite">Tema atual: ${opcoesTema.find((opcao) => opcao.valor === tema).nome}.</p>
+      </section>`;
+
+    $$('input[name="tema"]', vista).forEach((input) => input.addEventListener('change', () => {
+      if (!input.checked || !temasDisponiveis.includes(input.value)) return;
+      aplicarTema(input.value);
+      $('#temaStatus').textContent = `Tema atual: ${opcoesTema.find((opcao) => opcao.valor === tema).nome}.`;
+    }));
+  }
+
   // ---------------------------------------------------------------- ETAPAS DO FLUXO (páginas explicativas)
   const ETAPAS = [
     { chave: 'pedido', nome: 'Pedido', icone: 'fluxo_pedido.png' },
@@ -1869,6 +1906,7 @@
     historico: paginaHistorico,
     recuperacao: paginaRecuperacao,
     relatorios: paginaRelatorios,
+    configuracoes: paginaConfiguracoes,
     etapa: paginaEtapa,
   };
 
@@ -1887,7 +1925,8 @@
       a.classList.toggle('ativo', ativo);
       if (ativo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    document.title = (rota === 'inicio' || rota === 'etapa' ? '' : $(`.nav a[data-rota="${rota}"]`) ? $(`.nav a[data-rota="${rota}"]`).textContent.trim() + ' — ' : 'Recuperação — ') + 'ME ValueChain';
+    const tituloRota = $(`.nav a[data-rota="${rota}"]`);
+    document.title = (rota === 'inicio' || rota === 'etapa' ? '' : tituloRota ? tituloRota.textContent.trim() + ' — ' : rota === 'configuracoes' ? 'Configurações — ' : 'Recuperação — ') + 'ME ValueChain';
     window.scrollTo(0, 0);
     atualizarSeloBase();
     ROTAS[rota](new URLSearchParams(qs || ''), sub);
