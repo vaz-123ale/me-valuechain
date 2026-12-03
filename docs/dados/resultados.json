@@ -1,7 +1,7 @@
 {
- "geradoEm": "2026-12-01T22:10:05.196Z",
+ "geradoEm": "2026-12-03T13:02:08.828Z",
  "benchmark": {
-  "executadoEm": "2026-12-01T22:09:33.945Z",
+  "executadoEm": "2026-12-03T13:01:47.636Z",
   "repeticoes": 5,
   "gcExposto": true,
   "ambiente": {
@@ -17,17 +17,17 @@
     "contratos": 500,
     "consultas": 100,
     "filaItens": 1000,
-    "ocorrencias": 11,
+    "ocorrencias": 12,
     "reprocessadosIgnorados": 2,
-    "vp": 11,
+    "vp": 12,
     "fp": 0,
     "fn": 0,
     "precisao": 1,
     "recall": 1,
     "f1": 1,
-    "valorDetectadoCentavos": 503904,
-    "valorGabaritoCentavos": 503901,
-    "erroMonetarioCentavos": 3,
+    "valorDetectadoCentavos": 1239600,
+    "valorGabaritoCentavos": 1239600,
+    "erroMonetarioCentavos": 0,
     "registrosHistorico": 517,
     "cadeiaValida": true,
     "adulteracaoDetectada": true,
@@ -36,7 +36,7 @@
      "recalcular_registro": true,
      "reescrever_cadeia": true
     },
-    "memoriaMB": 1.0732879638671875,
+    "memoriaMB": 1.0831069946289062,
     "achados": 200,
     "arvoreAltura": 12,
     "arvoreItens": 100,
@@ -44,37 +44,37 @@
     "redeValida": true,
     "blockchainDetectou": true,
     "blocoFraudulentoRecusado": true,
-    "geracaoMs": 3.422304,
-    "indiceMs": 0.190991,
-    "auditoriaMs": 1.187134,
-    "historicoMs": 5.991673,
-    "verificacaoMs": 5.592936,
-    "blockchainMs": 17.445822,
-    "verificacaoRedeMs": 4.335303,
-    "arvoreFaixaMs": 0.0015129149999999999,
-    "arrayFaixaMs": 0.00366929,
-    "buscaArrayMs": 0.16559,
-    "buscaMapMs": 0.018166,
-    "filaMs": 0.174659,
-    "filaClasseMs": 0.368062,
-    "arrayShiftMs": 0.268735
+    "geracaoMs": 19.255984,
+    "indiceMs": 0.289807,
+    "auditoriaMs": 1.871883,
+    "historicoMs": 19.132637,
+    "verificacaoMs": 39.749829,
+    "blockchainMs": 65.637592,
+    "verificacaoRedeMs": 15.943285,
+    "arvoreFaixaMs": 0.001934815,
+    "arrayFaixaMs": 0.020417130000000002,
+    "buscaArrayMs": 0.300698,
+    "buscaMapMs": 0.022474,
+    "filaMs": 0.219404,
+    "filaClasseMs": 0.933211,
+    "arrayShiftMs": 0.360746
    },
    {
     "n": 1000,
     "contratos": 500,
     "consultas": 1000,
     "filaItens": 10000,
-    "ocorrencias": 95,
+    "ocorrencias": 100,
     "reprocessadosIgnorados": 20,
-    "vp": 95,
+    "vp": 100,
     "fp": 0,
     "fn": 0,
     "precisao": 1,
     "recall": 1,
     "f1": 1,
-    "valorDetectadoCentavos": 11210198,
-    "valorGabaritoCentavos": 11210210,
-    "erroMonetarioCentavos": 18,
+    "valorDetectadoCentavos": 10496308,
+    "valorGabaritoCentavos": 10496329,
+    "erroMonetarioCentavos": 27,
     "registrosHistorico": 5165,
     "cadeiaValida": true,
     "adulteracaoDetectada": true,
@@ -83,45 +83,45 @@
      "recalcular_registro": true,
      "reescrever_cadeia": true
     },
-    "memoriaMB": 5.192161560058594,
+    "memoriaMB": 5.428047180175781,
     "achados": 2000,
-    "arvoreAltura": 20,
+    "arvoreAltura": 21,
     "arvoreItens": 1000,
     "blocos": 11,
     "redeValida": true,
     "blockchainDetectou": true,
     "blocoFraudulentoRecusado": true,
-    "geracaoMs": 9.214526,
-    "indiceMs": 0.440895,
-    "auditoriaMs": 7.877472,
-    "historicoMs": 45.663416,
-    "verificacaoMs": 34.62596,
-    "blockchainMs": 118.067499,
-    "verificacaoRedeMs": 36.573507,
-    "arvoreFaixaMs": 0.005038145000000001,
-    "arrayFaixaMs": 0.019424455,
-    "buscaArrayMs": 1.597254,
-    "buscaMapMs": 0.090647,
-    "filaMs": 0.491243,
-    "filaClasseMs": 2.505138,
-    "arrayShiftMs": 1.703189
+    "geracaoMs": 34.673693,
+    "indiceMs": 0.603921,
+    "auditoriaMs": 29.319169,
+    "historicoMs": 175.673803,
+    "verificacaoMs": 71.024078,
+    "blockchainMs": 256.318625,
+    "verificacaoRedeMs": 111.067503,
+    "arvoreFaixaMs": 0.021893855000000004,
+    "arrayFaixaMs": 0.041643204999999996,
+    "buscaArrayMs": 2.776053,
+    "buscaMapMs": 0.142734,
+    "filaMs": 0.86838,
+    "filaClasseMs": 5.046359,
+    "arrayShiftMs": 2.645091
    },
    {
     "n": 5000,
     "contratos": 500,
     "consultas": 5000,
     "filaItens": 50000,
-    "ocorrencias": 475,
+    "ocorrencias": 500,
     "reprocessadosIgnorados": 100,
-    "vp": 475,
+    "vp": 500,
     "fp": 0,
     "fn": 0,
     "precisao": 1,
     "recall": 1,
     "f1": 1,
-    "valorDetectadoCentavos": 56107735,
-    "valorGabaritoCentavos": 56107801,
-    "erroMonetarioCentavos": 130,
+    "valorDetectadoCentavos": 61239272,
+    "valorGabaritoCentavos": 61239322,
+    "erroMonetarioCentavos": 154,
     "registrosHistorico": 25825,
     "cadeiaValida": true,
     "adulteracaoDetectada": true,
@@ -130,45 +130,45 @@
      "recalcular_registro": true,
      "reescrever_cadeia": true
     },
-    "memoriaMB": 26.16771697998047,
+    "memoriaMB": 26.067977905273438,
     "achados": 10000,
-    "arvoreAltura": 29,
+    "arvoreAltura": 28,
     "arvoreItens": 5000,
     "blocos": 51,
     "redeValida": true,
     "blockchainDetectou": true,
     "blocoFraudulentoRecusado": true,
-    "geracaoMs": 32.028002,
-    "indiceMs": 1.04968,
-    "auditoriaMs": 30.993427,
-    "historicoMs": 181.093768,
-    "verificacaoMs": 156.338209,
-    "blockchainMs": 507.771247,
-    "verificacaoRedeMs": 182.844181,
-    "arvoreFaixaMs": 0.014390115000000002,
-    "arrayFaixaMs": 0.08629191,
-    "buscaArrayMs": 8.134446,
-    "buscaMapMs": 0.437573,
-    "filaMs": 2.430778,
-    "filaClasseMs": 5.343148,
-    "arrayShiftMs": 263.070364
+    "geracaoMs": 168.914594,
+    "indiceMs": 4.440202,
+    "auditoriaMs": 127.353618,
+    "historicoMs": 767.539761,
+    "verificacaoMs": 693.347207,
+    "blockchainMs": 1904.300464,
+    "verificacaoRedeMs": 907.290487,
+    "arvoreFaixaMs": 0.0650596,
+    "arrayFaixaMs": 0.313983745,
+    "buscaArrayMs": 30.659155,
+    "buscaMapMs": 0.702612,
+    "filaMs": 11.236911,
+    "filaClasseMs": 17.307457,
+    "arrayShiftMs": 620.583367
    },
    {
     "n": 10000,
     "contratos": 500,
     "consultas": 10000,
     "filaItens": 100000,
-    "ocorrencias": 950,
+    "ocorrencias": 1000,
     "reprocessadosIgnorados": 200,
-    "vp": 950,
+    "vp": 1000,
     "fp": 0,
     "fn": 0,
     "precisao": 1,
     "recall": 1,
     "f1": 1,
-    "valorDetectadoCentavos": 88171921,
-    "valorGabaritoCentavos": 88172014,
-    "erroMonetarioCentavos": 281,
+    "valorDetectadoCentavos": 120213034,
+    "valorGabaritoCentavos": 120213103,
+    "erroMonetarioCentavos": 379,
     "registrosHistorico": 51650,
     "cadeiaValida": true,
     "adulteracaoDetectada": true,
@@ -177,28 +177,28 @@
      "recalcular_registro": true,
      "reescrever_cadeia": true
     },
-    "memoriaMB": 51.96087646484375,
+    "memoriaMB": 52.028106689453125,
     "achados": 20000,
-    "arvoreAltura": 33,
+    "arvoreAltura": 30,
     "arvoreItens": 10000,
     "blocos": 101,
     "redeValida": true,
     "blockchainDetectou": true,
     "blocoFraudulentoRecusado": true,
-    "geracaoMs": 67.753151,
-    "indiceMs": 2.049485,
-    "auditoriaMs": 59.445947,
-    "historicoMs": 365.967647,
-    "verificacaoMs": 306.033332,
-    "blockchainMs": 1004.690378,
-    "verificacaoRedeMs": 334.974127,
-    "arvoreFaixaMs": 0.017368520000000002,
-    "arrayFaixaMs": 0.16102888499999998,
-    "buscaArrayMs": 15.101756,
-    "buscaMapMs": 0.832549,
-    "filaMs": 4.928541,
-    "filaClasseMs": 8.906087,
-    "arrayShiftMs": 1024.977738
+    "geracaoMs": 348.916616,
+    "indiceMs": 5.646069,
+    "auditoriaMs": 396.807832,
+    "historicoMs": 2163.890154,
+    "verificacaoMs": 1323.427286,
+    "blockchainMs": 3109.062576,
+    "verificacaoRedeMs": 1464.218282,
+    "arvoreFaixaMs": 0.06549525,
+    "arrayFaixaMs": 0.27646919000000003,
+    "buscaArrayMs": 72.408944,
+    "buscaMapMs": 1.462708,
+    "filaMs": 16.114638,
+    "filaClasseMs": 32.917177,
+    "arrayShiftMs": 2274.086101
    }
   ]
  },
@@ -206,83 +206,166 @@
   "resumo": {
    "fonte": "sintetico",
    "pedidos": 10000,
-   "conformes": 9050,
-   "suspeitos": 950,
-   "volumeNegociadoCentavos": 4607230049,
-   "volumeFaturadoCentavos": 4673963577,
-   "ocorrencias": 950,
+   "conformes": 9000,
+   "suspeitos": 1000,
+   "volumeNegociadoCentavos": 4618710735,
+   "volumeFaturadoCentavos": 4684270971,
+   "ocorrencias": 1000,
    "porCategoria": {
     "frete_indevido": {
      "rotulo": "Frete indevido",
      "qtd": 150,
-     "valorCentavos": 2159500
+     "valorCentavos": 2096700
     },
     "pagamento_duplicado": {
      "rotulo": "Pagamento duplicado",
      "qtd": 50,
-     "valorCentavos": 21438463
+     "valorCentavos": 28517275
     },
     "preco_divergente": {
      "rotulo": "Preço divergente",
      "qtd": 250,
-     "valorCentavos": 8948133
+     "valorCentavos": 7735575
     },
     "desconto_nao_aplicado": {
      "rotulo": "Desconto não aplicado",
      "qtd": 200,
-     "valorCentavos": 4745736
+     "valorCentavos": 5055885
     },
     "quantidade_divergente": {
      "rotulo": "Quantidade divergente",
      "qtd": 100,
-     "valorCentavos": 5413023
+     "valorCentavos": 4670644
     },
     "cobranca_duplicada": {
      "rotulo": "Fatura duplicada",
      "qtd": 100,
-     "valorCentavos": 42587474
+     "valorCentavos": 44072309
     },
     "reajuste_irregular": {
      "rotulo": "Reajuste irregular",
      "qtd": 100,
-     "valorCentavos": 2879592
+     "valorCentavos": 1929081
+    },
+    "nota_antes_pedido": {
+     "rotulo": "Nota emitida antes do pedido",
+     "qtd": 50,
+     "valorCentavos": 26135565
     }
    },
    "porEstado": {
-    "pendente": 950,
-    "em_analise": 0,
-    "confirmada": 0,
+    "pendente": 994,
+    "em_analise": 3,
+    "confirmada": 3,
     "descartada": 0,
     "resolvida": 0
    },
-   "sinalizadoCentavos": 88171921,
-   "confirmadoCentavos": 0,
+   "porMotivo": {
+    "cobranca_indevida": {
+     "rotulo": "Cobrança em desacordo com o contrato",
+     "decisao": "confirmada",
+     "qtd": 3,
+     "valorCentavos": 54160
+    }
+   },
+   "porMes": {
+    "meses": [
+     {
+      "mes": "2025-01",
+      "qtd": 3,
+      "valorCentavos": 207226
+     },
+     {
+      "mes": "2025-02",
+      "qtd": 55,
+      "valorCentavos": 7829995
+     },
+     {
+      "mes": "2025-03",
+      "qtd": 93,
+      "valorCentavos": 6007102
+     },
+     {
+      "mes": "2025-04",
+      "qtd": 100,
+      "valorCentavos": 12623369
+     },
+     {
+      "mes": "2025-05",
+      "qtd": 86,
+      "valorCentavos": 11045155
+     },
+     {
+      "mes": "2025-06",
+      "qtd": 95,
+      "valorCentavos": 9618600
+     },
+     {
+      "mes": "2025-07",
+      "qtd": 99,
+      "valorCentavos": 9431165
+     },
+     {
+      "mes": "2025-08",
+      "qtd": 104,
+      "valorCentavos": 20986510
+     },
+     {
+      "mes": "2025-09",
+      "qtd": 99,
+      "valorCentavos": 13694100
+     },
+     {
+      "mes": "2025-10",
+      "qtd": 88,
+      "valorCentavos": 10370727
+     },
+     {
+      "mes": "2025-11",
+      "qtd": 77,
+      "valorCentavos": 7132342
+     },
+     {
+      "mes": "2025-12",
+      "qtd": 90,
+      "valorCentavos": 8784906
+     },
+     {
+      "mes": "2026-01",
+      "qtd": 11,
+      "valorCentavos": 2481837
+     }
+    ],
+    "semData": 0
+   },
+   "sinalizadoCentavos": 120213034,
+   "confirmadoCentavos": 54160,
    "recuperadoCentavos": 0,
    "reprocessadosIgnorados": 200,
-   "filaPendentes": 950,
+   "filaPendentes": 994,
    "historico": {
-    "registros": 51650,
+    "registros": 51659,
     "ancora": {
-     "indice": 51649,
-     "hash": "5751381d3ada034b90d478b13d87b47d3affd91032b4ec90d882379e3902fc3b"
+     "indice": 51658,
+     "hash": "74d3f8a5dbb2f22f2bff3841ea6a1b0f5d459db2fc8d17f06b773326199f1519"
     },
     "alterado": false
    },
    "blockchain": {
-    "blocos": 101,
+    "blocos": 110,
     "nos": 4,
     "quorum": 3,
-    "transacoes": 10000
+    "transacoes": 10009
    },
    "tempos": {
-    "geracaoMs": 100.548298,
-    "auditoriaMs": 102.69404,
-    "historicoMs": 395.799618,
-    "blockchainMs": 1111.012446
+    "geracaoMs": 635.760941,
+    "auditoriaMs": 439.783294,
+    "historicoMs": 1671.937517,
+    "blockchainMs": 3328.70402
    },
    "moeda": "BRL (sintético)",
    "metricas": {
-    "vp": 950,
+    "vp": 1000,
     "fp": 0,
     "fn": 0,
     "precisao": 1,
@@ -323,16 +406,21 @@
       "vp": 100,
       "fp": 0,
       "fn": 0
+     },
+     "nota_antes_pedido": {
+      "vp": 50,
+      "fp": 0,
+      "fn": 0
      }
     },
-    "valorGabaritoCentavos": 88172014,
-    "valorDetectadoVPCentavos": 88171921,
-    "erroMonetarioAbsolutoCentavos": 281
+    "valorGabaritoCentavos": 120213103,
+    "valorDetectadoVPCentavos": 120213034,
+    "erroMonetarioAbsolutoCentavos": 379
    },
    "disponivelBpi": true
   },
   "metricas": {
-   "vp": 950,
+   "vp": 1000,
    "fp": 0,
    "fn": 0,
    "precisao": 1,
@@ -373,11 +461,16 @@
      "vp": 100,
      "fp": 0,
      "fn": 0
+    },
+    "nota_antes_pedido": {
+     "vp": 50,
+     "fp": 0,
+     "fn": 0
     }
    },
-   "valorGabaritoCentavos": 88172014,
-   "valorDetectadoVPCentavos": 88171921,
-   "erroMonetarioAbsolutoCentavos": 281
+   "valorGabaritoCentavos": 120213103,
+   "valorDetectadoVPCentavos": 120213034,
+   "erroMonetarioAbsolutoCentavos": 379
   }
  },
  "bpi": {
@@ -428,6 +521,77 @@
     "descartada": 0,
     "resolvida": 0
    },
+   "porMotivo": {},
+   "porMes": {
+    "meses": [
+     {
+      "mes": "2018-01",
+      "qtd": 3,
+      "valorCentavos": 0
+     },
+     {
+      "mes": "2018-02",
+      "qtd": 17,
+      "valorCentavos": 2803600
+     },
+     {
+      "mes": "2018-03",
+      "qtd": 46,
+      "valorCentavos": 1150700
+     },
+     {
+      "mes": "2018-04",
+      "qtd": 122,
+      "valorCentavos": 31281900
+     },
+     {
+      "mes": "2018-05",
+      "qtd": 103,
+      "valorCentavos": 13698700
+     },
+     {
+      "mes": "2018-06",
+      "qtd": 127,
+      "valorCentavos": 11685500
+     },
+     {
+      "mes": "2018-07",
+      "qtd": 134,
+      "valorCentavos": 14438800
+     },
+     {
+      "mes": "2018-08",
+      "qtd": 153,
+      "valorCentavos": 15780400
+     },
+     {
+      "mes": "2018-09",
+      "qtd": 188,
+      "valorCentavos": 39392300
+     },
+     {
+      "mes": "2018-10",
+      "qtd": 226,
+      "valorCentavos": 25749000
+     },
+     {
+      "mes": "2018-11",
+      "qtd": 205,
+      "valorCentavos": 10616500
+     },
+     {
+      "mes": "2018-12",
+      "qtd": 248,
+      "valorCentavos": 92786900
+     },
+     {
+      "mes": "2019-01",
+      "qtd": 258,
+      "valorCentavos": 24077900
+     }
+    ],
+    "semData": 0
+   },
    "sinalizadoCentavos": 283462200,
    "confirmadoCentavos": 0,
    "recuperadoCentavos": 0,
@@ -448,9 +612,9 @@
     "transacoes": 10000
    },
    "tempos": {
-    "auditoriaMs": 169.568457,
-    "historicoMs": 397.421589,
-    "blockchainMs": 1015.408423
+    "auditoriaMs": 879.608894,
+    "historicoMs": 3246.595804,
+    "blockchainMs": 4168.616645
    },
    "moeda": "EUR (anonimizado)",
    "metricas": null,

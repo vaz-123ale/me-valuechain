@@ -140,6 +140,7 @@ O ME ValueChain compara o **combinado** (contrato vigente) com o que aconteceu d
 | Desconto não aplicado · frete indevido | desconto menor ou frete maior que o contratado (considera exceções autorizadas) |
 | Quantidade divergente | nota cobrando mais unidades do que o recebido |
 | Fatura ou pagamento duplicado | a mesma entrega faturada duas vezes, ou a mesma nota paga duas vezes |
+| Nota emitida antes do pedido | fatura com data anterior ao pedido, sem compra que a justifique (mesmo dia é permitido) |
 | Alterações posteriores *(base real)* | preço ou quantidade alterados depois do pedido; adulterações no histórico |
 
 **Para quem:** compras, financeiro, controladoria e auditoria de empresas compradoras.
@@ -153,7 +154,7 @@ Três origens, sempre separadas e identificadas na interface:
 | Origem | O que é |
 |---|---|
 | **Real** · `data/real/` | Amostra reproduzível de **10.000 casos** do **BPI Challenge 2019** ([4TU.ResearchData](https://data.4tu.nl/articles/dataset/BPI_Challenge_2019/12715853)), processo de compras real de uma multinacional. Valores **anonimizados** pelos organizadores, exibidos com `*` como exposição, nunca como prejuízo. |
-| **Sintética** | 10.000 pedidos fictícios gerados com semente fixa `20261201`, com **950 erros escondidos de propósito** e exceções legítimas que não podem ser apontadas (entregas parciais, notas reenviadas, fretes autorizados, arredondamentos). |
+| **Sintética** | 10.000 pedidos fictícios gerados com semente fixa `20261201`, com **1.000 erros escondidos de propósito** e exceções legítimas que não podem ser apontadas (entregas parciais, notas reenviadas, fretes autorizados, arredondamentos). |
 | **Gabarito** | Lista dos erros inseridos, guardada à parte: o auditor nunca a lê. Serve para medir acertos e alarmes falsos. |
 
 <details>
@@ -254,20 +255,20 @@ O botão **“Iniciar demonstração guiada”** (Histórico → aba Blockchain)
 <details>
 <summary><b>📊 Resultados medidos (100 a 10.000 pedidos)</b></summary>
 
-Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, Intel(R) Core(TM) 5 210H, 14.6 GB de RAM, em 01/12/2026, 19:09:33. Valores desta máquina; variam de um computador para outro.
+Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, Intel(R) Core(TM) 5 210H, 14.6 GB de RAM, em 03/12/2026, 10:01:47. Valores desta máquina; variam de um computador para outro.
 
 | Pedidos | Geração | Auditoria | Histórico | Verificação | Blockchain | Heap | Busca Array | Busca Map | Fila própria | Array.shift | VP / FP / FN | Corrente detecta | Rede detecta |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---:|:---:|:---:|
-| 100 | 3,4 ms | 1,2 ms | 6,0 ms | 5,6 ms | 17 ms (2 blocos) | 1,1 MB | 0,17 ms | 0,02 ms | 0,17 ms | 0,27 ms | 11 / 0 / 0 | sim (3/3) | sim |
-| 1.000 | 9,2 ms | 7,9 ms | 45,7 ms | 34,6 ms | 118 ms (11 blocos) | 5,2 MB | 1,60 ms | 0,09 ms | 0,49 ms | 1,70 ms | 95 / 0 / 0 | sim (3/3) | sim |
-| 5.000 | 32,0 ms | 31,0 ms | 181,1 ms | 156,3 ms | 508 ms (51 blocos) | 26,2 MB | 8,13 ms | 0,44 ms | 2,43 ms | 263,07 ms | 475 / 0 / 0 | sim (3/3) | sim |
-| 10.000 | 67,8 ms | 59,4 ms | 366,0 ms | 306,0 ms | 1.005 ms (101 blocos) | 52,0 MB | 15,10 ms | 0,83 ms | 4,93 ms | 1.024,98 ms | 950 / 0 / 0 | sim (3/3) | sim |
+| 100 | 19,3 ms | 1,9 ms | 19,1 ms | 39,7 ms | 66 ms (2 blocos) | 1,1 MB | 0,30 ms | 0,02 ms | 0,22 ms | 0,36 ms | 12 / 0 / 0 | sim (3/3) | sim |
+| 1.000 | 34,7 ms | 29,3 ms | 175,7 ms | 71,0 ms | 256 ms (11 blocos) | 5,4 MB | 2,78 ms | 0,14 ms | 0,87 ms | 2,65 ms | 100 / 0 / 0 | sim (3/3) | sim |
+| 5.000 | 168,9 ms | 127,4 ms | 767,5 ms | 693,3 ms | 1.904 ms (51 blocos) | 26,1 MB | 30,66 ms | 0,70 ms | 11,24 ms | 620,58 ms | 500 / 0 / 0 | sim (3/3) | sim |
+| 10.000 | 348,9 ms | 396,8 ms | 2.163,9 ms | 1.323,4 ms | 3.109 ms (101 blocos) | 52,0 MB | 72,41 ms | 1,46 ms | 16,11 ms | 2.274,09 ms | 1000 / 0 / 0 | sim (3/3) | sim |
 
-- **Busca:** uma consulta de contrato por pedido. Com 10.000 consultas, o Map foi ~18× mais rápido que a busca sequencial.
-- **Fila:** enfileirar e retirar 100.000 itens: `Array.shift` levou 1.025 ms contra 4,9 ms da fila ligada.
-- **Fila com `class` × fila com funções:** 8,91 ms × 4,93 ms para 100.000 itens: a versão com `class` foi ~1,8× mais lenta nesta medição (campos privados), ambas O(1).
-- **Árvore binária × filtro em array (faixa de valor):** 0,017 ms × 0,161 ms por consulta de faixa sobre 10.000 valores (altura da árvore: 33; o mínimo possível seria 14).
-- **Validação (10.000 pedidos):** 950 de 950 divergências inseridas encontradas, 0 falsos positivos; erro monetário absoluto de R$ 2,81 sobre R$ 881.720,14 (arredondamento por unidade em quantidade divergente).
+- **Busca:** uma consulta de contrato por pedido. Com 10.000 consultas, o Map foi ~50× mais rápido que a busca sequencial.
+- **Fila:** enfileirar e retirar 100.000 itens: `Array.shift` levou 2.274 ms contra 16,1 ms da fila ligada.
+- **Fila com `class` × fila com funções:** 32,92 ms × 16,11 ms para 100.000 itens: a versão com `class` foi ~2,0× mais lenta nesta medição (campos privados), ambas O(1).
+- **Árvore binária × filtro em array (faixa de valor):** 0,065 ms × 0,276 ms por consulta de faixa sobre 10.000 valores (altura da árvore: 30; o mínimo possível seria 14).
+- **Validação (10.000 pedidos):** 1000 de 1000 divergências inseridas encontradas, 0 falsos positivos; erro monetário absoluto de R$ 3,79 sobre R$ 1.202.131,03 (arredondamento por unidade em quantidade divergente).
 - **Corrente de hashes:** os três modos de adulteração foram detectados em todos os tamanhos.
 - **Blockchain:** em todos os tamanhos, a cópia adulterada de um nó (com hashes e Merkle refeitos) foi isolada pela maioria, a ressincronização restaurou a rede e o bloco com assinatura falsa foi recusado.
 </details>
@@ -284,8 +285,9 @@ Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, 
 
 ## 🎯 Usabilidade, acessibilidade e segurança
 
-- **Uso diário:** análise contínua por teclado, decisão em lote, filtro “Só as minhas”, busca **Ctrl+K**, filtros no endereço da página e números reais no Início.
-- **Acessibilidade:** contraste ≥ 4,5:1 (WCAG AA), foco visível, dicas dos gráficos por toque e teclado, tabelas em cartões no celular.
+- **Uso diário:** análise contínua por teclado, decisão em lote, filtro “Só as minhas”, filtro por período, itens por página, busca **Ctrl+K**, filtros no endereço da página, números reais no Início e exportação dos dados de cada fornecedor (CSV ou ZIP).
+- **Acessibilidade:** contraste ≥ 4,5:1 (WCAG AA), foco visível, link “Pular para o conteúdo”, avisos para leitor de tela (mudança de página, decisões, erros), foco preso nas janelas e devolvido ao fechar, abas por setas, dicas dos gráficos por toque e teclado, tabelas em cartões no celular.
+- **Configurações** (engrenagem no topo ou menu da conta): tema escuro, claro ou alto contraste; tamanho do texto; reduzir animações; ligar ou desligar atalhos de teclado. As escolhas ficam salvas no navegador.
 - **Segurança:** senhas com **scrypt** e sal; sessão em cookie **HttpOnly / SameSite=Strict**; bloqueio após 5 tentativas; proteção contra *path traversal* e CSRF; todo texto escapado. Usuários, chaves e decisões ficam em `data/estado/`, fora do Git.
 
 ## ⚠️ Limitações
