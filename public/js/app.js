@@ -113,6 +113,17 @@
   }
   new MutationObserver((mudancas) => mudancas.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) rotularTabelas(n); }))).observe(document.body, { childList: true, subtree: true });
 
+  // Linhas de tabela: o teclado usa o botão da primeira coluna (.tabela-acao);
+  // com o mouse ou o toque, clicar em qualquer ponto da linha faz o mesmo.
+  document.addEventListener('click', (e) => {
+    const tr = e.target.closest('tbody tr');
+    if (!tr || e.target.closest('button, a, input, select, textarea, label')) return;
+    const acao = tr.querySelector('.tabela-acao');
+    if (!acao) return;
+    acao.focus({ preventScroll: true }); // ao fechar a gaveta, o foco volta para esta linha
+    acao.click();
+  });
+
   function mostrarDica(el, x, y, ms) {
     dica.hidden = false;
     dica.textContent = el.getAttribute('data-dica');
@@ -366,11 +377,20 @@
     $('#btnTourMenu').focus();
   });
 
-  $('#btnMenu').addEventListener('click', (e) => {
-    const aberto = $('#sidebar').classList.toggle('aberta');
-    e.currentTarget.setAttribute('aria-expanded', String(aberto));
-    e.currentTarget.setAttribute('aria-label', aberto ? 'Fechar menu principal' : 'Abrir menu principal');
+  function menuLateral(abrir, devolverFoco) {
+    const aberto = $('#sidebar').classList.toggle('aberta', abrir);
+    $('#btnMenu').setAttribute('aria-expanded', String(aberto));
+    $('#btnMenu').setAttribute('aria-label', aberto ? 'Fechar menu principal' : 'Abrir menu principal');
     if (aberto) $('.nav a').focus();
+    else if (devolverFoco) $('#btnMenu').focus();
+  }
+  $('#btnMenu').addEventListener('click', () => menuLateral(!$('#sidebar').classList.contains('aberta')));
+  // No celular: tocar fora do menu ou apertar Esc fecha o menu lateral.
+  document.addEventListener('click', (e) => {
+    if ($('#sidebar').classList.contains('aberta') && !e.target.closest('#sidebar') && !e.target.closest('#btnMenu')) menuLateral(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('#sidebar').classList.contains('aberta')) menuLateral(false, true);
   });
   $('#btnBusca').addEventListener('click', () => abrirBusca());
   $('#btnBase').addEventListener('click', () => {
