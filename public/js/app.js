@@ -27,6 +27,7 @@
   const temasDisponiveis = ['escuro', 'claro', 'alto-contraste'];
   let tema = temasDisponiveis.includes(localStorage.getItem('vc_tema')) ? localStorage.getItem('vc_tema') : 'escuro';
   let reduzirAnimacoes = localStorage.getItem('vc_reduzir_animacoes') === 'true';
+  let atalhosTecladoAtivos = localStorage.getItem('vc_atalhos_teclado') !== 'false';
 
   function aplicarTema(novoTema) {
     tema = novoTema;
@@ -38,8 +39,13 @@
     document.documentElement.toggleAttribute('data-reduzir-animacoes', reduzirAnimacoes);
     localStorage.setItem('vc_reduzir_animacoes', String(reduzirAnimacoes));
   }
+  function aplicarAtalhosTeclado(ativado) {
+    atalhosTecladoAtivos = ativado;
+    localStorage.setItem('vc_atalhos_teclado', String(atalhosTecladoAtivos));
+  }
   aplicarTema(tema);
   aplicarReducaoAnimacoes(reduzirAnimacoes);
+  aplicarAtalhosTeclado(atalhosTecladoAtivos);
 
   function esc(v) {
     return String(v === undefined || v === null ? '' : v)
@@ -327,6 +333,7 @@
     return f;
   }
   document.addEventListener('keydown', (e) => {
+    // Esc fecha janelas sempre: não é um atalho, é o jeito padrão de sair (por isso não depende da configuração).
     if (e.key === 'Escape' && !tour.ativo) { fecharGaveta(); $$('.modal-fundo').forEach(fecharModal); fecharMenus(true); }
   });
 
@@ -537,7 +544,7 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (tour.ativo) return;
+    if (!atalhosTecladoAtivos || tour.ativo) return;
     const tag = (e.target.tagName || '').toLowerCase();
     const digitando = tag === 'input' || tag === 'textarea' || tag === 'select';
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); abrirBusca(); }
@@ -786,7 +793,7 @@
   window.addEventListener('resize', posicionarTour);
   window.addEventListener('scroll', posicionarTour, true);
   document.addEventListener('keydown', (e) => {
-    if (!tour.ativo) return;
+    if (!atalhosTecladoAtivos || !tour.ativo) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); $('[data-tour="avancar"]').click(); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); irPasso(tour.i - 1); }
     if (e.key === 'Escape') encerrarTour();
@@ -1088,6 +1095,7 @@
     soltarTeclasGaveta();
     teclasGaveta = (e) => {
       if (!document.body.contains(g) || tour.ativo) return soltarTeclasGaveta();
+      if (!atalhosTecladoAtivos) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'textarea' || tag === 'input' || tag === 'select') return;
       if (/^[1-9]$/.test(e.key)) { e.preventDefault(); escolher(Number(e.key) - 1); }
@@ -1871,6 +1879,15 @@
           <span><strong>Reduzir animações</strong><small>Desativa os efeitos animados e as transições da plataforma.</small></span>
         </label>
         <p class="tema-status" id="animacoesStatus" role="status" aria-live="polite">${reduzirAnimacoes ? 'Animações reduzidas.' : 'Animações padrão.'}</p>
+      </section>
+      <section class="painel configuracoes-painel" aria-labelledby="atalhosTitulo">
+        <h2 id="atalhosTitulo">Atalhos de teclado</h2>
+        <p class="desc">Ative ou desative atalhos globais de busca, análise e navegação do tour. A navegação padrão dos campos e controles continua disponível.</p>
+        <label class="opcao-tema opcao-movimento" for="atalhosTeclado">
+          <input type="checkbox" id="atalhosTeclado" ${atalhosTecladoAtivos ? 'checked' : ''}>
+          <span><strong>Habilitar atalhos de teclado</strong><small>Inclui Ctrl/Cmd+K, /, teclas de análise contínua e setas do tour.</small></span>
+        </label>
+        <p class="tema-status" id="atalhosStatus" role="status" aria-live="polite">${atalhosTecladoAtivos ? 'Atalhos de teclado habilitados.' : 'Atalhos de teclado desabilitados.'}</p>
       </section>`;
 
     $$('input[name="tema"]', vista).forEach((input) => input.addEventListener('change', () => {
@@ -1881,6 +1898,10 @@
     $('#reduzirAnimacoes').addEventListener('change', (event) => {
       aplicarReducaoAnimacoes(event.currentTarget.checked);
       $('#animacoesStatus').textContent = reduzirAnimacoes ? 'Animações reduzidas.' : 'Animações padrão.';
+    });
+    $('#atalhosTeclado').addEventListener('change', (event) => {
+      aplicarAtalhosTeclado(event.currentTarget.checked);
+      $('#atalhosStatus').textContent = atalhosTecladoAtivos ? 'Atalhos de teclado habilitados.' : 'Atalhos de teclado desabilitados.';
     });
   }
 
