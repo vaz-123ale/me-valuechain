@@ -10,6 +10,7 @@ const { criarSistema, lerJson, RAIZ, NA_VERCEL } = require('./src/sistema');
 const { criarAuth } = require('./src/auth/auth');
 const { buscarVersaoVigente } = require('./src/indice/contratos');
 const { MOTIVOS } = require('./src/ocorrencias/ocorrencias');
+const { paginar, normalizarPeriodo, filtrarPorPeriodo } = require('./src/ocorrencias/consulta');
 
 const PORTA = Number(process.env.PORT || 3000);
 const PUBLICO = path.join(RAIZ, 'public');
@@ -68,12 +69,6 @@ function servirArquivo(res, arquivo, base) {
   });
 }
 
-function paginar(lista, pagina, porPagina) {
-  const total = lista.length;
-  const p = Math.max(1, Number(pagina) || 1);
-  const pp = Math.min(200, Math.max(5, Number(porPagina) || 20));
-  return { total, pagina: p, porPagina: pp, paginas: Math.max(1, Math.ceil(total / pp)), itens: lista.slice((p - 1) * pp, p * pp) };
-}
 
 // ---------- montagem de respostas ----------
 function linhaPedido(f, p) {
@@ -148,6 +143,8 @@ function filtrarOcorrencias(f, q) {
   }
   if (q.categoria) itens = itens.filter((o) => o.categoria === q.categoria);
   if (q.estado) itens = itens.filter((o) => o.estado === q.estado);
+  const periodo = normalizarPeriodo(q.periodoInicio, q.periodoFim); // período inválido é barrado antes, na rota
+  if (!periodo.erro) itens = filtrarPorPeriodo(itens, periodo.inicio, periodo.fim);
   if (q.minhas === '1' && q.usuario) itens = itens.filter((o) => o.responsavel === q.usuario);
   if (q.busca) {
     const b = String(q.busca).toLowerCase();
@@ -351,6 +348,10 @@ async function api(req, res, url, usuario) {
     return d ? json(res, 200, d) : json(res, 404, { erro: 'Pedido não encontrado.' });
   }
 
+  if (rota === '/api/ocorrencias' && metodo === 'GET') {
+    const periodo = normalizarPeriodo(q.periodoInicio, q.periodoFim);
+    if (periodo.erro) return json(res, 400, { erro: periodo.erro });
+  }
   if (rota === '/api/ocorrencias' && metodo === 'GET') return json(res, 200, Object.assign(paginar(filtrarOcorrencias(f, Object.assign({}, q, { usuario: usuario.email })), q.pagina, q.porPagina), { fila: f.gestor.tamanhoFila(), proxima: f.gestor.proximaDaFila() || null, alturaArvore: f.gestor.alturaArvore() }));
   if (rota === '/api/motivos' && metodo === 'GET') return json(res, 200, MOTIVOS);
   if (rota === '/api/ocorrencias/lote' && metodo === 'POST') {

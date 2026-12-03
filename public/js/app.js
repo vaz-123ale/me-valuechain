@@ -131,6 +131,13 @@
       </div>`).join('') + '</div>';
   }
 
+  // "2025-03" -> "mar/2025"
+  function rotuloMes(chave) {
+    const nomes = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const [ano, mes] = String(chave).split('-');
+    return (nomes[Number(mes) - 1] || mes) + '/' + ano;
+  }
+
   function seletorFonte() {
     const bpiOk = estado.resumo.disponivelBpi !== false;
     return `<div class="segmentado" role="group" aria-label="Fonte de dados">
@@ -170,14 +177,19 @@
     return `<div class="kpi ${destaque ? 'destaque' : ''}"><div class="rot">${esc(rotulo)}</div><div class="val">${esc(valor)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>`;
   }
 
-  function paginacao(d, aoIr) {
+  // 'tamanho' é opcional: { opcoes: [10, 15, ...], aoMudar(n) }. Sem ele, a tabela não mostra o seletor de itens por página.
+  function paginacao(d, aoIr, tamanho) {
     const id = 'pg' + Math.random().toString(36).slice(2, 7);
     setTimeout(() => {
       const raiz = document.getElementById(id);
       if (!raiz) return;
       $$('[data-pg]', raiz).forEach((b) => b.addEventListener('click', () => aoIr(Number(b.dataset.pg))));
+      const sel = raiz.querySelector('[data-tamanho]');
+      if (sel && tamanho) sel.addEventListener('change', () => tamanho.aoMudar(Number(sel.value)));
     });
-    return `<div class="paginacao" id="${id}"><span>${fmtN(d.total)} registro(s) · página ${d.pagina} de ${d.paginas}</span>
+    const seletor = tamanho ? `<label class="tamanho-pagina">Itens por página
+        <select class="campo" data-tamanho aria-label="Itens por página">${tamanho.opcoes.map((n) => `<option value="${n}" ${n === d.porPagina ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : '';
+    return `<div class="paginacao" id="${id}"><span>${fmtN(d.total)} registro(s) · página ${d.pagina} de ${d.paginas}</span>${seletor}
       <span class="acoes"><button class="btn pequeno" data-pg="1" ${d.pagina <= 1 ? 'disabled' : ''}>« Primeira</button>
       <button class="btn pequeno" data-pg="${d.pagina - 1}" ${d.pagina <= 1 ? 'disabled' : ''}>‹ Anterior</button>
       <button class="btn pequeno" data-pg="${d.pagina + 1}" ${d.pagina >= d.paginas ? 'disabled' : ''}>Próxima ›</button>
@@ -651,11 +663,13 @@
   }
 
   // ---------------------------------------------------------------- INVESTIGAÇÕES
-  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, valorMin: '', valorMax: '', minhas: false, selecionadas: new Set() };
+  const OPCOES_POR_PAGINA = [10, 15, 25, 50, 100];
+  const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, porPagina: 15, valorMin: '', valorMax: '', periodoInicio: '', periodoFim: '', minhas: false, selecionadas: new Set() };
 
   async function paginaInvestigacoes(params) {
     if (params && params.get('aba') === 'recuperacao') return paginaRecuperacao(params);
-    if (params) ['busca', 'categoria', 'estado', 'ordem', 'valorMin', 'valorMax'].forEach((k) => { if (params.get(k) !== null) filtrosOc[k] = params.get(k); });
+    if (params) ['busca', 'categoria', 'estado', 'ordem', 'valorMin', 'valorMax', 'periodoInicio', 'periodoFim'].forEach((k) => { if (params.get(k) !== null) filtrosOc[k] = params.get(k); });
+    if (params && params.get('porPagina') !== null) { const pp = Number(params.get('porPagina')); filtrosOc.porPagina = OPCOES_POR_PAGINA.indexOf(pp) !== -1 ? pp : 15; }
     if (params && params.get('minhas') !== null) filtrosOc.minhas = params.get('minhas') === '1';
     if (params && params.get('pagina')) filtrosOc.pagina = Math.max(1, Number(params.get('pagina')) || 1);
     carregando();
@@ -688,9 +702,12 @@
             <select class="campo" id="fEstado"><option value="">Todas as situações</option>${Object.keys(ROTULO_ESTADO).map((e) => `<option value="${e}" ${filtrosOc.estado === e ? 'selected' : ''}>${ROTULO_ESTADO[e]}</option>`).join('')}</select>
             <input class="campo campo-valor" id="fMin" type="number" min="0" step="0.01" placeholder="R$ mín." value="${esc(filtrosOc.valorMin)}" aria-label="Valor mínimo">
             <input class="campo campo-valor" id="fMax" type="number" min="0" step="0.01" placeholder="R$ máx." value="${esc(filtrosOc.valorMax)}" aria-label="Valor máximo">
+            <label class="campo-periodo">De <input class="campo" id="fDe" type="date" value="${esc(filtrosOc.periodoInicio)}" aria-label="Detectada a partir de"></label>
+            <label class="campo-periodo">até <input class="campo" id="fAte" type="date" value="${esc(filtrosOc.periodoFim)}" aria-label="Detectada até"></label>
             <button class="btn ${filtrosOc.minhas ? 'primario' : ''}" id="fMinhas" aria-pressed="${filtrosOc.minhas}" title="Somente os casos em que você é o responsável">👤 Só as minhas</button>
             <div class="segmentado"><button data-ordem="fila" class="${filtrosOc.ordem === 'fila' ? 'ativo' : ''}">Ordem da fila</button><button data-ordem="impacto" class="${filtrosOc.ordem === 'impacto' ? 'ativo' : ''}">Maior impacto</button></div>
           </div>
+          <p class="nota-fonte" id="msgPeriodo" role="alert" style="margin:0 0 10px;color:#ffb0b0" hidden></p>
           <div id="barraLote"></div>
           <div id="tabelaOc"></div>
         </div>
@@ -711,6 +728,14 @@
       $('#fMinhas').addEventListener('click', (e) => { filtrosOc.minhas = !filtrosOc.minhas; e.currentTarget.classList.toggle('primario', filtrosOc.minhas); e.currentTarget.setAttribute('aria-pressed', filtrosOc.minhas); filtrosOc.pagina = 1; tabelaOcorrencias(); });
       ['fMin', 'fMax'].forEach((idc) => $('#' + idc).addEventListener('input', debounce((e) => { filtrosOc[idc === 'fMin' ? 'valorMin' : 'valorMax'] = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); }, 350)));
       $('#fEstado').addEventListener('change', (e) => { filtrosOc.estado = e.target.value; filtrosOc.pagina = 1; tabelaOcorrencias(); });
+      // Período: só é aplicado quando válido (início não pode ser depois do fim); caso contrário, avisa e mantém a lista atual.
+      ['fDe', 'fAte'].forEach((idc) => $('#' + idc).addEventListener('change', () => {
+        const ini = $('#fDe').value, fim = $('#fAte').value;
+        const msg = $('#msgPeriodo');
+        if (ini && fim && ini > fim) { msg.textContent = 'Período inválido: a data inicial é posterior à data final.'; msg.hidden = false; return; }
+        msg.hidden = true;
+        filtrosOc.periodoInicio = ini; filtrosOc.periodoFim = fim; filtrosOc.pagina = 1; tabelaOcorrencias();
+      }));
       $$('[data-ordem]').forEach((b) => b.addEventListener('click', () => {
         filtrosOc.ordem = b.dataset.ordem; filtrosOc.pagina = 1;
         $$('[data-ordem]').forEach((x) => x.classList.toggle('ativo', x === b));
@@ -757,8 +782,8 @@
   async function tabelaOcorrencias() {
     const alvo = $('#tabelaOc');
     if (!alvo) return;
-    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: 15, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, minhas: filtrosOc.minhas ? '1' : '' });
-    sincronizarURL('investigacoes', { busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem === 'fila' ? '' : filtrosOc.ordem, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, minhas: filtrosOc.minhas, pagina: filtrosOc.pagina });
+    const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: filtrosOc.porPagina, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, periodoInicio: filtrosOc.periodoInicio, periodoFim: filtrosOc.periodoFim, minhas: filtrosOc.minhas ? '1' : '' });
+    sincronizarURL('investigacoes', { busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem === 'fila' ? '' : filtrosOc.ordem, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, periodoInicio: filtrosOc.periodoInicio, periodoFim: filtrosOc.periodoFim, minhas: filtrosOc.minhas, porPagina: filtrosOc.porPagina === 15 ? '' : filtrosOc.porPagina, pagina: filtrosOc.pagina });
     const d = await api(comFonte('/api/ocorrencias?' + qs));
     const prox = $('#proximaFila');
     if (prox) {
@@ -780,7 +805,7 @@
         <td>${fmtData(o.detectadaEm)}</td>
         <td>${esc(nomeCurto(o.responsavel))}</td>
         <td style="max-width:320px;color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.evidencia)}</td>
-      </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosOc.pagina = p; tabelaOcorrencias(); });
+      </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosOc.pagina = p; tabelaOcorrencias(); }, { opcoes: OPCOES_POR_PAGINA, aoMudar: (n) => { filtrosOc.porPagina = n; filtrosOc.pagina = 1; tabelaOcorrencias(); } });
     $$('[data-sel]', alvo).forEach((cb) => {
       cb.addEventListener('click', (e) => e.stopPropagation());
       cb.addEventListener('change', () => { if (cb.checked) filtrosOc.selecionadas.add(cb.dataset.sel); else filtrosOc.selecionadas.delete(cb.dataset.sel); cb.closest('tr').classList.toggle('selecionada', cb.checked); desenharBarraLote(); });
@@ -1603,6 +1628,11 @@
         </tbody></table></div>
         <p class="nota-fonte">Também foram ignorados ${fmtN(rs.reprocessadosIgnorados)} evento(s) de fatura reprocessados (mesmo identificador), controlados com Set. Resultado obtido em cenário controlado, em que as regras do auditor conhecem os tipos de erro simulados; não representa a precisão esperada em operações reais.</p>
       </div>`;
+
+      const meses = (rs.porMes && rs.porMes.meses) || [];
+      html += `<div class="painel"><h3>Ocorrências por mês</h3><p class="desc">Quantidade de ocorrências por mês de detecção (base sintética). Meses sem ocorrência aparecem com zero. Passe o mouse ou toque numa barra para ver o valor.</p>
+        ${graficoBarras(meses.map((x) => ({ nome: rotuloMes(x.mes), valor: x.qtd, texto: fmtN(x.qtd), dica: `${rotuloMes(x.mes)}: ${fmtN(x.qtd)} ocorrência(s) · ${fmtDinheiro(x.valorCentavos, 'sintetico')}` })))}
+        ${rs.porMes && rs.porMes.semData ? `<p class="nota-fonte">${fmtN(rs.porMes.semData)} ocorrência(s) sem data de detecção válida ficaram fora deste gráfico.</p>` : ''}</div>`;
 
       const motivosLista = Object.keys(rs.porMotivo || {}).map((k) => rs.porMotivo[k]).sort((x, y) => y.qtd - x.qtd);
       html += `<div class="painel"><h3>Por que os casos foram decididos</h3><p class="desc">Motivos escolhidos pelos analistas ao confirmar ou descartar (base sintética). Ajuda a corrigir a origem dos erros e a afinar as regras de auditoria.</p>
