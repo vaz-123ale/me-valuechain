@@ -94,7 +94,8 @@ function auditarBaseBpi(casos) {
       status: oc.length ? 'suspeita' : 'conforme',
       esperadoCentavos: caso.valorCentavos,
       faturadoCentavos: caso.valorCentavos,
-      divergenciaCentavos: oc.reduce((s, o) => s + o.valorCentavos, 0),
+      // Vários alertas no mesmo item apontam o mesmo dinheiro: a exposição do pedido é o maior deles, não a soma.
+      divergenciaCentavos: oc.reduce((m, o) => Math.max(m, o.valorCentavos), 0),
       categorias: oc.map((o) => o.categoria),
     });
     oc.forEach((o) => ocorrencias.push(o));

@@ -33,7 +33,9 @@ function lerCookies(req) {
   const saida = {};
   (req.headers.cookie || '').split(';').forEach((p) => {
     const i = p.indexOf('=');
-    if (i > 0) saida[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+    if (i <= 0) return;
+    // Cookie mal codificado (ex.: "%E0%A4%A") é ignorado: decodeURIComponent lançaria e derrubaria o processo.
+    try { saida[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); } catch (e) { /* ignora */ }
   });
   return saida;
 }

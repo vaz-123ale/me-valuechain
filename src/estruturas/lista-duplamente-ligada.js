@@ -44,7 +44,7 @@ function criarListaDuplamenteLigada() {
 
   // O(min(i, n−i)): começa pela ponta mais próxima do índice.
   function noNaPosicao(indice) {
-    if (indice < 0 || indice >= tamanho) return null;
+    if (!Number.isInteger(indice) || indice < 0 || indice >= tamanho) return null; // NaN ou fração não viram a cauda
     if (indice < tamanho / 2) {
       let atual = cabeca;
       for (let i = 0; i < indice; i++) atual = atual.proximo;

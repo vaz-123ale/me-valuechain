@@ -70,3 +70,6 @@ console.assert(rede.verificarRede(false).valida && rede.estado().participantes[0
 let recusou = false;
 try { rede.submeter('no-intruso', 'x', 'P1', '2025-01-01', {}); } catch (e) { recusou = true; }
 console.assert(recusou, 'participante não autorizado não submete transação');
+
+// Revisão com IA (Codex): posição inválida não pode devolver a cauda.
+console.assert(l.noNaPosicao(NaN) === null && l.noNaPosicao(1.5) === null && l.noNaPosicao('x') === null, 'posição inválida devolve null');

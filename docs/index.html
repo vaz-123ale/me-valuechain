@@ -674,7 +674,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Estruturas usadas', 'Onde cada uma está e por que foi escolhida.', 'README §5', OK],
         ['Alternativas consideradas', 'Array × Map, shift × fila ligada, histórico simples × encadeado, comparação par a par × Set.', 'README §6', OK],
         ['Complexidade (Big O)', 'Tabela de custos + medições reais de 100 a 10.000 pedidos.', 'README §7', OK],
-        ['Registro de uso de IA', 'Seção presente no README, a ser preenchida pelo grupo com o que foi usado, aceito e rejeitado.', 'README §11', GRUPO],
+        ['Registro de uso de IA', 'Preenchido: onde a IA foi usada, o que foi aceito e o que foi rejeitado, com o motivo. Inclui a revisão com o Codex.', 'README §11', OK],
         ['Recursão (justificativa, se não houver)', 'Não se aplica: o sistema tem várias funções recursivas.', 'README §5.2', OK],
       ]},
       { nome: 'Entrega final', itens: [
@@ -682,7 +682,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
         ['Uma estrutura do zero, sem classes', 'Fila e lista ligada.', '', OK],
         ['Função recursiva ou justificativa', 'Diversas funções recursivas (ver “Requisitos obrigatórios”).', '', OK],
         ['Testes com console.assert rodam em silêncio', '<code>npm test</code> não imprime nada quando tudo passa; só conta falhas.', 'tests/executar.js', OK],
-        ['README com descrição, estruturas, alternativas, complexidade e IA', 'Todas as seções presentes; registro de IA a completar pelo grupo.', 'README.md', GRUPO],
+        ['README com descrição, estruturas, alternativas, complexidade e IA', 'Todas as seções presentes e preenchidas.', 'README.md', OK],
         ['Todos os integrantes com commits', 'Depende do grupo: cada integrante deve commitar a sua parte. O README sugere a divisão por arquivo.', 'README §12', GRUPO],
         ['Link do repositório enviado ao instrutor', 'Repositório público pronto para envio.', 'github.com/vaz-123ale/me-valuechain', GRUPO],
         ['Apresentação e defesa oral', 'Tour guiado, páginas de etapa e esta documentação servem de roteiro.', 'Início → “Ver como funciona”', GRUPO],
@@ -690,7 +690,7 @@ footer .envolve { display: flex; justify-content: space-between; gap: 20px; flex
       { nome: 'Extras', itens: [
         ['Lista duplamente ligada ou árvore binária (com inserção e percurso)', 'Fizemos <b>as duas</b>, do zero. A <b>lista duplamente ligada</b> é o livro-razão de cada nó da blockchain (percurso nos dois sentidos). A <b>árvore binária de busca</b> indexa as ocorrências por valor: inserção e percursos recursivos, busca por faixa ~9× mais rápida que <code>filter</code> com 10 mil valores.', 'lista-duplamente-ligada.js · arvore-binaria.js · tests/', OK],
         ['Estrutura reescrita com class', 'A <b>fila</b> foi reescrita com <code>class</code> e campos privados. A mesma bateria de testes roda contra as duas versões. Medido: a versão com <code>class</code> foi ~1,8× mais lenta (campos privados), ambas O(1). Comparação no README §5.1.', 'src/estruturas/fila-classe.js · tests/fila.test.js', OK],
-        ['Revisão da solução com IA e comparação', 'Opcional; a critério do grupo.', '', GRUPO],
+        ['Revisão da solução com IA e comparação', 'Revisão com o <b>Codex</b>: 8 apontamentos, 4 bugs reais corrigidos com testes (um deles derrubava o servidor), 1 rejeitado com medição e 3 registrados como limitação. Comparação das estruturas no documento.', 'docs/revisao-ia-codex.md', OK],
       ]},
       { nome: 'Usabilidade', itens: [
         ['1. Cliques demais para analisar cada caso', '<b>Análise contínua</b>: decidiu, o próximo abre. Atalhos <kbd>1</kbd>–<kbd>9</kbd>, <kbd>Enter</kbd>, <kbd>→</kbd>, <kbd>Esc</kbd>. De ~4 cliques para 2 teclas por caso.', 'Investigações → ⚡ Começar análise da fila', OK],

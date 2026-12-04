@@ -558,7 +558,7 @@
       try { r = await api(comFonte('/api/busca?q=' + encodeURIComponent(texto.trim()))); } catch (e) { return; }
       if (input.value !== texto) return;
       desenhar([
-        { titulo: 'Pedidos', itens: r.pedidos.map((p) => ({ icone: '📦', titulo: p.id, sub: `${p.fornecedor} · ${p.status === 'suspeita' ? 'com suspeita' : 'conforme'}${p.divergenciaCentavos ? ' · ' + fmtDinheiro(p.divergenciaCentavos) : ''}`, acao: () => detalhePedido(p.id) })) },
+        { titulo: 'Pedidos', itens: r.pedidos.map((p) => ({ icone: '📦', titulo: p.id, sub: `${p.fornecedor} · ${p.status === 'suspeita' ? 'com suspeita' : p.status === 'nao_auditado' ? 'não auditado' : 'conforme'}${p.divergenciaCentavos ? ' · ' + fmtDinheiro(p.divergenciaCentavos) : ''}`, acao: () => detalhePedido(p.id) })) },
         { titulo: 'Fornecedores', itens: r.fornecedores.map((x) => ({ icone: '🚚', titulo: x.nome, sub: x.id, acao: () => { location.hash = '#/pedidos?aba=fornecedores&id=' + encodeURIComponent(x.id); } })) },
         { titulo: 'Ocorrências', itens: r.ocorrencias.map((o) => ({ icone: '⚠️', titulo: `${o.rotulo} · ${o.pedidoId}`, sub: `${fmtDinheiro(o.valorCentavos)} · ${ROTULO_ESTADO[o.estado]}`, acao: () => detalheOcorrencia(o.id) })) },
         { titulo: 'Blockchain', itens: r.blocos.map((b) => ({ icone: '⛓️', titulo: b.tipo === 'bloco' ? `Bloco ${fmtN(b.altura)}` : `Transação do pedido ${b.pedidoId}`, sub: `${b.hash.slice(0, 24)}… · bloco ${fmtN(b.altura)}`, acao: () => { location.hash = '#/historico?aba=blockchain&altura=' + b.altura; } })) },

@@ -61,6 +61,9 @@ function auditarPedido(pedido, indices) {
     return { ocorrencias, reprocessados: 0, esperadoCentavos: 0, faturadoCentavos: 0, erro: 'contrato_inexistente' };
   }
   const vigente = buscarVersaoVigente(contrato.versoes, pedido.dataPedido);
+  if (!vigente) {
+    return { ocorrencias, reprocessados: 0, esperadoCentavos: 0, faturadoCentavos: 0, erro: 'sem_versao_vigente' };
+  }
   const acumulado = {};
   function somar(categoria, valor, evidencia) {
     if (valor <= TOLERANCIA_CENTAVOS) return;
@@ -163,7 +166,9 @@ function auditarBase(dados, indices) {
   for (const pedido of dados.pedidos) {
     const r = auditarPedido(pedido, indices);
     resultados.set(pedido.id, {
-      status: r.ocorrencias.length ? 'suspeita' : 'conforme',
+      // Sem contrato (ou sem versão vigente) o pedido não foi conferido: não pode aparecer como conforme.
+      status: r.erro ? 'nao_auditado' : r.ocorrencias.length ? 'suspeita' : 'conforme',
+      erro: r.erro || null,
       esperadoCentavos: r.esperadoCentavos,
       faturadoCentavos: r.faturadoCentavos,
       divergenciaCentavos: r.ocorrencias.reduce((s, o) => s + o.valorCentavos, 0),
