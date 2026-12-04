@@ -223,7 +223,7 @@ O botão **“Iniciar demonstração guiada”** (Histórico → aba Blockchain)
 | **Árvore binária de busca** ★ *extra* | ocorrências por valor | filtro “de R$ X a R$ Y” sem percorrer tudo |
 | **Pilha** ★ | decisões de cada analista (botão “Desfazer”) | desfazer sempre a decisão mais recente (LIFO) em O(1) |
 
-★ feitas do zero, **com funções e objetos, sem `class`**. Como extra, a fila também foi reescrita **com `class`** (`fila-classe.js`), passando nos mesmos testes. Medição: ~1,8× mais lenta (campos privados), ambas O(1).
+★ feitas do zero, **com funções e objetos, sem `class`**. Como extra, a fila também foi reescrita **com `class`** (`fila-classe.js`), passando nos mesmos testes. Medição: ~2× mais lenta (campos privados), ambas O(1).
 
 **Recursão:** busca binária da versão do contrato · verificação da corrente de cada pedido · JSON canônico para o hash · raiz e prova de Merkle · inserção, busca por faixa e percursos da árvore. Cadeias longas usam a versão iterativa, para não estourar a pilha.
 
@@ -231,9 +231,9 @@ O botão **“Iniciar demonstração guiada”** (Histórico → aba Blockchain)
 
 | Alternativa | Por que não |
 |---|---|
-| `Array.find` para achar contratos | O(m) por consulta, O(n·m) no total; o Map foi ~18× mais rápido |
-| `Array.shift` como fila | reorganiza o array a cada retirada: 1.025 ms contra 4,9 ms com 100 mil itens |
-| `filter` para faixa de valor | percorre tudo a cada consulta; a árvore foi ~9× mais rápida |
+| `Array.find` para achar contratos | O(m) por consulta, O(n·m) no total; o Map foi ~50× mais rápido |
+| `Array.shift` como fila | reorganiza o array a cada retirada: 2.274 ms contra 16,1 ms com 100 mil itens |
+| `filter` para faixa de valor | percorre tudo a cada consulta; a árvore foi ~4× mais rápida |
 | Ordenar a fila por valor | perderia a ordem de chegada; “maior impacto” é uma visão separada |
 | Comparar todas as notas entre si | O(f²); com Set/Map fica O(f) |
 | Banco de dados, Express, React, Chart.js | esconderiam justamente o conteúdo que a disciplina pede |
