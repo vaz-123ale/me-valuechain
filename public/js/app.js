@@ -199,6 +199,24 @@
     return (nomes[Number(mes) - 1] || mes) + '/' + ano;
   }
 
+  // "2025-03" -> "mar/25" (rótulo curto para colunas estreitas)
+  function rotuloMesCurto(chave) { return rotuloMes(chave).replace(/\/\d{2}(\d{2})$/, '/$1'); }
+
+  // Colunas verticais para série no tempo (um tom). itens: [{nome, valor, texto, dica}]
+  // Barras horizontais servem a categorias; mês pede ordem cronológica da esquerda para a direita.
+  function graficoColunas(itens) {
+    if (!itens.length) return '<div class="vazio">Sem dados.</div>';
+    const max = Math.max.apply(null, itens.map((i) => i.valor)) || 1;
+    return '<div class="colunas" role="list">' + itens.map((i) => {
+      const dica = esc(i.dica || i.nome + ': ' + i.texto);
+      return `<div class="coluna" role="listitem" tabindex="0" aria-label="${dica}" data-dica="${dica}">
+        <span class="valor">${esc(i.texto)}</span>
+        <span class="haste" style="height:${Math.max(2, Math.round((i.valor / max) * 150))}px"></span>
+        <span class="nome">${esc(i.nome)}</span>
+      </div>`;
+    }).join('') + '</div>';
+  }
+
   function seletorFonte() {
     const bpiOk = estado.resumo.disponivelBpi !== false;
     return `<div class="segmentado" role="group" aria-label="Fonte de dados">
@@ -256,6 +274,7 @@
   }
 
   // 'tamanho' é opcional: { opcoes: [10, 15, ...], aoMudar(n) }. Sem ele, a tabela não mostra o seletor de itens por página.
+  // "Primeira" e "Última" só aparecem com muitas páginas; abaixo disso, Anterior e Próxima bastam.
   function paginacao(d, aoIr, tamanho) {
     const id = 'pg' + Math.random().toString(36).slice(2, 7);
     setTimeout(() => {
@@ -265,13 +284,12 @@
       const sel = raiz.querySelector('[data-tamanho]');
       if (sel && tamanho) sel.addEventListener('change', () => tamanho.aoMudar(Number(sel.value)));
     });
-    const seletor = tamanho ? `<label class="tamanho-pagina">Itens por página
+    const seletor = tamanho ? `<label class="tamanho-pagina">Por página
         <select class="campo" data-tamanho aria-label="Itens por página">${tamanho.opcoes.map((n) => `<option value="${n}" ${n === d.porPagina ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : '';
-    return `<div class="paginacao" id="${id}"><span>${fmtN(d.total)} registro(s) · página ${d.pagina} de ${d.paginas}</span>${seletor}
-      <span class="acoes"><button class="btn pequeno" data-pg="1" ${d.pagina <= 1 ? 'disabled' : ''}>« Primeira</button>
-      <button class="btn pequeno" data-pg="${d.pagina - 1}" ${d.pagina <= 1 ? 'disabled' : ''}>‹ Anterior</button>
-      <button class="btn pequeno" data-pg="${d.pagina + 1}" ${d.pagina >= d.paginas ? 'disabled' : ''}>Próxima ›</button>
-      <button class="btn pequeno" data-pg="${d.paginas}" ${d.pagina >= d.paginas ? 'disabled' : ''}>Última »</button></span></div>`;
+    const muitas = d.paginas > 10;
+    const ir = (pg, texto, desligado) => `<button class="btn pequeno" data-pg="${pg}" ${desligado ? 'disabled' : ''}>${texto}</button>`;
+    return `<nav class="paginacao" id="${id}" aria-label="Paginação"><div class="pag-info"><span>${fmtN(d.total)} registro(s)</span>${seletor}</div>
+      <div class="acoes"><span class="pag-posicao">Página ${d.pagina} de ${d.paginas}</span>${muitas ? ir(1, '« Primeira', d.pagina <= 1) : ''}${ir(d.pagina - 1, '‹ Anterior', d.pagina <= 1)}${ir(d.pagina + 1, 'Próxima ›', d.pagina >= d.paginas)}${muitas ? ir(d.paginas, 'Última »', d.pagina >= d.paginas) : ''}</div></nav>`;
   }
 
   function debounce(fn, ms) { let t; return function () { const a = arguments; clearTimeout(t); t = setTimeout(() => fn.apply(null, a), ms); }; }
@@ -659,7 +677,7 @@
     { rota: 'pedidos', alvo: '.gaveta .evidencia', titulo: 'A explicação do problema', antes: async () => { if (!$('.gaveta')) { const id = await pedidoSuspeitoTour(); if (id) await detalhePedido(id); } }, texto: 'O sistema explica <b>em português</b> o que encontrou e qual é o impacto financeiro. Isso ainda é uma <b>suspeita</b>: quem decide se é erro é uma pessoa, na tela de Investigações.' },
     { rota: 'pedidos?aba=fornecedores', alvo: '#tabelaForn', titulo: 'Fornecedores: quem mais erra', texto: 'Na aba <b>Fornecedores</b>, o ranking mostra quem concentra mais valor cobrado diferente do combinado e o problema mais comum de cada um. Clique numa linha para abrir a <b>ficha</b> do fornecedor, útil para renegociar ou contestar.' },
     { rota: 'investigacoes', alvo: '.grade-kpi', titulo: '2. Investigações: a fila de trabalho', texto: 'Cada problema encontrado entra numa <b>fila</b>, por ordem de chegada. Aqui você vê quantos existem, quantos esperam análise e quanto dinheiro está em jogo.' },
-    { rota: 'investigacoes', alvo: '#btnProxima', titulo: 'Como trabalhar a fila', texto: 'Clique em <b>“⚡ Começar análise da fila”</b>. Abre o primeiro caso com a evidência; você escolhe o <b>motivo</b> (teclas <b>1</b> a <b>9</b>) e aperta <b>Enter</b>: o próximo caso já abre sozinho.<br>• Motivos 1–4: <b>é erro</b> (confirma);<br>• Motivos 5–9: <b>não é erro</b> (descarta);<br>• <b>→</b> pula · <b>Esc</b> sai.' },
+    { rota: 'investigacoes', alvo: '#btnProxima', titulo: 'Como trabalhar a fila', texto: 'Clique em <b>“Começar análise da fila”</b>. Abre o primeiro caso com a evidência; você escolhe o <b>motivo</b> (teclas <b>1</b> a <b>9</b>) e aperta <b>Enter</b>: o próximo caso já abre sozinho.<br>• Motivos 1–4: <b>é erro</b> (confirma);<br>• Motivos 5–9: <b>não é erro</b> (descarta);<br>• <b>→</b> pula · <b>Esc</b> sai.' },
     { rota: 'investigacoes', alvo: '[data-ordem="impacto"]', titulo: 'Priorizar o que vale mais', texto: 'Quer começar pelos casos mais caros? Clique em <b>“Maior impacto”</b>. A tabela é reordenada pelo valor, sem bagunçar a fila.' },
     { rota: 'investigacoes', alvo: '#tabelaOc', titulo: 'Todos os casos', texto: 'Também dá para clicar em <b>qualquer linha</b> para analisar um caso específico, ou <b>marcar várias</b> e decidir em lote com um motivo. A coluna <b>Situação</b> mostra o estado atual de cada caso: pendente, em análise, erro confirmado, descartado ou resolvido.' },
     { rota: 'investigacoes?aba=recuperacao', alvo: '.grade-kpi', titulo: '3. Recuperação: o dinheiro de volta', texto: 'Depois de confirmar um erro, a empresa cobra o fornecedor. Aqui ficam separados: o valor <b>apontado</b>, o <b>confirmado</b> e o <b>recuperado</b>, para ninguém confundir suspeita com perda.' },
@@ -834,6 +852,18 @@
   const OPCOES_POR_PAGINA = [10, 15, 25, 50, 100];
   const filtrosOc = { busca: '', categoria: '', estado: '', ordem: 'fila', pagina: 1, porPagina: 15, valorMin: '', valorMax: '', periodoInicio: '', periodoFim: '', minhas: false, selecionadas: new Set() };
 
+  // Filtros que ficam atrás de "Mais filtros": a contagem mostra que há filtro ativo mesmo com o bloco fechado.
+  function filtrosAvancadosAtivos() {
+    return [filtrosOc.categoria, filtrosOc.valorMin || filtrosOc.valorMax, filtrosOc.periodoInicio || filtrosOc.periodoFim, filtrosOc.minhas].filter(Boolean).length;
+  }
+  function atualizarIndicadoresFiltros() {
+    const n = filtrosAvancadosAtivos();
+    const cont = $('#contagemFiltros');
+    if (cont) { cont.firstChild.nodeValue = n; cont.hidden = !n; }
+    const limpar = $('#fLimpar');
+    if (limpar) limpar.hidden = !(n || filtrosOc.busca || filtrosOc.estado);
+  }
+
   async function paginaInvestigacoes(params) {
     if (params && params.get('aba') === 'recuperacao') return paginaRecuperacao(params);
     if (params) ['busca', 'categoria', 'estado', 'ordem', 'valorMin', 'valorMax', 'periodoInicio', 'periodoFim'].forEach((k) => { if (params.get(k) !== null) filtrosOc[k] = params.get(k); });
@@ -846,38 +876,49 @@
       estado.resumo = resumo;
       const cats = Object.keys(resumo.porCategoria).map((k) => Object.assign({ chave: k }, resumo.porCategoria[k])).sort((a, b) => b.qtd - a.qtd);
       vista.innerHTML = cabecalho('Investigações', 'Divergências entre o negociado e o faturado, numa fila por ordem de chegada. Nenhuma divergência é tratada automaticamente como fraude ou prejuízo comprovado.',
-        abasInvestigacoes('fila') + seletorFonte() + `<a class="btn" href="${comFonte('/api/exportar/ocorrencias.csv')}">Exportar CSV</a><button class="btn" id="btnDesfazer" title="Desfazer última decisão: volta a sua decisão mais recente (confirmar ou descartar) para em análise. Decisões em lote não se desfazem." aria-label="Desfazer última decisão">↩ Desfazer</button><button class="btn primario" id="btnProxima" title="Abre o próximo caso e segue para o seguinte a cada decisão">⚡ Começar análise da fila</button>`) + `
+        abasInvestigacoes('fila') + seletorFonte() + `<a class="btn" href="${comFonte('/api/exportar/ocorrencias.csv')}">Exportar CSV</a><button class="btn" id="btnDesfazer" title="Desfazer última decisão: volta a sua decisão mais recente (confirmar ou descartar) para em análise. Decisões em lote não se desfazem." aria-label="Desfazer última decisão">Desfazer</button><button class="btn primario" id="btnProxima" title="Abre o próximo caso e segue para o seguinte a cada decisão">Começar análise da fila</button>`) + `
         <div class="grade-kpi">
           ${kpi('Pedidos auditados', fmtN(resumo.pedidos), fmtN(resumo.conformes) + ' conformes · ' + fmtN(resumo.suspeitos) + ' com suspeita')}
           ${kpi('Ocorrências', fmtN(resumo.ocorrencias), fmtN(resumo.filaPendentes) + ' aguardando análise', true)}
           ${kpi(estado.fonte === 'bpi' ? 'Exposição sinalizada' : 'Divergência sinalizada', fmtCompacto(resumo.sinalizadoCentavos), resumo.volumeNegociadoCentavos ? fmtPct(resumo.sinalizadoCentavos / resumo.volumeNegociadoCentavos, 2) + ' do volume ' + (estado.fonte === 'bpi' ? 'dos itens' : 'negociado') : '')}
           ${kpi('Erros confirmados', fmtN(resumo.porEstado.confirmada + resumo.porEstado.resolvida), fmtCompacto(resumo.confirmadoCentavos) + ' após análise humana')}
         </div>
+        <div class="painel painel-fila">
+          <h3>Ocorrências</h3><p class="desc">A priorização por maior valor não altera a ordem da fila.</p>
+          <div class="filtros">
+            <input class="campo campo-busca" id="fBusca" type="search" aria-label="Buscar ocorrências" placeholder="Buscar pedido, fornecedor ou tipo" value="${esc(filtrosOc.busca)}">
+            <select class="campo" id="fEstado" aria-label="Filtrar por situação"><option value="">Todas as situações</option>${Object.keys(ROTULO_ESTADO).map((e) => `<option value="${e}" ${filtrosOc.estado === e ? 'selected' : ''}>${ROTULO_ESTADO[e]}</option>`).join('')}</select>
+            <div class="segmentado" role="group" aria-label="Ordenar ocorrências"><button data-ordem="fila" class="${filtrosOc.ordem === 'fila' ? 'ativo' : ''}" aria-pressed="${filtrosOc.ordem === 'fila'}">Ordem da fila</button><button data-ordem="impacto" class="${filtrosOc.ordem === 'impacto' ? 'ativo' : ''}" aria-pressed="${filtrosOc.ordem === 'impacto'}">Maior impacto</button></div>
+            <button class="btn-texto" id="fLimpar" type="button" hidden>Limpar filtros</button>
+          </div>
+          <details class="filtros-mais" id="filtrosMais" ${filtrosAvancadosAtivos() ? 'open' : ''}>
+            <summary>Mais filtros <span class="contagem-filtros" id="contagemFiltros" ${filtrosAvancadosAtivos() ? '' : 'hidden'}>${filtrosAvancadosAtivos()}<span class="sr-only"> filtro(s) ativo(s)</span></span></summary>
+            <div class="filtros-mais-corpo">
+              <select class="campo" id="fCategoria" aria-label="Filtrar por tipo de ocorrência"><option value="">Todos os tipos</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosOc.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
+              <fieldset class="grupo-campos"><legend>Valor</legend>
+                <input class="campo campo-valor" id="fMin" type="number" min="0" step="0.01" placeholder="R$ mín." value="${esc(filtrosOc.valorMin)}" aria-label="Valor mínimo">
+                <input class="campo campo-valor" id="fMax" type="number" min="0" step="0.01" placeholder="R$ máx." value="${esc(filtrosOc.valorMax)}" aria-label="Valor máximo">
+              </fieldset>
+              <fieldset class="grupo-campos"><legend>Detectada entre</legend>
+                <input class="campo" id="fDe" type="date" value="${esc(filtrosOc.periodoInicio)}" aria-label="Detectada a partir de">
+                <span class="ate" aria-hidden="true">até</span>
+                <input class="campo" id="fAte" type="date" value="${esc(filtrosOc.periodoFim)}" aria-label="Detectada até">
+              </fieldset>
+              <button class="btn ${filtrosOc.minhas ? 'primario' : ''}" id="fMinhas" type="button" aria-pressed="${filtrosOc.minhas}" title="Somente os casos em que você é o responsável">Só as minhas</button>
+            </div>
+          </details>
+          <p class="msg-erro" id="msgPeriodo" role="alert" hidden></p>
+          <div id="barraLote"></div>
+          <div id="tabelaOc"></div>
+        </div>
         <div class="duas-col" style="margin-bottom:22px">
-          <div class="painel"><h3>Ocorrências por tipo</h3><p class="desc">Quantidade de ocorrências por regra de auditoria. Passe o mouse ou toque numa barra para ver o valor.</p>
+          <div class="painel"><h3>Ocorrências por tipo</h3><p class="desc">Quantidade de ocorrências por regra de auditoria.</p>
             ${graficoBarras(cats.map((c) => ({ nome: c.rotulo, valor: c.qtd, texto: fmtN(c.qtd), dica: `${c.rotulo}: ${fmtN(c.qtd)} ocorrência(s) · ${fmtDinheiro(c.valorCentavos)}` })))}
           </div>
           <div class="painel"><h3>Situação da análise</h3><p class="desc">Caminho de cada caso: aguardando → em análise → erro confirmado ou descartado → valor recuperado.</p>
             ${graficoBarras(Object.keys(ROTULO_ESTADO).map((e) => ({ nome: ROTULO_ESTADO[e], valor: resumo.porEstado[e], texto: fmtN(resumo.porEstado[e]) })))}
-            <div id="proximaFila" style="margin-top:18px"></div>
+            <div id="proximaFila" class="proxima-fila"></div>
           </div>
-        </div>
-        <div class="painel painel-fila">
-          <h3>Ocorrências</h3><p class="desc">Na ordem de chegada ou priorizadas pelo maior valor. A priorização não muda a ordem da fila.</p>
-          <div class="filtros">
-            <input class="campo" id="fBusca" type="search" aria-label="Buscar ocorrências" placeholder="Buscar pedido, fornecedor ou tipo" value="${esc(filtrosOc.busca)}" style="flex:1;min-width:220px">
-            <select class="campo" id="fCategoria" aria-label="Filtrar por tipo de ocorrência"><option value="">Todos os tipos</option>${cats.map((c) => `<option value="${esc(c.chave)}" ${filtrosOc.categoria === c.chave ? 'selected' : ''}>${esc(c.rotulo)}</option>`).join('')}</select>
-            <select class="campo" id="fEstado" aria-label="Filtrar por situação"><option value="">Todas as situações</option>${Object.keys(ROTULO_ESTADO).map((e) => `<option value="${e}" ${filtrosOc.estado === e ? 'selected' : ''}>${ROTULO_ESTADO[e]}</option>`).join('')}</select>
-            <input class="campo campo-valor" id="fMin" type="number" min="0" step="0.01" placeholder="R$ mín." value="${esc(filtrosOc.valorMin)}" aria-label="Valor mínimo">
-            <input class="campo campo-valor" id="fMax" type="number" min="0" step="0.01" placeholder="R$ máx." value="${esc(filtrosOc.valorMax)}" aria-label="Valor máximo">
-            <label class="campo-periodo">De <input class="campo" id="fDe" type="date" value="${esc(filtrosOc.periodoInicio)}" aria-label="Detectada a partir de"></label>
-            <label class="campo-periodo">até <input class="campo" id="fAte" type="date" value="${esc(filtrosOc.periodoFim)}" aria-label="Detectada até"></label>
-            <button class="btn ${filtrosOc.minhas ? 'primario' : ''}" id="fMinhas" aria-pressed="${filtrosOc.minhas}" title="Somente os casos em que você é o responsável"><span aria-hidden="true">👤</span> Só as minhas</button>
-            <div class="segmentado" role="group" aria-label="Ordenar ocorrências"><button data-ordem="fila" class="${filtrosOc.ordem === 'fila' ? 'ativo' : ''}" aria-pressed="${filtrosOc.ordem === 'fila'}">Ordem da fila</button><button data-ordem="impacto" class="${filtrosOc.ordem === 'impacto' ? 'ativo' : ''}" aria-pressed="${filtrosOc.ordem === 'impacto'}">Maior impacto</button></div>
-          </div>
-          <p class="nota-fonte" id="msgPeriodo" role="alert" style="margin:0 0 10px;color:#ffb0b0" hidden></p>
-          <div id="barraLote"></div>
-          <div id="tabelaOc"></div>
         </div>
         ${notaFonte()}`;
 
@@ -909,10 +950,22 @@
       ['fDe', 'fAte'].forEach((idc) => $('#' + idc).addEventListener('change', () => {
         const ini = $('#fDe').value, fim = $('#fAte').value;
         const msg = $('#msgPeriodo');
-        if (ini && fim && ini > fim) { msg.textContent = 'Período inválido: a data inicial é posterior à data final.'; msg.hidden = false; return; }
+        const invalido = Boolean(ini && fim && ini > fim);
+        ['fDe', 'fAte'].forEach((c) => {
+          const campo = $('#' + c);
+          campo.setAttribute('aria-invalid', String(invalido));
+          if (invalido) campo.setAttribute('aria-describedby', 'msgPeriodo'); else campo.removeAttribute('aria-describedby');
+        });
+        if (invalido) { msg.textContent = 'Período inválido: a data inicial é posterior à data final.'; msg.hidden = false; return; }
         msg.hidden = true;
         filtrosOc.periodoInicio = ini; filtrosOc.periodoFim = fim; filtrosOc.pagina = 1; tabelaOcorrencias(true);
       }));
+      $('#fLimpar').addEventListener('click', () => {
+        Object.assign(filtrosOc, { busca: '', categoria: '', estado: '', valorMin: '', valorMax: '', periodoInicio: '', periodoFim: '', minhas: false, pagina: 1 });
+        filtrosOc.selecionadas.clear();
+        anunciar('Filtros removidos.');
+        paginaInvestigacoes();
+      });
       $$('[data-ordem]').forEach((b) => b.addEventListener('click', () => {
         filtrosOc.ordem = b.dataset.ordem; filtrosOc.pagina = 1;
         $$('[data-ordem]').forEach((x) => { const ativo = x === b; x.classList.toggle('ativo', ativo); x.setAttribute('aria-pressed', String(ativo)); });
@@ -959,6 +1012,7 @@
   async function tabelaOcorrencias(anunciarResultados) {
     const alvo = $('#tabelaOc');
     if (!alvo) return;
+    atualizarIndicadoresFiltros();
     const qs = new URLSearchParams({ busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem, pagina: filtrosOc.pagina, porPagina: filtrosOc.porPagina, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, periodoInicio: filtrosOc.periodoInicio, periodoFim: filtrosOc.periodoFim, minhas: filtrosOc.minhas ? '1' : '' });
     sincronizarURL('investigacoes', { busca: filtrosOc.busca, categoria: filtrosOc.categoria, estado: filtrosOc.estado, ordem: filtrosOc.ordem === 'fila' ? '' : filtrosOc.ordem, valorMin: filtrosOc.valorMin, valorMax: filtrosOc.valorMax, periodoInicio: filtrosOc.periodoInicio, periodoFim: filtrosOc.periodoFim, minhas: filtrosOc.minhas, porPagina: filtrosOc.porPagina === 15 ? '' : filtrosOc.porPagina, pagina: filtrosOc.pagina });
     const d = await api(comFonte('/api/ocorrencias?' + qs));
@@ -966,10 +1020,10 @@
     const prox = $('#proximaFila');
     if (prox) {
       prox.innerHTML = d.proxima
-        ? `<div class="alerta info" style="margin:0">Próximo caso da fila: <b>${esc(d.proxima.rotulo)}</b> no pedido <b>${esc(d.proxima.pedidoId)}</b> · ${fmtDinheiro(d.proxima.valorCentavos)}</div>`
-        : '<div class="alerta ok" style="margin:0">Fila vazia: todas as ocorrências já foram encaminhadas.</div>';
+        ? `<div class="alerta info">Próximo caso da fila: <b>${esc(d.proxima.rotulo)}</b> no pedido <b>${esc(d.proxima.pedidoId)}</b> · ${fmtDinheiro(d.proxima.valorCentavos)}</div>`
+        : '<div class="alerta ok">Fila vazia: todas as ocorrências já foram encaminhadas.</div>';
     }
-    const notaFaixa = (filtrosOc.valorMin || filtrosOc.valorMax) ? `<p class="nota-fonte" style="margin:0 0 10px">Faixa de valor resolvida por uma <b>árvore binária de busca</b> (altura ${fmtN(d.alturaArvore)}), sem percorrer todas as ocorrências.</p>` : '';
+    const notaFaixa = (filtrosOc.valorMin || filtrosOc.valorMax) ? `<p class="nota-fonte sem-topo">Faixa de valor resolvida por uma <b>árvore binária de busca</b> (altura ${fmtN(d.alturaArvore)}), sem percorrer todas as ocorrências.</p>` : '';
     if (!d.itens.length) { alvo.innerHTML = notaFaixa + '<div class="vazio">Nenhuma ocorrência com esses filtros.</div>'; return; }
     alvo.innerHTML = notaFaixa + `<div class="tabela-wrap"><table>
       <thead><tr><th class="col-sel"><input type="checkbox" id="selPagina" aria-label="Selecionar todos desta página"></th><th>Fila</th><th>Pedido</th><th>Tipo</th><th class="num">${estado.fonte === 'bpi' ? 'Exposição' : 'Valor'}</th><th>Situação</th><th>Detectada</th><th>Responsável</th><th>Evidência</th></tr></thead>
@@ -982,7 +1036,7 @@
         <td>${seloEstado(o.estado)}</td>
         <td>${fmtData(o.detectadaEm)}</td>
         <td>${esc(nomeCurto(o.responsavel))}</td>
-        <td style="max-width:320px;color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.evidencia)}</td>
+        <td class="col-evidencia" title="${esc(o.evidencia)}">${esc(o.evidencia)}</td>
       </tr>`).join('')}</tbody></table></div>` + paginacao(d, (p) => { filtrosOc.pagina = p; tabelaOcorrencias(true); }, { opcoes: OPCOES_POR_PAGINA, aoMudar: (n) => { filtrosOc.porPagina = n; filtrosOc.pagina = 1; tabelaOcorrencias(true); } });
     $$('[data-sel]', alvo).forEach((cb) => {
       cb.addEventListener('click', (e) => e.stopPropagation());
@@ -1806,15 +1860,15 @@
       </div>`;
 
       const meses = (rs.porMes && rs.porMes.meses) || [];
-      html += `<div class="painel"><h3>Ocorrências por mês</h3><p class="desc">Quantidade de ocorrências por mês de detecção (base sintética). Meses sem ocorrência aparecem com zero. Passe o mouse ou toque numa barra para ver o valor.</p>
-        ${graficoBarras(meses.map((x) => ({ nome: rotuloMes(x.mes), valor: x.qtd, texto: fmtN(x.qtd), dica: `${rotuloMes(x.mes)}: ${fmtN(x.qtd)} ocorrência(s) · ${fmtDinheiro(x.valorCentavos, 'sintetico')}` })))}
+      html += `<div class="painel"><h3>Ocorrências por mês</h3><p class="desc">Ocorrências por mês de detecção (base sintética). Meses sem ocorrência aparecem com zero.</p>
+        ${graficoColunas(meses.map((x) => ({ nome: rotuloMesCurto(x.mes), valor: x.qtd, texto: fmtN(x.qtd), dica: `${rotuloMes(x.mes)}: ${fmtN(x.qtd)} ocorrência(s) · ${fmtDinheiro(x.valorCentavos, 'sintetico')}` })))}
         ${rs.porMes && rs.porMes.semData ? `<p class="nota-fonte">${fmtN(rs.porMes.semData)} ocorrência(s) sem data de detecção válida ficaram fora deste gráfico.</p>` : ''}</div>`;
 
       const motivosLista = Object.keys(rs.porMotivo || {}).map((k) => rs.porMotivo[k]).sort((x, y) => y.qtd - x.qtd);
       html += `<div class="painel"><h3>Por que os casos foram decididos</h3><p class="desc">Motivos escolhidos pelos analistas ao confirmar ou descartar (base sintética). Ajuda a corrigir a origem dos erros e a afinar as regras de auditoria.</p>
         ${motivosLista.length ? graficoBarras(motivosLista.map((m) => ({ nome: m.rotulo, valor: m.qtd, texto: fmtN(m.qtd) + ' · ' + (m.decisao === 'descartada' ? 'descarte' : 'erro'), classe: m.decisao === 'descartada' ? 's2' : '', dica: `${m.rotulo}: ${fmtN(m.qtd)} caso(s), ${fmtDinheiro(m.valorCentavos, 'sintetico')}` })))
           + '<div class="legenda" style="margin:12px 0 0"><span><i style="background:var(--roxo)"></i>Erro confirmado</span><span><i style="background:var(--serie-2)"></i>Descartado</span></div>'
-          : '<div class="alerta info" style="margin:0">Nenhuma decisão registrada ainda. Use “⚡ Começar análise da fila” em Investigações.</div>'}</div>`;
+          : '<div class="alerta info" style="margin:0">Nenhuma decisão registrada ainda. Use “Começar análise da fila” em Investigações.</div>'}</div>`;
 
       if (b) {
         const max = b.resultados[b.resultados.length - 1];
