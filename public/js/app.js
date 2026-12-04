@@ -1084,11 +1084,13 @@
       const lista = chips.map((c, i) => [c, i]).filter(([c]) => c.estado === est);
       return lista.length ? `<div class="grupo-motivo"><div class="grupo-titulo ${est}">${titulo}</div><div class="chips">${lista.map(([c, i]) => chip(c, i)).join('')}</div></div>` : '';
     };
+    // O selo do nível só aparece quando diz algo diferente da situação (evita "Erro confirmado" duas vezes).
+    const rotuloNivel = o.nivel === 'erro_confirmado' ? 'Erro confirmado' : o.nivel === 'descartada' ? 'Descartada' : 'Inconsistência suspeita';
     const cabContinuo = opcoes.continuo ? `<div class="modo-continuo">⚡ <b>Análise contínua</b> · ${fmtN(opcoes.contagem || 0)} decidida(s) nesta sessão<br><span>Atalhos: <kbd>1</kbd>–<kbd>${chips.length || 9}</kbd> escolhe o motivo · <kbd>Enter</kbd> aplica · <kbd>→</kbd> pula · <kbd>Esc</kbd> sai</span></div>` : '';
     const g = abrirGaveta(`${cabContinuo}
       <div style="color:var(--texto-2);font-size:14px">Ocorrência</div>
       <h2>${esc(o.rotulo)}</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px">${seloEstado(o.estado)} ${selo(o.nivel, o.nivel === 'erro_confirmado' ? 'Erro confirmado' : o.nivel === 'descartada' ? 'Descartada' : 'Inconsistência suspeita')}${o.rotuloMotivo ? selo('cat', o.rotuloMotivo) : ''}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px">${seloEstado(o.estado)} ${rotuloNivel !== ROTULO_ESTADO[o.estado] ? selo(o.nivel, rotuloNivel) : ''}${o.rotuloMotivo ? selo('cat', o.rotuloMotivo) : ''}</div>
       <dl class="lista-def">
         <dt>Pedido</dt><dd><a href="#" data-ver-pedido="${esc(o.pedidoId)}" class="mono">${esc(o.pedidoId)}</a></dd>
         <dt>Fornecedor</dt><dd><a href="#/pedidos?aba=fornecedores&id=${encodeURIComponent(o.fornecedorId)}" class="mono">${esc(o.fornecedorId)}</a></dd>
