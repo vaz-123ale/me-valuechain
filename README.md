@@ -306,7 +306,7 @@ Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, 
 
 | Onde foi usada | O que foi aceito | O que foi rejeitado e por quê |
 |---|---|---|
-| | | |
+| Página de Configurações/Acessibilidade | Sugestões para criar opções de tema escuro, claro e alto contraste; ajustar o tamanho do texto em três níveis; permitir reduzir ou desativar animações; habilitar ou desabilitar atalhos de teclado; salvar as preferências no navegador e incluir botões para restaurar o padrão. | Algumas alterações removiam elementos ou comportamentos já existentes na página durante a geração do código. Esses pontos foram identificados durante a revisão e corrigidos manualmente, mantendo o conteúdo, o layout e a navegação anteriores. |
 
 ## 👥 Equipe e contribuição
 
