@@ -22,6 +22,7 @@
 <p align="center">
   <a href="https://me-valuechain.vercel.app"><b>🚀 Abrir a plataforma</b></a> ·
   <a href="https://vaz-123ale.github.io/me-valuechain/"><b>📄 Documentação visual</b></a> ·
+  <a href="docs/video/ME-ValueChain-apresentacao.mp4"><b>🎬 Vídeo de apresentação</b></a> ·
   <a href="#testar-online"><b>🌐 Testar online</b></a> ·
   <a href="#como-rodar"><b>▶️ Como rodar</b></a> ·
   <a href="https://vaz-123ale.github.io/me-valuechain/#checklist"><b>✅ Checklist da tarefa</b></a> ·
@@ -35,6 +36,12 @@
 <p align="center"><sub>Projeto integrador · Atividade Principal 2 · Fundamentos de JavaScript · Ada Tech — proposta acadêmica contextualizada no ecossistema do Mercado Eletrônico, não é produto oficial da empresa.</sub></p>
 
 ---
+
+## 🎬 Vídeo de apresentação
+
+Apresentação de ~2 minutos, narrada pelo robô do ME ValueChain: um pedido cobrado a mais é encontrado, confirmado por uma pessoa e o valor volta para o caixa; depois, a adulteração da blockchain é detectada e corrigida.
+
+**[▶️ Assistir ao vídeo](docs/video/ME-ValueChain-apresentacao.mp4)** · [legendas (.srt)](docs/video/ME-ValueChain-apresentacao.srt)
 
 ## 💸 Problemática
 

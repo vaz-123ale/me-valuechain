@@ -1,0 +1,95 @@
+1
+00:00:00,003 --> 00:00:04,625
+Oi! Eu sou o robô do ME ValueChain… e tenho uma pergunta:
+
+2
+00:00:04,896 --> 00:00:07,431
+Será que a sua empresa pagou exatamente o que combinou? 🤔
+
+3
+00:00:08,997 --> 00:00:15,716
+Olha este pedido da nossa base: o contrato diz R$ 17,95 por unidade… mas a nota veio com R$ 19,58!
+
+4
+00:00:16,574 --> 00:00:22,150
+R$ 1,63 a mais × 151 unidades, menos o desconto de 10% do contrato…
+
+5
+00:00:22,054 --> 00:00:26,765
+…dá R$ 221,52 cobrados a mais. Num pedido só!
+
+6
+00:00:28,028 --> 00:00:33,215
+Parece pouco? Nos 10 mil pedidos da nossa base de teste, isso vira R$ 1,2 milhão.
+
+7
+00:00:33,596 --> 00:00:36,771
+Ninguém confere tudo isso na mão… mas eu confiro! Vem ver.
+
+8
+00:00:37,515 --> 00:00:39,434
+Entrando com o usuário de demonstração…
+
+9
+00:00:39,866 --> 00:00:43,836
+Eu confiro cada nota contra o contrato: 10 mil pedidos em menos de um segundo.
+
+10
+00:00:44,647 --> 00:00:47,935
+Lembra daquele pedido? Ctrl+K, digito o número… e pronto!
+
+11
+00:00:48,499 --> 00:00:53,564
+Em cima, o que o contrato combinou. Embaixo, o que a nota cobrou. Viu o preço em vermelho?
+
+12
+00:00:54,322 --> 00:00:59,419
+E explico o que achei: preço acima do contrato, R$ 221,52 de diferença.
+
+13
+00:01:00,176 --> 00:01:03,837
+Mas eu só aponto. Quem decide é uma pessoa, aqui em Investigações.
+
+14
+00:01:04,970 --> 00:01:08,995
+Tecla 1: cobrança em desacordo com o contrato. Enter: erro confirmado!
+
+15
+00:01:09,666 --> 00:01:12,077
+E agora, a melhor parte: cobrar o fornecedor.
+
+16
+00:01:12,186 --> 00:01:16,056
+Estorno registrado… e os R$ 221,52 voltaram para o caixa! 💰
+
+17
+00:01:17,040 --> 00:01:24,060
+E com dados reais? Na base pública BPI 2019, de uma empresa de verdade, separei 1.830 casos para revisão.
+
+18
+00:01:25,432 --> 00:01:29,693
+Hmm… e se alguém tentar apagar a prova? Vou adulterar a cópia de um participante da blockchain.
+
+19
+00:01:29,568 --> 00:01:33,618
+Opa! As quatro cópias são comparadas, e a adulteração aparece na hora.
+
+20
+00:01:34,409 --> 00:01:36,426
+Um clique, e a cópia volta ao normal.
+
+21
+00:01:38,750 --> 00:01:43,371
+Funciona mesmo? Escondemos mil erros de propósito: achei todos, sem nenhum alarme falso.
+
+22
+00:01:44,581 --> 00:01:49,225
+Ficou com dúvida? Tem um passo a passo guiado, tela por tela, dentro da própria plataforma.
+
+23
+00:01:56,899 --> 00:02:02,144
+Lembra da pergunta? Agora é fácil: o que é cobrado a mais é achado, confirmado e volta para o caixa.
+
+24
+00:02:03,333 --> 00:02:06,980
+ME ValueChain. Acesse e teste você também!
