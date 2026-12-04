@@ -94,3 +94,30 @@ console.assert(cats.indexOf('alteracao_preco_posterior') !== -1, 'BPI: alteraç�
 console.assert(cats.indexOf('fatura_antes_recebimento') !== -1, 'BPI: fatura antes do recebimento');
 console.assert(cats.indexOf('pagamento_multiplo') !== -1, 'BPI: compensação múltipla');
 console.assert(auditarCasoBpi(caso).find((o) => o.categoria === 'alteracao_preco_posterior').valorCentavos === 2000, 'BPI: aumento registrado');
+
+// Revisão com IA (Codex): pedido sem contrato ou sem versão vigente não pode sair como "conforme".
+{
+  const { auditarBase } = require('../src/auditoria/auditoria');
+  const semContrato = Object.assign(pedidoBase({}), { id: 'PSC', contratoId: 'NAO_EXISTE' });
+  const antesDoContrato = Object.assign(pedidoBase({}), { id: 'PAC', dataPedido: '2024-12-31' });
+  const base = auditarBase({ pedidos: [semContrato, antesDoContrato] }, indices);
+  console.assert(base.resultados.get('PSC').status === 'nao_auditado' && base.resultados.get('PSC').erro === 'contrato_inexistente', 'pedido sem contrato fica como não auditado');
+  console.assert(base.resultados.get('PAC').status === 'nao_auditado' && base.resultados.get('PAC').erro === 'sem_versao_vigente', 'pedido anterior ao contrato fica como não auditado, sem quebrar');
+}
+
+// Revisão com IA (Codex): na base BPI, vários alertas do mesmo item não somam o valor duas vezes.
+{
+  const { auditarBaseBpi } = require('../src/auditoria/auditoria-bpi');
+  const casoMulti = {
+    id: 'B1', valorCentavos: 50000, categoriaItem: '3-way match, invoice after GR',
+    eventos: [
+      { atividade: 'Record Invoice Receipt', data: '2018-03-01T00:00:00' },
+      { atividade: 'Clear Invoice', data: '2018-03-10T00:00:00' },
+      { atividade: 'Clear Invoice', data: '2018-03-11T00:00:00' },
+    ],
+  };
+  const oc = auditarCasoBpi(casoMulti);
+  const r = auditarBaseBpi([casoMulti]).resultados.get('B1');
+  console.assert(oc.filter((o) => o.valorCentavos > 0).length >= 2, 'o caso de teste gera mais de um alerta com valor');
+  console.assert(r.divergenciaCentavos === 50000, 'exposição do pedido = maior alerta, não a soma');
+}

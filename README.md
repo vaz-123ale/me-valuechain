@@ -298,15 +298,21 @@ Executado com `npm run benchmark` (mediana de 5 repetições) em Node v22.22.1, 
 - Na base real não há contrato: as ocorrências são padrões que merecem análise, não erros.
 - Valores do BPI são anonimizados; os sintéticos são hipotéticos. Contestação e recuperação são simuladas.
 - A blockchain é permissionada e roda num único servidor.
+- Blockchain, apontado na revisão com o Codex: se 2 ou mais nós estiverem adulterados, o bloco é recusado, mas a decisão continua salva. Além disso, uma decisão tomada logo depois de simular a reescrita do histórico passa a se apoiar na cadeia reescrita. Use “Ressincronizar” antes de seguir analisando.
 - O “Desfazer” guarda as decisões numa pilha na memória do servidor: se ele reiniciar, a pilha zera (as decisões continuam salvas, só não dá mais para desfazê-las). Decisões em lote não se desfazem, e o caso desfeito sempre volta para “em análise”.
 
 ## 🤖 Registro de uso de IA
 
-> Seção exigida pelo enunciado (p. 3). **A preencher pelo grupo** antes da entrega: onde a IA foi usada, o que foi aceito, o que foi rejeitado e por quê. Se o grupo não usou, declarar.
+Onde a IA foi usada, o que foi aceito, o que foi rejeitado e por quê. A revisão completa da solução com o **Codex**, com o texto original da ferramenta e a nossa comparação, está em [docs/revisao-ia-codex.md](docs/revisao-ia-codex.md).
 
 | Onde foi usada | O que foi aceito | O que foi rejeitado e por quê |
 |---|---|---|
 | Página de Configurações/Acessibilidade | Sugestões para criar opções de tema escuro, claro e alto contraste; ajustar o tamanho do texto em três níveis; permitir reduzir ou desativar animações; habilitar ou desabilitar atalhos de teclado; salvar as preferências no navegador e incluir botões para restaurar o padrão. | Algumas alterações removiam elementos ou comportamentos já existentes na página durante a geração do código. Esses pontos foram identificados durante a revisão e corrigidos manualmente, mantendo o conteúdo, o layout e a navegação anteriores. |
+| Revisão de código com o Codex: servidor | Cookie mal codificado derrubava o processo Node. Reproduzimos o problema e corrigimos: agora o cookie inválido é ignorado. | — |
+| Revisão de código com o Codex: auditoria | Pedido sem contrato, ou anterior à 1ª versão, aparecia como “conforme”. Agora fica “não auditado”, com o motivo. Na base BPI, vários alertas no mesmo item não somam mais o mesmo valor duas vezes. Os dois casos ganharam testes. | — |
+| Revisão de código com o Codex: estruturas | Na lista duplamente ligada, uma posição inválida (`NaN`, fração) devolvia o último bloco. Agora devolve vazio, e há teste. | Balancear a árvore binária: medimos altura 24 para 1.000 ocorrências (o pior caso seria 1.000), porque os valores chegam fora de ordem. O ganho não compensa a complexidade. |
+| Revisão de código com o Codex: blockchain | Três pontos foram registrados como limitações: bloco recusado pelo consenso, histórico reescrito na simulação e escolha da réplica pelo hash do topo. | Não corrigimos agora: só aparecem na demonstração de adulteração, e corrigir exigiria refazer o fluxo de gravação. |
+| Comparação das estruturas com o Codex | A IA confirmou `Map` para buscas por ID e a fila ligada no lugar de `shift()`. | Trocar listas ligadas por arrays e a árvore por um array ordenado: faz sentido em outro contexto, mas aqui as estruturas feitas do zero são requisito e extra do enunciado. |
 
 ## 👥 Equipe e contribuição
 
